@@ -18,6 +18,12 @@ export const bridge = {
 
 export const hour = 3_600_000
 export const day = 24 * hour
+export const security = {
+  sessionSeconds: 60 * 60 * 24 * 180,
+  recoveryLength: 24,
+  maxBody: 2048,
+  timeoutMs: 12_000,
+}
 export const biomes = [
   'Jungle',
   'Snow',

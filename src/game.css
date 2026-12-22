@@ -1,6 +1,20 @@
 * {
   box-sizing: border-box;
 }
+#offline {
+  position: fixed;
+  bottom: 2px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 12px;
+  background: #793c26;
+  color: white;
+  font-size: 13px;
+  border-radius: 20px;
+  z-index: 4;
+}
 :root {
   --ink: #442e24;
   --paper: #fff7de;

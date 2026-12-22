@@ -15,7 +15,8 @@ import { Field } from './field'
 import { portrait } from './creature'
 import { icon, type Icon } from './icons'
 import { clickSound, ui, scene, toast, modal, close, byId, art, tapLink, label, fail } from './ui'
-import { now, send } from './store'
+import { now, send, rotate, Conflict } from './store'
+import { copy, errorLine } from './ui'
 import { isMuted, mute, note, chirp, unlock } from './audio'
 import './hud.css'
 
@@ -178,6 +179,7 @@ export class Island {
       this.update(await send(this.save, a))
       return true
     } catch (e) {
+      if (e instanceof Conflict) this.update(e.save)
       fail(e)
       return false
     } finally {
@@ -338,9 +340,30 @@ export class Island {
       `<div class="stack">
       <button class="soft" id="sound">${icon(isMuted() ? 'VolumeX' : 'Volume2')} Sound ${isMuted() ? 'off' : 'on'}</button>
       <button class="soft" id="how">${icon('CircleHelp')} How to play</button>
+      <button class="soft" id="resetCode">${icon('KeyRound')} Recovery code</button>
       <a href="/?lab=gallery" class="soft">${icon('Sparkles')} Creature study</a>
       </div>`,
     )
+    byId('resetCode').onclick = () => {
+      modal(
+        'Recovery code',
+        `<p>If you lost your code, make a new one here. This replaces your old code immediately.</p>
+        <div role="alert" id="error"></div><button class="gold" id="renew">Replace code</button>`,
+      )
+      byId('renew').onclick = async () => {
+        try {
+          const code = await rotate()
+          modal(
+            'Save this private code',
+            `<p>Keep it somewhere safe. Your previous code has expired.</p><code class="code">${code}</code>
+          <button class="soft full" id="copy">${icon('Copy')} Copy code</button>`,
+          )
+          byId('copy').onclick = () => void copy(code, byId('copy'))
+        } catch (e) {
+          errorLine(e)
+        }
+      }
+    }
     byId('sound').onclick = () => {
       mute(!isMuted())
       unlock()

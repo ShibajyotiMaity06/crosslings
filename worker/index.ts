@@ -1,9 +1,11 @@
 import { DurableObject } from 'cloudflare:workers'
 import { act, advance, connect, due, newRoom, type Room } from '../shared/bridge'
 import { bridge as B } from '../shared/config'
+import { accountApi } from './accounts.ts'
 
 interface Env {
   BRIDGE: DurableObjectNamespace<Bridge>
+  DB: D1Database
 }
 
 export class Bridge extends DurableObject<Env> {
@@ -93,6 +95,7 @@ export default {
         return new Response('Wrong origin', { status: 403 })
       return env.BRIDGE.getByName(match[1]).fetch(request)
     }
+    if (u.pathname.startsWith('/api/')) return accountApi(request, env.DB)
     return new Response('Missing endpoint', { status: 404 })
   },
 } satisfies ExportedHandler<Env>

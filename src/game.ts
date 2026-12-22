@@ -25,6 +25,17 @@ export function soundToggle() {
   }
 }
 export async function start() {
+  const connection = () => {
+    if (navigator.onLine) byId('offline')?.remove()
+    else if (!byId('offline'))
+      root.insertAdjacentHTML(
+        'beforeend',
+        '<aside id="offline" role="alert">Offline · Reconnect to save and visit</aside>',
+      )
+  }
+  window.addEventListener('online', connection)
+  window.addEventListener('offline', connection)
+  connection()
   ui.id = 'ui'
   root.appendChild(ui)
   ui.innerHTML = '<div class="loading"><span></span><b>Growing your island…</b></div>'

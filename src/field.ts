@@ -62,6 +62,16 @@ export class Field {
     }
   }
   async load() {
+    try {
+      await Promise.all(
+        [...resources, ...buildings].map((k) => Assets.load<Texture>('/art/' + k + '.webp')),
+      )
+    } catch {
+      toast('Island details interrupted. Reconnecting…')
+      if (navigator.onLine) window.setTimeout(() => void this.load(), 3000)
+      else window.addEventListener('online', () => void this.load(), { once: true })
+      return
+    }
     for (const k of [...resources, ...buildings]) {
       const isResource = resources.includes(k as Resource)
       const plot = isResource ? R.spots[k as Resource] : R.plots[k as Building]

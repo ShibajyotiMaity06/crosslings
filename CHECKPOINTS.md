@@ -27,3 +27,13 @@ Added the code-rendered tropical miniature, water and weather, a title scene, th
 Twelve rule and rig tests passed. The mobile browser kept 27 seconds remaining after a reload during a 30-second hatch, fed a baby, threw a ball, collected wood, built a nest, slept and woke up. Inspected both phone and desktop captures. Corrected a line on the regrowth ring and kept the building menu header visible. Enjoyment over five minutes, Android frame rate and touch on physical devices still need human testing.
 
 On both phones, start with a fresh nickname, choose different eggs, hold to hatch and release partway. Tap the creature and its portrait. Gather at the sparkling spots, choose Feed, choose Play and tap a destination, build the nest, then Nap and Wake. Check the same islands again after dark.
+
+## Prompt 4 · Account recovery and saves
+
+Moved the gameplay state to D1 with server-time transitions, a private random recovery code, hashed recovery and session values and an HTTP-only session cookie. Requests carry operation IDs and expected revisions. A repeated ID at the current revision returns the same result. An older revision cannot write again. Offline and daily quota errors have explicit messages. The local D1 binding uses an all-zero placeholder ID. No hosted database or deployment was created.
+
+Local Worker tests covered concurrent requests, premature hatching, code replacement, revoked sessions, duplicate signups and stale versions. Three simultaneous attempts at one shell deposit awarded one shell. A UI test exposed a normal action arriving too soon after a build, so the client now respects the short interval before sending the next command.
+
+On two phones, save a test account's private code on the first. Gather, build, note the numbers and close it. Recover on the second device and verify the same friend, island and inventory. The first session should be invalid. Use separate accounts for bridge play. Close the network and check the offline notice. Free quota exhaustion on real infrastructure has not been induced.
+
+The full browser test restored the same creature ID, genes, buildings and stock after clearing cookies, session storage and local storage. The offline banner appeared. An image download was interrupted during the intentional disconnect. Loading now catches that condition and retries on reconnect.
