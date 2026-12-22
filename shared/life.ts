@@ -62,6 +62,11 @@ export type Save = {
   last: Partial<Record<'feed' | 'pet' | 'play', number>>
   meeting?: { code: string; until: number }
   travelling?: boolean
+  // A bridge transaction receipt survives intervening solo saves and code changes.
+  bridgeReceipt?: string
+  decorations?: number
+  raidCounts?: Record<string, { day: number; count: number }>
+  lastCoconut?: number
   bonds?: Record<string, Bond>
   guests?: string[]
   postcards?: { at: number; message: string }[]

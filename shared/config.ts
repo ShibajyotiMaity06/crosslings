@@ -150,3 +150,24 @@ export const rules = {
   },
   light: { sunrise: 6, dawn: 7, evening: 18, dusk: 20 },
 } as const
+
+export const strideLength = 58
+
+export const raid = {
+  perPair: 3,
+  maxShells: 10,
+  initialDecor: 1,
+  runMs: 3900,
+  packMs: 1850,
+  fenceDelay: 1100,
+  trapDamage: 1,
+  dropAt: 4,
+  trapMs: 25000,
+  dodgeMs: 1100,
+  cooldown: { coconut: 5000, wind: 3100, tackle: 4300, dodge: 2150, shake: 520 },
+  hit: { coconut: 2, wind: 1, tackle: 1, shake: 2 },
+  blowThreshold: 0.09,
+  tiltThreshold: 4.3,
+  shakeThreshold: 6,
+  listenMs: 4400,
+} as const

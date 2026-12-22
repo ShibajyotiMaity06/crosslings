@@ -5,11 +5,14 @@ import { type Island } from './isle'
 import { type Point } from './scene'
 import { scene } from './ui'
 import { clamp, mix, canvas, gradient, oval, line, glow, radial } from './paint'
+import { projectStep, bridgeStride } from '../shared/projection'
 import { seedRandom } from '../shared/genes'
 
+// Approximate a common character height on screens with different pixel densities.
+const seamScale = () => clamp(0.425 / scene.scale, 0.7, 1.55)
 function tip(edge: Edge): Point {
   const p = seam(edge, scene.width, scene.height)
-  return { x: (p.x - scene.cx) / scene.scale, y: (p.y - scene.cy) / scene.scale + 72 }
+  return { x: (p.x - scene.cx) / scene.scale, y: (p.y - scene.cy) / scene.scale + 85 * seamScale() }
 }
 function half(w: Journey, links: Link[], me: string, now: number, base: Point) {
   const u = clamp((now - w.start) / w.duration) * (w.route.length - 1)
@@ -21,19 +24,8 @@ function half(w: Journey, links: Link[], me: string, now: number, base: Point) {
   const link = links.find((l) => edgeOf(l, a) && edgeOf(l, b))
   if (!link) return
   const dest = tip(edgeOf(link, me)!)
-  const dx = dest.x - base.x,
-    dy = dest.y - base.y,
-    dist = Math.max(1, Math.hypot(dx, dy))
-  const sign = a === me ? 1 : -1,
-    local = (sign === 1 ? f : 1 - f) * 2
-  if (local > 1 + 170 / dist) return
-  return {
-    x: mix(base.x, dest.x, local),
-    y: mix(base.y, dest.y, local),
-    dx: (sign * dx) / dist,
-    dy: (sign * dy) / dist,
-    step: local * dist,
-  }
+  const track = projectStep(base, dest, f, a === me)
+  return track.visible ? track : undefined
 }
 function planks(edge: Edge) {
   const b = tip(edge)
@@ -42,7 +34,7 @@ function planks(edge: Edge) {
     len = Math.hypot(b.x, b.y)
   const start = Math.min(
     len - 65,
-    Math.pow((Math.cos(theta) / 405) ** 2 + (Math.sin(theta) / 206) ** 2, -0.5),
+    Math.pow((Math.cos(theta) / 405) ** 2 + (Math.sin(theta) / (edge === 'top' ? 340 : 206)) ** 2, -0.5),
   )
   const rand = seedRandom(87),
     w = Math.ceil(len - start + 130),
@@ -142,7 +134,7 @@ export class Crossing {
   last = 0
   ball = new Graphics()
   constructor(private game: Island) {
-    scene.root.addChildAt(this.deck, 1)
+    scene.root.addChildAt(this.deck, scene.root.getChildIndex(scene.island) + 1)
     scene.front.addChild(this.ball)
   }
   get me() {
@@ -224,8 +216,16 @@ export class Crossing {
     if (own) {
       const p = half(own, this.room!.links, this.me, now, f.pos)
       f.companion.holder.visible = !!p
-      if (p)
-        f.companion.place(p.x, p.y, scale, { time: scene.t, dx: p.dx, dy: p.dy, step: p.step / scale })
+      if (p) {
+        const size = mix(f.companionScale, seamScale(), p.blend)
+        f.companion.place(p.x, p.y, size, {
+          time: (now - own.start) / 1000,
+          dx: p.dx,
+          dy: p.dy,
+          step: bridgeStride(p.step, size),
+          native: this.game.petData.native,
+        })
+      }
     }
     const moving = !!this.room?.walks.length
     if (!moving && scene.t - this.last < 1 / 32) return
@@ -237,15 +237,16 @@ export class Crossing {
       const p = w ? half(w, this.room!.links, this.me, now, base) : undefined
       actor.holder.visible = !!p || (!w && v.pet.location === this.me)
       if (!actor.holder.visible) continue
-      actor.place(p?.x ?? base.x, p?.y ?? base.y, scale, {
-        time: scene.t,
+      const size = p ? mix(scale, seamScale(), p.blend) : scale
+      actor.place(p?.x ?? base.x, p?.y ?? base.y, size, {
+        time: w ? (now - w.start) / 1000 : scene.t,
         dx: p?.dx,
         dy: p?.dy,
-        step: p ? p.step / scale : undefined,
+        step: p ? bridgeStride(p.step, size) : undefined,
         mood: this.gesture ? 'happy' : v.pet.sleeping ? 'sleep' : 'idle',
         outfit: v.pet.visit?.outfit,
         native: v.pet.native,
-        ...scene.look(base.x, base.y),
+        ...(p ? {} : scene.look(base.x, base.y)),
       })
     }
   }

@@ -27,6 +27,7 @@ makeEggs(game, other, t - day, 'first', rng)
 settle(game, t)
 game.pets[1].meters = { ...rules.initial }
 game.pets[1].updated = t
+game.pets[1].hidden = false
 makeEggs(game, other, t, 'second', rng)
 game.stock = { berries: 7, wood: 4, stone: 8, shells: 3 }
 const failures = []
@@ -40,6 +41,11 @@ try {
   await p.route('**/api/state', (route) => route.fulfill({ json: { save: game, now: t } }))
   await p.goto(base)
   await p.waitForSelector('#journal', { timeout: 30000 })
+  await shot('home')
+  await p.touchscreen.tap(147, 434)
+  await p.waitForSelector('#selectFriend')
+  assert.equal(await p.locator('.detailHeader strong').innerText(), game.pets[1].name)
+  await p.click('#dismiss')
   await p.click('#journal')
   await shot('journal')
   await p.locator('#journalTabs button').nth(1).click()

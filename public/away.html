@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#08657c" />
+    <title>Crosslings · Offline</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: radial-gradient(circle at 27% 0, #37c6c1, #118499 44%, #063359);
+        font:
+          650 16px/1.5 system-ui,
+          sans-serif;
+        color: #fff8d9;
+        padding: 24px;
+      }
+      main {
+        max-width: 320px;
+      }
+      h1 {
+        font-size: 31px;
+        font-weight: 950;
+        line-height: 1.05;
+        margin: 20px 0 14px;
+      }
+      img {
+        border-radius: 50%;
+        border: 4px solid #ffe9a5;
+        box-shadow:
+          0 4px 0 #94541c,
+          0 10px 24px #05203766;
+        width: min(132px, 34vmin);
+      }
+      button {
+        padding: 0.72em 1.65em;
+        border: 3px solid #75451b;
+        border-radius: 38px;
+        background: linear-gradient(#fff895, #ffb811);
+        box-shadow:
+          inset 0 3px #fffad7,
+          0 4px #7c3519;
+        color: #5e2d0d;
+        font: 900 20px system-ui;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/crosslings-192.png" alt="" />
+      <h1>You’re offline</h1>
+      <p>Reconnect to return to your island. Your last saved game is waiting for you.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      window.addEventListener('online', () => location.reload(), { once: true })
+    </script>
+  </body>
+</html>

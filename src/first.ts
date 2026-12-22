@@ -5,7 +5,7 @@ import { portrait } from './creature'
 import { icon } from './icons'
 import { ui, scene, byId, art, tapLink, fail, clickSound } from './ui'
 import { chirp, note, unlock } from './audio'
-import { send, now } from './store'
+import { send, now, Conflict } from './store'
 
 export function welcomeEgg(s: Save, enter: (next: Save) => void) {
   scene.title = false
@@ -25,6 +25,11 @@ export function welcomeEgg(s: Save, enter: (next: Save) => void) {
         try {
           warm(await send(s, { type: 'choose', egg: i }), enter)
         } catch (e) {
+          if (e instanceof Conflict) {
+            if (e.save.pets.length) enter(e.save)
+            else welcomeEgg(e.save, enter)
+            return
+          }
           fail(e)
           buttons.forEach((b) => (b.disabled = false))
         }
@@ -78,6 +83,10 @@ function warm(s: Save, enter: (next: Save) => void) {
     if (byId('warmhint')) byId('warmhint').textContent = 'Hold again to keep warming'
     localStorage.setItem(key, String(elapsed))
   }
+  const pauseWhenHidden = () => {
+    if (document.hidden && held) stop()
+  }
+  document.addEventListener('visibilitychange', pauseWhenHidden)
   async function hatch() {
     hatching = true
     held = false
@@ -86,7 +95,12 @@ function warm(s: Save, enter: (next: Save) => void) {
     try {
       const wait = Math.max(790, (s.warming || 0) + R.warm - now() + 100)
       await new Promise((r) => setTimeout(r, wait))
-      const next = await send(s, { type: 'hatch' })
+      const next = await send(s, { type: 'hatch' }).catch((e) => {
+        // A response may have been lost after the first request already hatched.
+        if (e instanceof Conflict && e.save.pets.length) return e.save
+        throw e
+      })
+      document.removeEventListener('visibilitychange', pauseWhenHidden)
       localStorage.removeItem(key)
       const pet = active(next)!
       chirp(pet.genes)

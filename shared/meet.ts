@@ -1,6 +1,8 @@
+import { raidMove, startRaid, resolveRaid, type Chase, type RaidAction } from './raid'
 import { type Edge, type Link, type Peer, edges, deadline } from './bridge'
 import {
   day,
+  raid as Raid,
   inheritance as I,
   meetup as M,
   bridge as B,
@@ -30,8 +32,11 @@ export type GatheringState = {
   expires: number
   sequence: number
   seen: string[]
+  raiders?: string[]
+  raids?: Chase[]
 }
 export type MeetAction =
+  | RaidAction
   | { type: 'exit' | 'enter'; edge: Edge }
   | { type: 'go'; to: string }
   | { type: 'greet' | 'ball' | 'share'; to: string }
@@ -111,6 +116,7 @@ export function join(room: GatheringState, s: Save, code: string) {
 export function nextDeadline(room: GatheringState) {
   return Math.min(
     room.expires,
+    ...(room.raids ?? []).map((c) => c.trapped ?? Infinity),
     ...room.peers.map(deadline),
     ...room.walks.map((w) => w.start + w.duration),
     ...room.deals.map((x) => x.expires),
@@ -160,6 +166,21 @@ function checkGuests(r: GatheringState, all: Company, t: number) {
 }
 function breakEdges(r: GatheringState, all: Company, id: string, t: number, remove: boolean) {
   r.links = r.links.filter((l) => l.a !== id && l.b !== id)
+  if (remove) r.raiders = r.raiders?.filter((k) => k !== id)
+  for (const c of r.raids ?? []) {
+    const run = r.walks.find((w) => w.owner === c.owner)
+    if (remove && (id === c.owner || id === c.host || run?.route.includes(id))) {
+      resolveRaid(r, all, c, t)
+    } else if (!c.trapped && run?.route.includes(id)) {
+      // A raid escape is complete only when the entire return run finishes.
+      // A hand lift pins the thief at the host. Ordinary guest custody applies.
+      delete all[c.owner].travelling
+      r.walks = r.walks.filter((w) => w !== run)
+      c.trapped = t + Raid.trapMs
+      c.dodgeUntil = 0
+      if (path(r.links, c.owner, c.host).length) resolveRaid(r, all, c, t)
+    }
+  }
   r.walks = r.walks.filter((w) => {
     if (w.route.includes(id) || w.owner === id || !path(r.links, w.owner, w.route[0]).length) {
       land(all, w, t)
@@ -183,6 +204,15 @@ export function advanceMeet(r: GatheringState, all: Company, t: number) {
     if (next > t) break
     if (r.swipe && r.swipe.at + B.strokeMs <= next) delete r.swipe
     r.deals = r.deals.filter((x) => x.expires > next)
+    for (const c of r.raids ?? []) {
+      if (c.trapped !== undefined) {
+        if (c.trapped <= next) resolveRaid(r, all, c, next)
+      } else if (c.end <= next) {
+        const run = r.walks.find((w) => w.owner === c.owner)
+        if (run) land(all, run, next)
+        resolveRaid(r, all, c, next, !!run)
+      }
+    }
     r.walks = r.walks.filter((w) => {
       if (w.start + w.duration > next) return true
       land(all, w, next)
@@ -283,6 +313,19 @@ export function command(
   const s = all[id],
     pet = active(s)!
   switch (a.type) {
+    case 'raidSwitch': {
+      requireRule(typeof a.enabled === 'boolean', 'Choose whether to allow raids.')
+      r.raiders = (r.raiders ?? []).filter((k) => k !== id)
+      if (a.enabled) r.raiders.push(id)
+      else for (const c of r.raids ?? []) if (c.host === id || c.owner === id) resolveRaid(r, all, c, t)
+      break
+    }
+    case 'steal':
+      startRaid(r, all, id, a.to, a.kind, t, path(r.links, a.to, id))
+      break
+    case 'defend':
+      raidMove(r, all, id, a.move, t)
+      break
     case 'hidden':
       who.hidden ??= t + B.graceMs
       break
@@ -314,6 +357,8 @@ export function command(
       requireRule(!r.links.some((l) => edgeOf(l, from.id) && edgeOf(l, id)), 'Already linked.')
       r.links.push({ a: from.id, b: id, out: from.edge, into: a.edge })
       delete r.swipe
+      for (const c of r.raids ?? [])
+        if (c.trapped && path(r.links, c.host, c.owner).length) resolveRaid(r, all, c, t)
       checkGuests(r, all, t)
       break
     }

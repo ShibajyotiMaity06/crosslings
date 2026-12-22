@@ -1,6 +1,6 @@
 import { Sprite, Texture } from 'pixi.js'
 import type { Genes } from '../shared/genes'
-import type { Biome } from '../shared/config'
+import { type Biome, strideLength } from '../shared/config'
 import { canvas, clamp, TAU, type Ctx, oval, glow, line, gradient, radial } from './paint'
 import { glassEye, plush, palette, place, type Patch } from './fur'
 
@@ -28,7 +28,7 @@ export function knee(hip: Point, foot: Point, length: number, side: number): Poi
   return { x: hip.x + x / 2 + (side * y * reach) / d, y: hip.y + y / 2 - (side * x * reach) / d }
 }
 export function gait(distance: number, side: number) {
-  const stride = 58
+  const stride = strideLength
   const cycle = (((distance / stride + (side < 0 ? 0.5 : 0)) % 1) + 1) % 1
   // The planted half of each stride exactly cancels ground motion.
   if (cycle < 0.5) return { along: (0.25 - cycle) * stride, lift: 0 }
@@ -83,7 +83,7 @@ export class Critter {
       sad = mood === 'sulk',
       eat = mood === 'eat'
     const stride = p.step ?? 0
-    const f = walk ? Math.sin((stride * TAU) / 58) : 0
+    const f = walk ? Math.sin((stride * TAU) / strideLength) : 0
     const lift = walk ? Math.abs(f) * 6 : happy ? Math.max(0, Math.sin(t * 9)) * 14 : 0
     const breathe = Math.sin(t * (asleep ? 1.6 : 2.72) + g.voice)
     const up = lift + breathe * 1.65

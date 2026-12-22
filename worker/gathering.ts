@@ -15,7 +15,7 @@ import { auth, secureRandom } from './accounts'
 import { readGroup } from './group'
 
 type Session = { id: string; token: string }
-type Pending = { op: string; room: GatheringState; affected: string[] }
+type Pending = { op: string; receipt?: string; room: GatheringState; affected: string[] }
 type Binding = { DB: D1Database }
 type Mutate = (state: GatheringState, all: Company) => void
 export class Gathering extends DurableObject<Binding> {
@@ -25,11 +25,18 @@ export class Gathering extends DurableObject<Binding> {
     if (pending) {
       // If the isolate stopped between D1 and the local journal, finish the
       // published move only when its guarded account update was committed.
-      const row = await this.env.DB.prepare('SELECT last_op FROM account WHERE id=?')
+      const row = await this.env.DB.prepare(
+        "SELECT last_op,json_extract(state,'$.bridgeReceipt') AS receipt FROM account WHERE id=?",
+      )
         .bind(pending.affected[0])
-        .first<{ last_op: string }>()
-      if (row?.last_op === pending.op) kv.put('room', pending.room)
-      kv.delete('pending')
+        .first<{ last_op: string; receipt?: string }>()
+      const committed = pending.receipt ? row?.receipt === pending.receipt : row?.last_op === pending.op
+      this.ctx.storage.transactionSync(() => {
+        if (committed) kv.put('room', pending.room)
+        kv.delete('pending')
+      })
+      if (committed && pending.room.peers.length)
+        await this.ctx.storage.setAlarm(nextDeadline(pending.room))
     }
     return kv.get<GatheringState>('room') ?? empty(Date.now())
   }
@@ -38,8 +45,9 @@ export class Gathering extends DurableObject<Binding> {
     const kv = this.ctx.storage.kv
     const affected = group.changes().map((s) => s.id)
     if (affected.length) {
-      kv.put('pending', { op, room: r, affected })
-      await group.commit(op)
+      const receipt = crypto.randomUUID()
+      kv.put('pending', { op, receipt, room: r, affected })
+      await group.commit(op, receipt)
     }
     this.ctx.storage.transactionSync(() => {
       kv.put('room', r)

@@ -63,3 +63,13 @@ Added local lantern lighting, swimming fish, butterflies, eight pairs of depth l
 - Two accounts on the local Worker reached three hearts by greeting, playing and sharing. Used adjusted dates only for the newly created test accounts. Both players confirmed, saw different siblings and eight-hour timers, switched to their new companions, retired their founders and found both parents in the tree.
 
 On phones, pinch and drag to inspect the island or use the magnifier, rotate to reset and start a bridge. Verify a single tap still picks a resource after zooming. Inspect fur at close range, moving feet, night visibility and smoothness on a low-cost device.
+
+## Version 1 · Launchers and handoff
+
+Added a default-browser launcher, a two-window local demo, a field camera, visible family members, standalone app icons and an offline reconnect page. Added connection restoration and a transaction receipt that survives later solo writes. Aligned gait in both directions across the seam. The browser test covered a brief network loss during a real crossing, recovery within grace and a single visitor. The longer five-client test verified custody after grace. The production preview also passed offline reload, recovery, trade, guest care and another 20 consecutive prototype crossings. The local demo handed a creature over in two automated browser contexts. Visible window placement on different desktops remains unverified.
+
+## Prompt 7 · Raids
+
+The owner deferred the human playtest and requested continuing in order. Added mutual opt-in, age checks, a three-attempt limit per pair per UTC day, protected loot types, slower return, active defenses, a timed dodge, lift, guest custody and tilt or shake. A flower garland is the free transferable decoration. The server holds the item in transit. Four hits, move timing, fence delay and a 25-second trapped-loot timeout are playtest choices in shared/config.ts.
+
+The production build and 29 tests passed. Two test accounts with locally advanced ages confirmed a defender recovery and a successful escape. This shows that both outcomes are reachable. Human balance is unmeasured. Use the two-phone steps in README.md, repeat with defenders swapped, try each defense with device permissions denied, then repeat with mic and motion enabled. Check the loot totals, both visitor locations and the daily limit.

@@ -40,6 +40,7 @@ import {
   copy,
   errorLine,
 } from './ui'
+import { Raids } from './raids'
 import './visits.css'
 
 const isCode = (c: string) => /^[A-Z2-9]{8}$/.test(c)
@@ -57,11 +58,13 @@ export class Visits {
   auto = false
   lastHint = ''
   lastQuery = 0
-  constructor(private game: Island) {
+  raid: Raids
+  constructor(readonly game: Island) {
+    this.raid = new Raids(this)
     this.stage = new Crossing(game)
     game.field.onVisitFrame = () => this.frame()
     game.field.onGround = (p) => {
-      if (this.pairing) return true
+      if (this.pairing || this.raid.tap()) return true
       const visitor = this.stage.visitors.find((v) => {
         const q = this.stage.slots.get(v.id)!
         return Math.hypot((q.x - p.x) / 62, (q.y - 87 - p.y) / 88) < 1
@@ -113,11 +116,19 @@ export class Visits {
       this.s.id,
       () => {},
       (e) => {
-        if (!e) return
+        if (!e) {
+          if (
+            byId('toast')?.textContent?.includes('Waiting for the connection') ||
+            byId('toast')?.textContent === 'Reconnecting…'
+          )
+            byId('toast').remove()
+          return
+        }
         if (byId('dialog')?.classList.contains('meetDialog')) errorLine(Error(e))
         else toast(e)
         if (['Cannot join', 'Left bridge', 'Opened on another screen', 'Session expired'].includes(e)) {
           this.reset()
+          void this.reload()
           if (e === 'Cannot join')
             toast('Could not join this bridge. Check the code or leave your other bridge.')
         }
@@ -128,6 +139,7 @@ export class Visits {
     this.stopWake = wakeDuringVisit()
   }
   reset() {
+    this.raid.reset()
     this.game.field.camera.bridge(false)
     this.stopMotion?.()
     this.stopMotion = undefined
@@ -222,6 +234,7 @@ export class Visits {
     const room = this.room,
       t = this.socket?.now() ?? now()
     this.stage.frame(t)
+    this.raid.frame(t)
     if (room) {
       const end = Math.min(...room.peers.map(deadline))
       const left = Math.max(0, Math.ceil((end - t) / 1000))
@@ -262,6 +275,18 @@ export class Visits {
     panel.hidden = !this.pairing
     this.lastHint = ''
     const r = this.room
+    this.raid.update()
+    const steps = r?.walks.filter((w) => w.route.includes(this.s.id)) || []
+    ui.classList.toggle('crossing', steps.length > 0)
+    ui.classList.toggle(
+      'bottomLane',
+      !!r &&
+        steps.some((w) =>
+          r.links.some(
+            (l) => edgeOf(l, this.s.id) === 'bottom' && w.route.includes(l.a) && w.route.includes(l.b),
+          ),
+        ),
+    )
     if (this.pairing && r) {
       const from = r.swipe,
         other = from && from.id !== this.s.id
@@ -362,6 +387,7 @@ export class Visits {
           ? `<button id="join" class="soft">Enter a bridge code</button>`
           : `
         ${this.others().length ? '<button class="soft" id="pair">Join two edges</button>' : ''}
+        <button class="soft" id="raidSwitch">${icon('ShieldCheck')} Raids ${this.raid.enabled ? 'on' : 'off'}</button>
         <button class="soft" id="motion">${this.stopMotion ? 'Disable' : 'Enable'} motion sensing</button>
         <button id="leave" class="soft">Leave meetup</button>`
       }
@@ -401,6 +427,7 @@ export class Visits {
         }
       }
     if (byId('pair')) byId('pair').onclick = () => this.pair()
+    if (byId('raidSwitch')) byId('raidSwitch').onclick = () => this.raid.switch()
     if (byId('motion'))
       byId('motion').onclick = async () => {
         if (this.stopMotion) {
@@ -475,6 +502,7 @@ export class Visits {
             : '<small>Bring both creatures to the same island to play.</small>'
         }
         <button class="soft" id="trade">${icon('Gift')} Trade gifts</button>
+        <button class="soft" id="startRaid">${icon('ShieldCheck')} ${this.raid.enabled && this.room?.raiders?.includes(p.id) ? 'Raid this island' : 'Raid rules'}</button>
         <button class="soft" id="familyAction">${icon('Egg')} Have eggs together</button>
         `
         }
@@ -485,6 +513,7 @@ export class Visits {
     byId('portrait').appendChild(portrait(p.pet.genes, 220))
     if (byId('pair')) byId('pair').onclick = () => this.pair()
     if (byId('trade')) byId('trade').onclick = () => this.trade(p)
+    if (byId('startRaid')) byId('startRaid').onclick = () => this.raid.choose(p.id)
     if (byId('familyAction'))
       byId('familyAction').onclick = () => {
         modal(

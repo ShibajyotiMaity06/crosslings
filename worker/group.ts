@@ -23,13 +23,14 @@ export async function readGroup(db: D1Database, ids: string[]) {
     }
   }
   const changes = () => Object.values(all).filter((s) => JSON.stringify(s) !== original.get(s.id))
-  async function commit(op: string) {
+  async function commit(op: string, receipt?: string) {
     const changed = changes()
     if (!changed.length) return
     const cases = changed.map(() => 'WHEN ? THEN ?').join(' ')
     const where = changed.map(() => '(id=? AND revision=? AND token=?)').join(' OR ')
     const targets = changed.map(() => '?').join(',')
     const params = changed.flatMap((s) => {
+      if (receipt) s.bridgeReceipt = receipt
       s.revision++
       s.changed = Date.now()
       return [s.id, JSON.stringify(s)]
@@ -71,7 +72,7 @@ export async function guestApi(
     requireRule(guests.includes(a.owner), 'This guest went home.')
     guestAction(host, group.all[a.owner], a, Date.now())
     // An outfit also advances the host revision, so replaying the request is safe.
-    host.changed = Date.now()
+    host.changed = Math.max(host.changed + 1, Date.now())
   }
   await group.commit(body.op)
   return reply({ save: host, guests: guests.map((id) => profile(group.all[id])) })

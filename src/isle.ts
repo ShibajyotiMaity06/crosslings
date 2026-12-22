@@ -48,6 +48,7 @@ export class Island {
     const f = this.field
     f.onGather = (k) => void this.gather(k)
     f.onPet = () => this.pet()
+    f.onRelative = (id) => this.journal.open('Friends', id)
     f.onPlot = (k) => this.plot(k)
     f.onPlay = () => void this.rewardPlay()
     f.onClock = () => this.clock()
@@ -55,6 +56,16 @@ export class Island {
     this.clock()
     this.visits = new Visits(this)
     this.journal = new Journal(this)
+    // Reconcile interrupted saves after a signal drop or a long app switch.
+    let leftAt = 0
+    const refresh = () => {
+      if (navigator.onLine && !this.visits.socket) void this.visits.reload()
+    }
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) leftAt = performance.now()
+      else if (performance.now() - leftAt > 5000) refresh()
+    })
   }
   get petData() {
     return active(this.save)!
@@ -169,6 +180,7 @@ export class Island {
   }
   update(s: Save) {
     const changed = s.active !== this.save.active
+    if (s.id !== this.save.id || s.revision < this.save.revision) return
     this.save = s
     if (changed) {
       this.field.companion.destroy()
@@ -194,7 +206,10 @@ export class Island {
     this.clock()
   }
   async do(a: Action) {
-    if (this.busy) return false
+    if (this.busy) {
+      toast('Saving your last action…', 900)
+      return false
+    }
     this.busy = true
     try {
       this.update(await send(this.save, a))

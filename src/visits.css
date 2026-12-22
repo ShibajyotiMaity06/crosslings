@@ -188,3 +188,41 @@
     margin-top: 24px;
   }
 }
+
+/* Keep the traveller visible all the way to the device edge. */
+.hud {
+  transition: opacity 0.18s;
+}
+#ui.crossing .hud {
+  opacity: 0.075;
+}
+#ui.crossing .hud button {
+  pointer-events: none;
+}
+#ui.crossing ~ #toast {
+  opacity: 0;
+}
+#ui.bottomLane #meetBar {
+  left: max(9px, env(safe-area-inset-left));
+  width: auto;
+  align-items: start;
+  bottom: 12%;
+}
+#ui.bottomLane #meetBar > div {
+  flex-direction: column;
+}
+@media (min-width: 900px) {
+  #meetBar {
+    width: auto;
+    right: 3%;
+    bottom: max(6%, var(--bottom));
+    align-items: end;
+  }
+  #meetBar > div {
+    flex-direction: column;
+    align-items: end;
+  }
+  #ui.bottomLane #meetBar {
+    right: auto;
+  }
+}

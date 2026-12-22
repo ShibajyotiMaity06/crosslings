@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Crosslings",
+  "short_name": "Crosslings",
+  "description": "Hatch a companion, tend an island and cross bridges between phones.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#08657c",
+  "background_color": "#075d78",
+  "icons": [
+    {"src": "/crosslings-192.png","type":"image/png","sizes":"192x192"},
+    {"src": "/crosslings-512.png","type":"image/png","sizes":"512x512"},
+    {"src": "/crosslings-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}

@@ -1,0 +1,159 @@
+.raidActive .hud {
+  visibility: hidden;
+  opacity: 0;
+}
+#chase {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  translate: -50% 0;
+  background: linear-gradient(140deg, #1b3a59ef, #0b273fed);
+  color: #fff9df;
+  border: 2px solid #ffe6a0;
+  box-shadow:
+    0 4px 0 #442213,
+    0 6px 14px #0c243c66;
+  border-radius: 26px;
+  padding: 12px 14px;
+  min-width: min(342px, 96vw);
+  max-width: 97vw;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+#chase b {
+  font:
+    22px 'Lilita One',
+    sans-serif;
+}
+#chaseClock {
+  color: #ffcd57;
+  font-variant-numeric: tabular-nums;
+}
+#chase small {
+  color: #fff1cd;
+  font-weight: 800;
+  font-size: 13px;
+}
+#chase > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+#chase button {
+  font-size: 14px;
+  color: #5a2b17;
+  background: linear-gradient(#fff5bf, #ffbc46);
+  border-radius: 17px;
+  box-shadow:
+    inset 0 2px #fff7d9,
+    0 3px #a35929;
+  padding: 10px;
+  gap: 3px;
+}
+#chase button:disabled {
+  opacity: 0.56;
+}
+#chase [data-move='wind'],
+#chase #blow {
+  background: linear-gradient(#bcf9ff, #47c6f4);
+  box-shadow:
+    inset 0 2px white,
+    0 3px #267391;
+  color: #143853;
+}
+#chase #chaseHint {
+  padding-top: 3px;
+}
+#parcel,
+#defenseFx {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+#parcel {
+  width: 36px;
+  height: 36px;
+  border: 2px solid #70421c;
+  border-radius: 50%;
+  background: #ffe7a0;
+  color: #ec5783;
+  box-shadow:
+    0 3px #693b24,
+    0 0 12px #fff9a1;
+}
+#parcel img {
+  width: 34px;
+}
+#parcel.guard {
+  outline: 4px solid #8afaff;
+  box-shadow: 0 0 32px #94fbff;
+}
+#defenseFx {
+  opacity: 0;
+  color: #fff4b8;
+  filter: drop-shadow(0 2px 3px #0b3e4b);
+}
+#defenseFx i {
+  width: 38px;
+  height: 37px;
+  border-radius: 48%;
+  background:
+    radial-gradient(circle at 38% 34%, #48271c 0 6%, transparent 7%),
+    radial-gradient(circle at 52% 24%, #371d18 0 6%, transparent 7%),
+    radial-gradient(circle at 50% 46%, #4d2415 0 6%, transparent 7%),
+    radial-gradient(circle at 35% 25%, #d79252, #86492c 64%, #351b14);
+  border: 2px solid #562a18;
+}
+#ui.raidActive #meetBar {
+  bottom: max(6%, var(--bottom));
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  align-items: center;
+  width: max-content;
+}
+#ui.raidActive #go,
+#ui.raidActive #offers {
+  display: none;
+}
+@media (max-width: 389px) {
+  #chase {
+    min-width: 97vw;
+    padding: 10px 5px;
+  }
+  #chase button {
+    font-size: 12px;
+    padding: 9px 7px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #chase {
+    left: 8px;
+    translate: 0 0;
+    min-width: 0;
+    width: 27%;
+    top: 9px;
+    padding: 9px;
+  }
+  #chase b {
+    font-size: 18px;
+  }
+  #chase > div {
+    gap: 6px;
+  }
+  #chase button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  #ui.raidActive #meetBar {
+    bottom: 16px;
+    left: auto;
+    right: 5%;
+    translate: none;
+  }
+}

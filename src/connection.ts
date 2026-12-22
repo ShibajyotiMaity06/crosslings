@@ -14,6 +14,19 @@ export class Connection {
   private closed = false
   private timer = 0
   private retry = 0
+  private offline = () => {
+    if (this.closed) return
+    window.clearTimeout(this.retry)
+    window.clearInterval(this.timer)
+    this.ws?.close(4000, 'Connection lost')
+    this.ws = undefined
+    this.status('Offline · Waiting for the connection')
+  }
+  private online = () => {
+    if (this.closed) return
+    window.clearTimeout(this.retry)
+    if (!this.ws || this.ws.readyState >= 2) this.open()
+  }
   private visibility = () => {
     this.send({ type: document.hidden ? 'hidden' : 'visible' })
     if (!document.hidden) this.sync()
@@ -25,6 +38,8 @@ export class Connection {
     private status: (s: string) => void,
     private meetup?: (frame: MeetFrame) => void,
   ) {
+    window.addEventListener('online', this.online)
+    window.addEventListener('offline', this.offline)
     document.addEventListener('visibilitychange', this.visibility)
     this.open()
   }
@@ -44,17 +59,20 @@ export class Connection {
       }, 120 * i)
   }
   private open() {
-    if (this.closed) return
+    if (this.closed || !navigator.onLine) return
     const url = new URL((this.meetup ? '/api/meet/' : '/api/bridge/') + this.code, location.origin)
     url.protocol = location.protocol === 'https:' ? 'wss' : 'ws'
     if (!this.meetup) url.searchParams.set('p', this.id)
     const ws = (this.ws = new WebSocket(url))
     ws.onopen = () => {
+      if (this.ws !== ws || this.closed) return
       this.status('')
+      if (document.hidden) this.send({ type: 'hidden' })
       this.sync()
       this.timer = window.setInterval(() => this.sync(), B.syncPeriodMs)
     }
     ws.onmessage = (e) => {
+      if (this.ws !== ws || this.closed) return
       const data = JSON.parse(e.data)
       if (data.error) {
         this.status(data.error)
@@ -72,10 +90,11 @@ export class Connection {
       else if (data.room) this.state(data.room)
     }
     ws.onclose = (e) => {
+      if (this.ws !== ws || this.closed) return
       window.clearInterval(this.timer)
-      if (this.closed) return
       if (e.code === 1000) {
         this.status(e.reason || 'Disconnected')
+        this.close()
         return
       }
       this.status('Reconnecting…')
@@ -85,6 +104,8 @@ export class Connection {
   close() {
     this.closed = true
     this.ws?.close()
+    window.removeEventListener('offline', this.offline)
+    window.removeEventListener('online', this.online)
     document.removeEventListener('visibilitychange', this.visibility)
     window.clearInterval(this.timer)
     window.clearTimeout(this.retry)

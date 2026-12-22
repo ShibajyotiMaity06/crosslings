@@ -1,11 +1,13 @@
 import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { type Save, active, weather } from '../shared/life'
 import { type Resource, resources, type Building, buildings, rules as R } from '../shared/config'
+import { raid as Raid } from '../shared/config'
 import { type Mood } from './creature'
 import { scene, toast } from './ui'
 import { now } from './store'
 import { type Point } from './scene'
 import { clamp, TAU } from './paint'
+import { Household } from './household'
 import { Camera } from './camera'
 import { freshBerry, makeBall } from './playthings'
 import { note, chirp } from './audio'
@@ -26,6 +28,7 @@ export class Field {
   marks = new Graphics()
   plots = new Map<Resource | Building, Container>()
   pantry = new Container()
+  household = new Household()
   effects: { point: Point; start: number; kind: string }[] = []
   prints: { x: number; y: number; at: number; side: number }[] = []
   pos = { x: 0, y: 62 }
@@ -46,6 +49,7 @@ export class Field {
   lock = false
   onGather?: (kind: Resource) => void
   onPet?: () => void
+  onRelative?: (id: string) => void
   onPlot?: (kind: Building) => void
   onClock?: () => void
   onPlay?: () => void
@@ -128,18 +132,23 @@ export class Field {
   refresh(s: Save) {
     this.save = s
     scene.atmosphere.buildings(s.built)
+    this.household.refresh(s)
     this.stockpile()
     this.weather = weather(s, now())
     const p = active(s)!
-    if (p.sleeping || p.hidden || p.location !== s.id || !this.companion.holder.visible) {
+    if (
+      s.travelling ||
+      p.sleeping ||
+      p.hidden ||
+      p.location !== s.id ||
+      !this.companion.holder.visible
+    ) {
       this.ball = undefined
       this.fedAt = -10
       this.target = undefined
       this.after = undefined
     }
     if (p.sleeping || p.hidden) {
-      this.target = undefined
-      this.after = undefined
       this.pos = s.built.includes('nest') ? loc(R.plots.nest) : { x: 0, y: 72 }
     }
     this.companion.holder.visible = p.location === s.id && !p.hidden
@@ -192,7 +201,7 @@ export class Field {
     })
   }
   tap(p: Point) {
-    if (this.onGround?.(p) || this.lock || this.ball) return
+    if (this.onGround?.(p) || this.lock || this.ball || this.save.travelling) return
     const pet = active(this.save)!,
       away = pet.location !== this.save.id
     const canWalk = !pet.hidden && !pet.sleeping && !away
@@ -220,6 +229,11 @@ export class Field {
       this.onPet?.()
       return
     }
+    const relative = this.household.at(p)
+    if (relative) {
+      this.onRelative?.(relative)
+      return
+    }
     for (const k of this.save.built) {
       const pt = loc(R.plots[k])
       if (d(pt, p) < 62) {
@@ -232,13 +246,16 @@ export class Field {
       this.burst(bounded(p), 'ring')
     }
   }
+  get companionScale() {
+    return Math.min(1.32, Math.max(1.04, (0.49 * scene.zoom) / scene.scale))
+  }
   frame(dt: number) {
     const t = scene.t,
       pet = active(this.save)!
     let dx = 0,
       dy = 0,
       walk = false
-    const scale = Math.min(1.32, Math.max(1.04, (0.49 * scene.zoom) / scene.scale))
+    const scale = this.companionScale
     if (this.target) {
       const dist = d(this.target, this.pos)
       const step = Math.min(274 * dt, dist)
@@ -260,7 +277,8 @@ export class Field {
         }
       }
     }
-    if (this.companion.holder.visible && t - this.lastDraw > 1 / 38) {
+    this.household.frame(this.save, this.pos, dt)
+    if (!this.save.travelling && this.companion.holder.visible && t - this.lastDraw > 1 / 38) {
       this.lastDraw = t
       this.companion.place(this.pos.x, this.pos.y, scale, {
         time: t,
@@ -275,6 +293,23 @@ export class Field {
     }
     const g = this.view.clear(),
       ground = this.marks.clear()
+    // The free, transferable garlands hang from the posts along the pier.
+    const garlands = Math.min(2, this.save.decorations ?? Raid.initialDecor)
+    for (let row = 0; row < garlands; row++) {
+      const y = row ? 27 : -36
+      for (let j = 0; j <= 14; j++) {
+        const x = 350 + j * 13.15,
+          v = y + 15 * Math.abs(Math.sin((j * Math.PI) / 7))
+        g.ellipse(x, v, 8, 4.6).fill(j % 2 ? 0x4ea237 : 0x2c8739)
+        if (j % 2)
+          for (let p = 0; p < 6; p++) {
+            const a = (p * TAU) / 5
+            g.circle(x + (p === 5 ? 0 : Math.cos(a) * 5), v + (p === 5 ? 0 : Math.sin(a) * 5), 4).fill(
+              p === 5 ? 0xffd949 : j % 4 === 1 ? 0xff6773 : 0xfff4cc,
+            )
+          }
+      }
+    }
     this.prints = this.prints.filter((p) => t - p.at < 3)
     for (const p of this.prints) {
       const alpha = 0.32 * (1 - (t - p.at) / 3)

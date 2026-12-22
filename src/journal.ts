@@ -57,13 +57,13 @@ export class Journal {
       tapLink(b, () => this.open(tabs[i])),
     )
     const box = byId('pages')
-    if (tab === 'Friends') this.friends(box)
+    if (tab === 'Friends') this.friends(box, selected)
     if (tab === 'Family') this.tree(box, selected)
     if (tab === 'Discoveries') this.index(box)
     const timer = this.timer
     d.addEventListener('close', () => window.clearInterval(timer), { once: true })
   }
-  friends(box: HTMLElement) {
+  friends(box: HTMLElement, selected: string) {
     const s = this.s
     box.innerHTML = `<h3>On your island <small>${s.pets.length} / ${R.capacity}</small></h3>
       <div class="lineup">${s.pets.map((p, i) => `<button data-friend="${i}" class="specimen ${p.id === s.active ? 'selected' : ''}"><span></span><b>${p.name}</b><small>${stage(p, now())} · Day ${age(p, now())}</small></button>`).join('')}
@@ -78,7 +78,7 @@ export class Journal {
         current = p.id === s.active
       all.forEach((b, j) => b.classList.toggle('selected', j === i))
       byId('pageDetails').innerHTML =
-        `<div class="detailHeader"><strong>${p.name}</strong><small>${current ? 'Active companion' : 'On your island'}</small></div>
+        `<div class="detailHeader"><strong>${p.name}</strong><small>${p.location !== s.id ? 'Visiting' : p.hidden ? 'Hiding' : p.sleeping ? 'Napping' : current ? 'Active companion' : 'On your island'}</small></div>
         <p>${personalities[g.personality]} · ${nativeTrait[p.native || s.biome]} · Generation ${p.generation || 1}</p>
         <div class="traits">${[coats[g.coat] + ' coat', ears[g.ears] + ' ears', markings[g.pattern], forms[g.body], eyeColors[g.eyes] + ' eyes', tails[g.tail] + ' tail'].map((t) => `<span>${t}</span>`).join('')}</div>
         ${p.surprise ? '<small>A surprise trait appeared at hatching!</small>' : ''}
@@ -108,7 +108,12 @@ export class Journal {
       b.querySelector('span')!.appendChild(portrait(p.genes, 220, { time: -1, native: p.native }))
       tapLink(b, () => show(i))
     })
-    show(s.pets.findIndex((p) => p.id === s.active))
+    show(
+      Math.max(
+        0,
+        s.pets.findIndex((p) => p.id === selected),
+      ),
+    )
     if (s.eggs?.length) {
       const tick = () =>
         s.eggs?.forEach((e, i) => {
