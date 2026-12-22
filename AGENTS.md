@@ -1,0 +1,15 @@
+# Crosslings project rules
+- Read GAME_DESIGN.md before any work. If rules are unclear or conflict, ask me.
+- Use only free tools and free tiers. No paid APIs. No AI calls while the game runs.
+- Web app (PWA): TypeScript, Vite, PixiJS. Cloudflare Workers, Durable Objects (SQLite), D1.
+- Must work in Chrome on Android and Safari on iPhone, over HTTPS.
+- Check current Cloudflare free limits in the official docs before designing the server.
+- Send short events over the network, never every frame of movement.
+- The server decides genes, eggs, trades, raids and payments. Do not trust the phone.
+- A creature must never be duplicated or lost, even if a phone disconnects mid-crossing.
+- Keep all game numbers in one config file.
+- Ask for motion or mic permission only when needed, and give a tap fallback.
+- Never put secret keys in the browser or in the repository.
+- Write tests for genetics, raids, stranding and saving.
+- After each task: run tests, list changes, explain how to test on two real phones, then stop.
+- If you could not test something, say so.

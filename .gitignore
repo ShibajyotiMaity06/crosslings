@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.wrangler/
+.env*
+.dev.vars*
+*.log
+.cache/
+.temp/
+test-results/
+playwright-report/
+*.pem
+*.key
+.venv/
+__pycache__/
+*.tsbuildinfo
