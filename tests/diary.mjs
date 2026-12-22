@@ -8,7 +8,7 @@ try {
   const p = await phone(b)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.waitForSelector('#play', { timeout: 23000 })
   const t = new Date('2026-12-22T23:00:00').getTime()
   await p.clock.setFixedTime(new Date(t))

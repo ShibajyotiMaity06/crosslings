@@ -5,7 +5,7 @@ try {
   const p = await phone(b)
   p.setDefaultTimeout(30000)
   p.on('pageerror', (e) => console.error('page', e))
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.click('#play')
   await p.fill('#playerName', 'Willow')
   await p.click('#nameForm button')

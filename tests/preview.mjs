@@ -39,7 +39,7 @@ try {
     await p.screenshot({ path: 'test-results/scenes/' + name + '.png' })
   }
   await p.route('**/api/state', (route) => route.fulfill({ json: { save: game, now: t } }))
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.waitForSelector('#journal', { timeout: 30000 })
   await shot('home')
   await p.touchscreen.tap(147, 434)

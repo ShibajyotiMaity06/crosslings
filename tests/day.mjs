@@ -13,7 +13,7 @@ try {
   p.on('pageerror', (e) => errors.push(e.message))
   const [name, value] = user.cookie.split('=')
   await p.context().addCookies([{ url: base, name, value, httpOnly: true }])
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.waitForSelector('#profile')
   const started = Date.now()
   let current = (await user.call('state')).save

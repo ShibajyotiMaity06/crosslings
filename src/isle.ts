@@ -381,6 +381,7 @@ export class Island {
     modal(
       'Island settings',
       `<div class="stack">
+      <a href="/" class="soft">${icon('Map')} Explore in 3D</a>
       <button class="soft" id="sound">${icon(isMuted() ? 'VolumeX' : 'Volume2')} Sound ${isMuted() ? 'off' : 'on'}</button>
       <button class="soft" id="how">${icon('CircleHelp')} How to play</button>
       <button class="soft" id="forecast">${icon('CloudSun')} Island weather</button>

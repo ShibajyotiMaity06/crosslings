@@ -13,7 +13,7 @@ try {
     await p.context().addCookies([{ url: base, name, value, httpOnly: true }])
     p.on('pageerror', (e) => console.error(e))
   }
-  await first.goto(base)
+  await first.goto(base + '/?view=camp')
   await first.click('#bridge')
   await first.click('#inviteFriends')
   await first.waitForSelector('#qr[src]')

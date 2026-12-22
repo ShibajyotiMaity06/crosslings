@@ -102,7 +102,7 @@ async function demo() {
         const u = await player(i)
         const [name, value] = u.cookie.split('=')
         await p.context().addCookies([{ url: base, name, value, httpOnly: true }])
-        await p.goto(base)
+        await p.goto(base + '/?view=camp')
         await p.waitForSelector('#shell')
         await wait(650)
         await p.locator('#shell').dispatchEvent('keydown', { key: ' ', code: 'Space' })

@@ -24,7 +24,7 @@ try {
     fail.push('Unintended action ' + action.type)
     await r.fulfill({ json: { save: game, now } })
   })
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.waitForSelector('#focusView', { timeout: 25000 })
   const button = p.locator('#focusView')
   const check = async (zoom) =>

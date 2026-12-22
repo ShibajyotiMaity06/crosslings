@@ -4,7 +4,7 @@ const preview = process.env.BASE_URL || 'http://localhost:4173'
 const b = await launch()
 try {
   const p = await phone(b)
-  await p.goto(preview)
+  await p.goto(preview + '/?view=camp')
   await p.waitForSelector('#play', { timeout: 25000 })
   await p.waitForFunction(() => !!navigator.serviceWorker.controller)
   const inspect = () =>

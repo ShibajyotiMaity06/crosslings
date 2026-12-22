@@ -48,7 +48,7 @@ try {
     pages[i].on('pageerror', (e) => errors.push(e.message))
     pages[i].setDefaultTimeout(22000)
   }
-  await a.goto(base)
+  await a.goto(base + '/?view=camp')
   await a.click('#bridge')
   await a.click('#inviteFriends')
   await a.waitForSelector('#qr[src]')

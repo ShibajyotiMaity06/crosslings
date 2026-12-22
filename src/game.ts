@@ -107,4 +107,6 @@ export async function start() {
   }
   tapLink(byId('play'), () => account(false))
   tapLink(byId('return'), () => account(true))
+  const entry=new URLSearchParams(location.search).get('entry')
+  if (entry==='create'||entry==='recover') account(entry==='recover')
 }
