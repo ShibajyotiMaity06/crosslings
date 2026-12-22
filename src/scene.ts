@@ -1,7 +1,8 @@
-import { Application, Assets, Container, Sprite, Texture, Graphics, BlurFilter } from 'pixi.js'
+import { Application, Assets, Container, Sprite, Texture, Graphics } from 'pixi.js'
 import { type Genes, mascot, seedRandom } from '../shared/genes'
-import { Actor, type Pose } from './creature'
+import { Actor, gait, type Pose } from './creature'
 import { makeSea } from './sea'
+import { Atmosphere } from './atmosphere'
 import { canvas, clamp, glow, TAU } from './paint'
 import { chirp } from './audio'
 import { biomes, type Biome } from '../shared/config'
@@ -22,6 +23,7 @@ export class Scene {
   front = new Container()
   sea!: Awaited<ReturnType<typeof makeSea>>
   shadow!: Texture
+  atmosphere!: Atmosphere
   overlay = new Graphics()
   near: Sprite[] = []
   far: Sprite[] = []
@@ -34,12 +36,15 @@ export class Scene {
   t = 0
   title = true
   biome: Biome = 'Jungle'
+  private requested: Biome = 'Jungle'
+  private motionSetting = matchMedia('(prefers-reduced-motion: reduce)')
   dark = 0
+  offset = { x: 0, y: 0 }
   zoom = 1
   lastMove = 0
   advance?: (dt: number) => void
   get reduced() {
-    return matchMedia('(prefers-reduced-motion: reduce)').matches
+    return this.motionSetting.matches
   }
   private particles = Array.from({ length: 72 }, () => ({
     x: stars(),
@@ -51,7 +56,11 @@ export class Scene {
     await this.app.init({
       background: '#137e95',
       autoDensity: true,
-      resolution: Math.min(devicePixelRatio, 2),
+      resolution: Math.min(
+        devicePixelRatio,
+        2,
+        Math.max(1, Math.sqrt(2_750_000 / (innerWidth * innerHeight))),
+      ),
       resizeTo: window,
       preference: 'webgl',
       powerPreference: 'low-power',
@@ -73,6 +82,7 @@ export class Scene {
     this.island.setSize(1200, 900)
     this.people.sortableChildren = true
     this.root.addChild(this.island, this.ground, this.people, this.front)
+    this.atmosphere = new Atmosphere(this)
     for (const sign of [-1, 1]) {
       const leaf = new Sprite(rim),
         little = new Sprite(reef)
@@ -81,8 +91,6 @@ export class Scene {
       leaf.scale.x = little.scale.x = -sign
       this.near.push(leaf)
       this.far.push(little)
-      leaf.filters = [new BlurFilter({ strength: 2.8, quality: 2 })]
-      little.filters = [new BlurFilter({ strength: 1.7, quality: 1 })]
     }
     app.stage.addChild(sea.sea, ...this.far, this.root, this.overlay, ...this.near)
     app.canvas.addEventListener('pointermove', (e) => {
@@ -90,12 +98,17 @@ export class Scene {
       this.lastMove = this.t
     })
     app.ticker.maxFPS = 60
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) app.stop()
+      else app.start()
+    })
     app.ticker.add(() => {
       if (document.hidden) return
       const dt = Math.min(app.ticker.deltaMS * 0.001, 0.08)
       this.t += dt
       this.layout()
       this.advance?.(dt)
+      this.atmosphere.update()
       this.sparkles()
     })
     this.layout()
@@ -104,14 +117,28 @@ export class Scene {
     return { x: (e.clientX - this.cx) / this.scale, y: (e.clientY - this.cy) / this.scale }
   }
   async setBiome(b: Biome) {
+    this.requested = b
     if (b === this.biome) return
     try {
-      const texture = await Assets.load<Texture>('/art/' + b.toLowerCase() + '.webp')
+      const suffix = b === 'Jungle' ? '' : '-' + b.toLowerCase()
+      const [texture, leaves, reef] = await Promise.all(
+        [b.toLowerCase(), 'leaves' + suffix, 'reef' + suffix].map((key) =>
+          Assets.load<Texture>('/art/' + key + '.webp'),
+        ),
+      )
+      if (this.requested !== b) return
+      this.near.forEach((s) => (s.texture = leaves))
+      this.far.forEach((s) => (s.texture = reef))
       this.island.texture = texture
       this.island.setSize(1200, 900)
       this.biome = b
     } catch {
-      window.addEventListener('online', () => void this.setBiome(b), { once: true })
+      if (this.requested !== b) return
+      const retry = () => {
+        if (this.requested === b) void this.setBiome(b)
+      }
+      if (navigator.onLine) window.setTimeout(retry, 5000)
+      else window.addEventListener('online', retry, { once: true })
     }
   }
   private layout() {
@@ -128,8 +155,8 @@ export class Scene {
     const limit = Math.min((cy - top) / 465, (h - cy - bottom) / 315)
     const scale = (this.scale =
       Math.min(widthScale, this.title ? h / 1185 : Math.max(h / 1500, limit)) * this.zoom)
-    this.cx = w / 2
-    this.cy = this.title ? h * (portrait ? 0.535 : 0.551) : Math.min(cy, h * 0.57)
+    this.cx = w / 2 + this.offset.x
+    this.cy = this.title ? h * (portrait ? 0.535 : 0.551) : Math.min(cy, h * 0.57) + this.offset.y
     this.root.position.set(this.cx, this.cy)
     this.root.scale.set(scale)
     this.sea.update(
@@ -150,16 +177,17 @@ export class Scene {
       const amount = Math.min(w * (portrait ? 0.78 : 0.52), h * 0.63)
       const angle = this.reduced ? 0 : Math.sin(this.t * 0.8 + i) * 0.023
       leaf.position.set(i ? w : 0, h + amount * (i ? 0.22 : 0.13))
-      leaf.scale.set(((i ? -1 : 1) * amount) / 720, amount / 720)
+      const zoom = amount / leaf.texture.width
+      leaf.scale.set((i ? -1 : 1) * zoom, zoom)
       leaf.rotation = angle
       leaf.tint = [0.65 * light + 0.16, 0.74 * light + 0.18, 0.8 * light + 0.24]
       reef.position.set(w * (i ? 0.938 : 0.044), h * (i ? 0.27 : 0.34))
-      const rr = Math.min(w * 0.29, h * 0.39) / 660
+      const rr = (Math.min(w * 0.29, h * 0.39) / reef.texture.width) * (i ? 0.87 : 1.1)
       reef.scale.set((i ? -1 : 1) * rr, rr)
-      reef.alpha = 0.78
+      leaf.alpha = clamp(1 - (this.zoom - 1) * 1.2)
+      reef.alpha = 0.78 * leaf.alpha
       reef.tint = [0.7 * light + 0.13, 0.8 * light + 0.23, 0.84 * light + 0.31]
-      reef.visible = w > h * 1.14 && this.biome !== 'Sky' && this.biome !== 'Snow'
-      leaf.visible = !['Snow', 'Volcano', 'Sky'].includes(this.biome)
+      reef.visible = w > h * 1.14
     }
   }
   private sparkles() {
@@ -251,11 +279,18 @@ export class Scene {
     const holder = new Container()
     const shade = new Sprite(this.shadow)
     shade.anchor.set(0.5)
-    shade.setSize(148, 37)
-    shade.y = -3
+    shade.setSize(152, 45)
+    shade.position.set(4, -4)
+    shade.alpha = 0.85
+    const feet = [-1, 1].map(() => {
+      const spot = new Sprite(this.shadow)
+      spot.anchor.set(0.5)
+      spot.setSize(43, 14)
+      return spot
+    })
     const sprite = actor.sprite
     sprite.setSize(244, 244)
-    holder.addChild(shade, sprite)
+    holder.addChild(shade, ...feet, sprite)
     this.people.addChild(holder)
     return {
       actor,
@@ -267,6 +302,13 @@ export class Scene {
         holder.zIndex = y
         holder.scale.set(scale)
         sprite.tint = [1 - this.dark * 0.24, 1 - this.dark * 0.18, 1]
+        const hop = p.mood === 'play' || p.mood === 'happy' ? Math.max(0, Math.sin(p.time * 9)) : 0
+        for (let i = 0; i < feet.length; i++) {
+          const dir = i * 2 - 1
+          const foot = p.step === undefined ? { along: 0, lift: 0 } : gait(p.step, dir)
+          feet[i].position.set(21 * dir + foot.along * (p.dx ?? 0), foot.along * (p.dy ?? 0) - 1)
+          feet[i].alpha = Math.max(0.08, 0.79 - 0.53 * hop - foot.lift * 0.04)
+        }
         actor.render(p)
       },
       destroy: () => {

@@ -108,6 +108,7 @@ export class Island {
         )
       }),
     )
+    this.field.camera.attach()
     this.lastClock = ''
     this.clock()
   }
@@ -171,6 +172,12 @@ export class Island {
     this.save = s
     if (changed) {
       this.field.companion.destroy()
+      this.field.target = undefined
+      this.field.after = undefined
+      this.field.ball = undefined
+      this.field.playing = false
+      this.field.until = 0
+      this.field.pos = { x: 0, y: 62 }
       this.field.companion = scene.companion(this.petData.genes, 360)
     }
     this.field.refresh(s)
@@ -341,8 +348,7 @@ export class Island {
         }
         close()
         if (!(await this.do({ type: 'build', kind: k }))) return
-        const [x, y] = R.plots[k]
-        this.field.burst({ x, y })
+        this.field.built(k)
         ;[460, 590, 750].forEach((f, i) => note(f, f + 0.1, i * 0.095, 0.38))
         toast(label(k) + ' built!  ' + desc[k])
       }),
@@ -389,7 +395,7 @@ export class Island {
     byId('how').onclick = () =>
       modal(
         'Living together',
-        `<p>Tap open ground to walk. Tap your friend for a cuddle or their picture to check their needs.</p>
+        `<p>Use the magnifier, pinch or scroll to zoom. Drag to look around and tap open ground to walk. Tap your friend for a cuddle or their picture to check their needs.</p>
       <p>Tap sparkling resources to collect them. Feed berries, play ball and take naps. Spend materials in Build.</p>
       <p>A neglected creature hides. Offer berries and give them time to come out.</p>`,
       )

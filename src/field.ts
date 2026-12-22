@@ -6,6 +6,8 @@ import { scene, toast } from './ui'
 import { now } from './store'
 import { type Point } from './scene'
 import { clamp, TAU } from './paint'
+import { Camera } from './camera'
+import { freshBerry, makeBall } from './playthings'
 import { note, chirp } from './audio'
 
 const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -18,6 +20,7 @@ export function bounded(p: Point) {
 }
 export class Field {
   save: Save
+  camera: Camera
   companion: ReturnType<typeof scene.companion>
   view = new Graphics()
   marks = new Graphics()
@@ -35,7 +38,11 @@ export class Field {
   until = 0
   weather = ''
   playing = false
-  ball?: { a: Point; b: Point; t: number }
+  ball?: { a: Point; b: Point; t: number; duration: number; arrived: boolean }
+  private fetchToy = makeBall()
+  private treat = freshBerry()
+  private fedAt = -10
+  private construction = new Map<Building, number>()
   lock = false
   onGather?: (kind: Resource) => void
   onPet?: () => void
@@ -48,14 +55,18 @@ export class Field {
     this.save = s
     this.companion = scene.companion(active(s)!.genes, 360)
     scene.ground.addChild(this.marks)
-    scene.front.addChild(this.view)
+    scene.front.addChild(this.fetchToy, this.treat, this.view)
     scene.title = false
     void scene.setBiome(s.biome)
-    scene.app.canvas.onpointerup = (e) => this.tap(scene.coords(e))
+    this.camera = new Camera(
+      (p) => this.tap(p),
+      () => this.pos,
+    )
     void this.load()
     this.refresh(s)
     let last = 0
     scene.advance = (dt) => {
+      this.camera.frame(dt)
       if (scene.t - last > 0.33) {
         this.onClock?.()
         last = scene.t
@@ -116,9 +127,16 @@ export class Field {
   }
   refresh(s: Save) {
     this.save = s
+    scene.atmosphere.buildings(s.built)
     this.stockpile()
     this.weather = weather(s, now())
     const p = active(s)!
+    if (p.sleeping || p.hidden || p.location !== s.id || !this.companion.holder.visible) {
+      this.ball = undefined
+      this.fedAt = -10
+      this.target = undefined
+      this.after = undefined
+    }
     if (p.sleeping || p.hidden) {
       this.target = undefined
       this.after = undefined
@@ -128,6 +146,12 @@ export class Field {
     for (const [k, obj] of this.plots) {
       if (!resources.includes(k as Resource)) obj.visible = s.built.includes(k as Building)
     }
+  }
+  built(b: Building) {
+    this.construction.set(b, scene.t)
+    const where = loc(R.plots[b])
+    this.burst(where)
+    this.burst(where, 'ring')
   }
   burst(point: Point, kind = 'stars') {
     this.effects.push({ point, start: scene.t, kind })
@@ -147,21 +171,24 @@ export class Field {
       return
     }
     this.react('eat', 1.65)
-    this.burst({ x: this.pos.x, y: this.pos.y - 74 }, 'heart')
+    this.fedAt = scene.t
     chirp(p.genes)
   }
   toss(p?: Point) {
     if (this.ball) return
     const point = p ?? { x: this.pos.x > 0 ? -205 : 205, y: 88 }
     const destination = bounded(point)
-    this.ball = { a: { x: this.pos.x, y: this.pos.y - 81 }, b: destination, t: scene.t }
+    const duration = clamp(d(this.pos, destination) / 370, 0.39, 0.83)
+    const trip = (this.ball = {
+      a: { x: this.pos.x, y: this.pos.y - 81 },
+      b: destination,
+      t: scene.t,
+      duration,
+      arrived: false as boolean,
+    })
     note(230, 570, 0, 0.21, 0.13)
     this.walk(destination, () => {
-      this.react('play', 1.38)
-      this.burst({ x: this.pos.x, y: this.pos.y - 83 })
-      chirp(active(this.save)!.genes)
-      this.ball = undefined
-      this.onPlay?.()
+      trip.arrived = true
     })
   }
   tap(p: Point) {
@@ -211,7 +238,7 @@ export class Field {
     let dx = 0,
       dy = 0,
       walk = false
-    const scale = Math.min(1.32, Math.max(1.04, 0.49 / scene.scale))
+    const scale = Math.min(1.32, Math.max(1.04, (0.49 * scene.zoom) / scene.scale))
     if (this.target) {
       const dist = d(this.target, this.pos)
       const step = Math.min(274 * dt, dist)
@@ -240,7 +267,7 @@ export class Field {
         step: walk ? this.step : undefined,
         dx,
         dy,
-        mood: pet.sleeping ? 'sleep' : t < this.until ? this.mood : 'idle',
+        mood: pet.sleeping ? 'sleep' : !walk && t < this.until ? this.mood : 'idle',
         cold: this.save.biome === 'Snow',
         native: pet.native,
         ...scene.look(this.pos.x, this.pos.y),
@@ -259,15 +286,26 @@ export class Field {
     }
     for (const [k, obj] of this.plots) {
       obj.tint = [1 - scene.dark * 0.37, 1 - scene.dark * 0.26, 1 - scene.dark * 0.09]
-      if (!resources.includes(k as Resource)) continue
+      if (!resources.includes(k as Resource)) {
+        const when = this.construction.get(k as Building)
+        if (when !== undefined) {
+          const f = clamp((t - when) * 1.5)
+          const pop = scene.reduced ? 1 : 1 - Math.cos(f * 11) * Math.pow(1 - f, 4)
+          obj.scale.set(pop)
+          if (f === 1) this.construction.delete(k as Building)
+        }
+        continue
+      }
       const timer = this.save.regrow[k as Resource] - now()
       if (timer <= 0) {
         obj.alpha = 1
         obj.scale.set(1 + Math.sin(t * 2 + obj.x) * 0.026)
         const x = obj.x + 29,
           y = obj.y - 56 + Math.sin(t * 3 + obj.x) * 4
-        const size = 8 + Math.sin(t * 4 + obj.x) * 3
+        const size = 10 + Math.sin(t * 4 + obj.x) * 3.7
+        g.circle(x, y, size * 1.24).fill({ color: 0xffdb44, alpha: 0.25 })
         flash(g, x, y, size)
+        flash(g, x - 16, y + 5, 5.5)
       } else {
         obj.scale.set(0.65)
         obj.alpha = 0.52
@@ -294,18 +332,48 @@ export class Field {
           .stroke({ color: 0xffffff, width: 4, alpha: 1 - u })
       }
     }
+    this.fetchToy.visible = !!this.ball
     if (this.ball) {
-      const { a, b, t: start } = this.ball
-      const f = clamp((t - start) * 1.38)
-      const x = a.x + (b.x - a.x) * f,
-        y = a.y + (b.y - a.y) * f - 128 * Math.sin(f * Math.PI)
-      ground.ellipse(x, b.y, 21, 7).fill({ color: 0x322100, alpha: 0.3 })
-      g.circle(x, y - 15, 22)
-        .fill(0xff5748)
-        .circle(x - 4, y - 20, 15)
-        .fill(0xff9056)
-        .circle(x - 8, y - 25, 5)
-        .fill(0xfff4bb)
+      const { a, b, t: start, duration, arrived } = this.ball
+      const u = t - start,
+        f = clamp(u / duration)
+      const x = a.x + (b.x - a.x) * f
+      const groundY = a.y + 81 + (b.y - a.y - 81) * f
+      const bounce = clamp((u - duration) / 0.29)
+      const lift = 65 * (1 - f) + (f < 1 ? 4 * f * (1 - f) * 112 : 4 * bounce * (1 - bounce) * 31)
+      const roll = Math.sign(b.x - a.x) * Math.min(1.16, u) * 7
+      const squash = 1 - 0.18 * Math.exp(-Math.pow((u - duration) * 20, 2))
+      this.fetchToy.position.set(x, groundY - lift - 21)
+      this.fetchToy.rotation = roll
+      this.fetchToy.setSize(53 / squash, 53 * squash)
+      ground
+        .ellipse(x, groundY, 22 + lift * 0.035, 7)
+        .fill({ color: 0x322100, alpha: 0.31 - lift * 0.0013 })
+      if (arrived && f >= 1) {
+        this.ball = undefined
+        this.react('play', 1.38)
+        this.burst({ x: this.pos.x, y: this.pos.y - 43 })
+        chirp(pet.genes)
+        this.onPlay?.()
+      }
+    }
+    const snackTime = t - this.fedAt
+    this.treat.visible = snackTime >= 0 && snackTime < 1
+    if (this.treat.visible) {
+      const f = clamp(snackTime / 0.43)
+      const bite = clamp((snackTime - 0.49) * 2)
+      const side = (1 - f) * (this.pos.x < 0 ? 115 : -115)
+      const y = this.pos.y - scale * (74 + 4 * pet.genes.legs) * f
+      this.treat.position.set(
+        this.pos.x + side,
+        y - 53 * Math.sin(f * Math.PI) + Math.sin(snackTime * 13) * 5,
+      )
+      this.treat.setSize((61 - 52 * bite) * scale)
+      this.treat.rotation = side * 0.015 + 0.21 * Math.sin(12 * t)
+    } else if (this.fedAt > 0) {
+      this.fedAt = -10
+      this.burst({ x: this.pos.x, y: this.pos.y - 76 }, 'heart')
+      note(600, 930, 0, 0.19)
     }
     this.effects = this.effects.filter((e) => t - e.start < 1)
     for (const e of this.effects) {

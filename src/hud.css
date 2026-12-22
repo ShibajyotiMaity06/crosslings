@@ -509,3 +509,22 @@
     width: 49px;
   }
 }
+
+.side.lens {
+  left: max(3%, env(safe-area-inset-left));
+  right: auto;
+}
+@media (max-width: 735px) and (orientation: portrait) {
+  .side.lens {
+    left: 4%;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .side.lens {
+    left: max(2%, env(safe-area-inset-left));
+  }
+  .side .round {
+    width: 40px;
+    height: 40px;
+  }
+}

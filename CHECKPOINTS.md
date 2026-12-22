@@ -53,3 +53,13 @@ Added all eight island scenes, eight native marks, the journal, family tree, adu
 All 22 tests and the production build passed. A seeded line of 10,000 generations (20,000 births) gave 599 surprises, 2.995%, and 29,979 appearances of recessive features. All native types appeared between 2,437 and 2,577 times. A second run checked parental bias across 10,000 siblings. Simulated-time tests covered adult and heart requirements, egg timers, the daily cap, free slots and retirement. Browser fixtures rendered family branches, all eight settings and nighttime without page errors. The solo and two-player browser tests passed on the local production build.
 
 On two phones, raise the creatures until day four. Bridge, visit and interact over two days to earn at least three hearts. Propose an egg and accept on the other device. Check each nursery, compare the siblings after eight hours and open each family tree. Verify a full island retains the egg. Retire only a test creature and verify its branch remains. Real elapsed time, real phones and ten friends playing for one week remain open gates. The game stays on Version 1 pending that feedback.
+
+## Version 1 · Playability and art pass
+
+Added local lantern lighting, swimming fish, butterflies, eight pairs of depth layers, foot contact shadows, berry and ball animation, construction effects and a pinch, wheel and drag camera. The camera stays fixed while bridged. Rendering pauses in a hidden tab. Scene depth is rendered once in the art generator to avoid repeated full-frame blur passes.
+
+- A continuous six-minute browser run gathered, built all seven structures, played fetch, napped, rotated and reloaded with 69 saved actions. This measures functionality. Enjoyment still needs human feedback.
+- Camera tests verified drag, pinch, wheel, reset and ten viewport sizes. All visible HUD buttons were reachable at their centers. The solo and paired browser tests passed again.
+- Two accounts on the local Worker reached three hearts by greeting, playing and sharing. Used adjusted dates only for the newly created test accounts. Both players confirmed, saw different siblings and eight-hour timers, switched to their new companions, retired their founders and found both parents in the tree.
+
+On phones, pinch and drag to inspect the island or use the magnifier, rotate to reset and start a bridge. Verify a single tap still picks a resource after zooming. Inspect fur at close range, moving feet, night visibility and smoothness on a low-cost device.

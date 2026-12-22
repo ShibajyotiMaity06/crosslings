@@ -106,6 +106,7 @@ export class Visits {
   }
   dial(code: string, auto: boolean) {
     this.reset()
+    this.game.field.camera.bridge(true)
     this.auto = auto
     const c = new Connection(
       code,
@@ -127,6 +128,7 @@ export class Visits {
     this.stopWake = wakeDuringVisit()
   }
   reset() {
+    this.game.field.camera.bridge(false)
     this.stopMotion?.()
     this.stopMotion = undefined
     this.stopWake?.()

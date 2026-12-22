@@ -113,7 +113,7 @@ export class Critter {
     for (const s of [-1, 1]) {
       const step = walk ? gait(stride, s) : { along: 0, lift: 0 }
       const hip = { x: bx + 17 * s, y: by + 13 }
-      const foot = { x: 21 * s + step.along * dx, y: -9 + step.along * dy * 0.52 - step.lift }
+      const foot = { x: 21 * s + step.along * dx, y: -9 + step.along * dy - step.lift }
       const mid = knee(hip, foot, 16 + g.legs * 1.6, s)
       if (!asleep) {
         const grad = gradient(c, hip.x, hip.y, foot.x, foot.y, shade, base, cream)
