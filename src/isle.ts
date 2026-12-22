@@ -5,6 +5,7 @@ import {
   age,
   stage,
   readMeters,
+  weather,
   lighting,
   canBuild,
   settle,
@@ -13,6 +14,7 @@ import { type Resource, type Building, resources, buildings, needs, rules as R }
 import { personalities } from '../shared/genes'
 import { Field } from './field'
 import { Visits } from './visits'
+import { Journal } from './journal'
 import { portrait } from './creature'
 import { icon, type Icon } from './icons'
 import { clickSound, ui, scene, toast, modal, close, byId, art, tapLink, label, fail } from './ui'
@@ -37,6 +39,7 @@ function toolbar(action: string, title: string, i: Icon) {
 export class Island {
   field: Field
   visits: Visits
+  journal: Journal
   busy = false
   private lastClock = ''
   constructor(public save: Save) {
@@ -51,6 +54,7 @@ export class Island {
     this.hud()
     this.clock()
     this.visits = new Visits(this)
+    this.journal = new Journal(this)
   }
   get petData() {
     return active(this.save)!
@@ -77,7 +81,7 @@ export class Island {
         ${toolbar('build', 'Build', 'Hammer')}
         ${toolbar('bridge', 'Bridge', 'UsersRound')}
       </div></div>`
-    byId('avatar').appendChild(portrait(p.genes, 152))
+    byId('avatar').appendChild(portrait(p.genes, 152, { time: -1, native: p.native }))
     tapLink(byId('profile'), () => this.profile())
     tapLink(byId('weather'), () => this.weather())
     tapLink(byId('options'), () => this.options())
@@ -108,6 +112,7 @@ export class Island {
     this.clock()
   }
   clock() {
+    this.journal?.check()
     const s = this.save,
       t = now(),
       p = this.petData
@@ -117,6 +122,7 @@ export class Island {
       if (p.hidden !== wasHidden) this.field.refresh(s)
     }
     const m = readMeters(p, t, s.built)
+    this.field.weather = weather(s, t)
     scene.dark = lighting(new Date())
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
     const id = [
@@ -168,7 +174,12 @@ export class Island {
       this.field.companion = scene.companion(this.petData.genes, 360)
     }
     this.field.refresh(s)
-    if (changed) this.hud()
+    if (changed) {
+      this.hud()
+      this.visits.controls()
+      this.visits.badge()
+    }
+    this.journal?.attach()
     for (const k of resources) byId('stock-' + k).textContent = String(s.stock[k])
     byId('sleep').innerHTML = this.petData.sleeping
       ? `<span>${icon('Sun', 28)}</span><b>Wake</b>`
@@ -252,7 +263,7 @@ export class Island {
     }
     this.field.playing = !this.field.playing
     byId('play').classList.toggle('chosen', this.field.playing)
-    if (this.field.playing) toast('Tap the grass to throw a ball')
+    if (this.field.playing) toast('Tap the island to throw a ball')
     else toast('Ball put away')
   }
   async rewardPlay() {
@@ -287,14 +298,14 @@ export class Island {
       <div class="needs">${needs.map((n, i) => `<div class="meter m${i}">${icon(meters[i])}<b>${n}</b><i><u id="longBar${i}"></u></i><strong id="value${i}"></strong></div>`).join('')}</div>
       <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small>`,
     )
-    byId('portrait').appendChild(portrait(p.genes, 252))
+    byId('portrait').appendChild(portrait(p.genes, 252, { time: -1, native: p.native }))
     this.clock()
   }
   weather() {
     modal(
       this.save.biome + ' island',
       `<p>${this.field.weather} · ${scene.dark > 0.7 ? 'Night' : 'Day'}</p><p>Weather changes daily. Your island follows the clock on this device.</p>
-    <small>Tap the sparkling resources, visit the Build menu and tap open grass to walk.</small>`,
+    <small>Tap the sparkling resources, visit the Build menu and tap open ground to walk.</small>`,
     )
   }
   build() {
@@ -343,10 +354,12 @@ export class Island {
       `<div class="stack">
       <button class="soft" id="sound">${icon(isMuted() ? 'VolumeX' : 'Volume2')} Sound ${isMuted() ? 'off' : 'on'}</button>
       <button class="soft" id="how">${icon('CircleHelp')} How to play</button>
+      <button class="soft" id="forecast">${icon('CloudSun')} Island weather</button>
       <button class="soft" id="resetCode">${icon('KeyRound')} Recovery code</button>
       <a href="/?lab=gallery" class="soft">${icon('Sparkles')} Creature study</a>
       </div>`,
     )
+    byId('forecast').onclick = () => this.weather()
     byId('resetCode').onclick = () => {
       modal(
         'Recovery code',
@@ -376,7 +389,7 @@ export class Island {
     byId('how').onclick = () =>
       modal(
         'Living together',
-        `<p>Tap the grass to walk. Tap your friend for a cuddle or their picture to check their needs.</p>
+        `<p>Tap open ground to walk. Tap your friend for a cuddle or their picture to check their needs.</p>
       <p>Tap sparkling resources to collect them. Feed berries, play ball and take naps. Spend materials in Build.</p>
       <p>A neglected creature hides. Offer berries and give them time to come out.</p>`,
       )

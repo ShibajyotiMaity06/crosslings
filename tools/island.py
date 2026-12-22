@@ -12,7 +12,7 @@ blossom=['ff4861','ff722c','ffb52d','fffbdb','fffcf8','fb639c']
 wood=['b56939','ce8044','ac6037','d69049','ba7545']
 def turfheight(x,y):
     return .028*np.sin(1.78*x+1.22*y)+.024*np.cos(2.7*y-.9*x)+.018*np.cos(3.6*x-1.4*y)
-def terrain():
+def terrain(skin='Jungle'):
     t=np.linspace(0,tau,289,dtype=F)
     def tier(rx,ry,rings,palette,mat):
         points=[];colors=[]
@@ -24,9 +24,16 @@ def terrain():
             points.append(v);colors.append(c)
         S.add(points,colors,material=mat)
     sand=[(.001,-.26),(.79,-.26),(.91,-.28),(.965,-.32),(.989,-.4),(1.0,-.52),(1.005,-.6)]
-    tier(4.72,3.97,sand,['e0bb61','e8bc69','ffda7d','ffe29a','efb367','d9a458','c1985d'],7)
+    beaches={
+        'Snow':['c3dedf','b7d6fc','dbefff','abebff','78ccf8','5da0d9','628bc7'],
+        'Volcano':['413e48','6a4141','8a5946','7e5448','685150','513239','be642e'],
+        'Swamp':['857854','949050','b8a744','a7914e','8e8442','847441','221b2c'],
+        'Sky':['d0d2ff','9acaff','abd1ff','8fbde8','8184cc','8483ad','847fb9']
+    }
+    tier(4.72,3.97,sand,beaches.get(skin,['e0bb61','e8bc69','ffda7d','ffe29a','efb367','d9a458','c1985d']),7)
     rings=[(r,.04*(1-r)) for r in np.linspace(.001,.91,45)]+[(.947,-.017),(.969,-.069),(.975,-.145),(.956,-.21),(.952,-.31)]
-    cols=[grass[1]]*25+[grass[0]]*13+[grass[4]]*7+['85bb2d','7baa29','608d2c','895732','a87437']
+    cols=[mix(grass[1],grass[0],min(1,max(0,(j-10)/24))) for j in range(34)]
+    cols+=[mix(grass[0],grass[4],(j+1)/11) for j in range(11)]+[grass[4],grass[4],grass[3],'895732','a87437']
     tier(4.13,3.38,rings,cols,6)
     for j in range(240):
         a=rand()*tau
@@ -34,6 +41,7 @@ def terrain():
         p[2]=float(turfheight(*p[:2]))-.1
         size=unif(.06,.19)
         ball(p,[size,size*.92,size*.68],pick(grass),8,rough=.12,material=6)
+    if skin in ['Snow','Ocean','Desert','Volcano']:return
     # Small clumps of sunlit grass. Leave room in the clearing for paws.
     pts=[];colors=[]
     for j in range(1850):
@@ -49,7 +57,7 @@ def terrain():
             side=pol(angle+pi/2,length*.145)
             tip=center+pol(angle,length*unif(.15,.86),length)
             pts.append([[center-side,center+side],[tip-side*.02,tip+side*.02]])
-            col=pick(['65a424','97c229','a0c936','cede47','eef565','8bc833'])
+            col=pick(grass) if skin!='Jungle' else pick(['65a424','97c229','a0c936','cede47','eef565','8bc833'])
             colors.append([[rgb('679329')]*2,[rgb(col)]*2])
     blades=A(pts)
     for v,c in zip(blades,colors):S.add(v,c,n=np.broadcast_to(Z,v.shape),material=1)

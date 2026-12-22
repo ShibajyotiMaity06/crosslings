@@ -1,6 +1,7 @@
 import { type Edge, type Link, type Peer, edges, deadline } from './bridge'
 import {
   day,
+  inheritance as I,
   meetup as M,
   bridge as B,
   resources,
@@ -10,7 +11,8 @@ import {
   type Outfit,
   type Biome,
 } from './config'
-import { type Save, type Pet, type Bond, active, meter, requireRule, postcard } from './life'
+import { type Save, type Pet, type Bond, active, meter, requireRule, postcard, stage } from './life'
+import { makeEggs } from './genetics'
 export type Company = Record<string, Save>
 export type Journey = { owner: string; route: string[]; start: number; duration: number }
 export type Proposal = {
@@ -18,10 +20,7 @@ export type Proposal = {
   a: string
   b: string
   expires: number
-  give: Resource
-  take: Resource
-  type: 'trade'
-}
+} & ({ type: 'trade'; give: Resource; take: Resource } | { type: 'egg'; parents: [string, string] })
 export type GatheringState = {
   peers: Peer[]
   links: Link[]
@@ -37,11 +36,21 @@ export type MeetAction =
   | { type: 'go'; to: string }
   | { type: 'greet' | 'ball' | 'share'; to: string }
   | { type: 'offer'; to: string; give: Resource; take: Resource }
+  | { type: 'family'; to: string }
   | { type: 'accept' | 'decline'; deal: string }
   | { type: 'raise' | 'lower' | 'visible' | 'hidden' | 'leave' }
 export type ShowPet = Pick<
   Pet,
-  'id' | 'name' | 'location' | 'genes' | 'born' | 'visit' | 'sleeping' | 'hidden'
+  | 'id'
+  | 'name'
+  | 'location'
+  | 'genes'
+  | 'born'
+  | 'visit'
+  | 'sleeping'
+  | 'hidden'
+  | 'native'
+  | 'generation'
 >
 export type Profile = { id: string; nick: string; biome: Biome; pet: ShowPet }
 export type PublicRoom = Omit<GatheringState, 'seen'> & { members: Profile[] }
@@ -56,12 +65,12 @@ export const empty = (t: number): GatheringState => ({
   seen: [],
 })
 export function profile(s: Save): Profile {
-  const { id, name, location, genes, born, visit, sleeping, hidden } = active(s)!
+  const { id, name, location, genes, born, visit, sleeping, hidden, native, generation } = active(s)!
   return {
     id: s.id,
     nick: s.nick,
     biome: s.biome,
-    pet: { id, name, location, genes, born, visit, sleeping, hidden },
+    pet: { id, name, location, genes, born, visit, sleeping, hidden, native, generation },
   }
 }
 export function view(room: GatheringState, people: Company): PublicRoom {
@@ -204,6 +213,25 @@ export function friendship(a: Save, b: Save, t: number) {
   const add = Number(earned < M.dailyHearts && prev.hearts < M.maxHearts)
   const next: Bond = { hearts: prev.hearts + add, earned: earned + add, day: today }
   for (const owner of [a, b]) {
+    const friend = active(owner === a ? b : a)!
+    owner.observed ??= []
+    const seen = owner.observed
+    const native = friend.native ?? (owner === a ? b : a).biome
+    if (
+      !seen.some(
+        (v) =>
+          v.native === native &&
+          v.form === friend.genes.body &&
+          v.coat === friend.genes.coat &&
+          v.pattern === friend.genes.pattern,
+      )
+    )
+      seen.push({
+        native,
+        form: friend.genes.body,
+        coat: friend.genes.coat,
+        pattern: friend.genes.pattern,
+      })
     owner.bonds ??= {}
     owner.bonds[key] = next
     const p = active(owner)!
@@ -226,6 +254,21 @@ function partners(r: GatheringState, all: Company, a: string, b: string, togethe
   if (together) requireRule(pa.location === pb.location, 'Visit the same island to play together.')
   return [all[a], all[b]]
 }
+function eligible(x: Save, y: Save, t: number) {
+  const a = active(x)!,
+    b = active(y)!
+  requireRule(stage(a, t) === 'Adult' && stage(b, t) === 'Adult', 'Both friends must be adults.')
+  const key = bondKey(a, b)
+  requireRule(
+    (x.bonds?.[key]?.hearts || 0) >= I.minimumHearts && (y.bonds?.[key]?.hearts || 0) >= I.minimumHearts,
+    'Grow your friendship to three hearts.',
+  )
+  for (const p of [a, b])
+    requireRule(
+      p.lastEgg === undefined || Math.floor(p.lastEgg / day) < Math.floor(t / day),
+      'One egg per adult per day.',
+    )
+}
 export function command(
   r: GatheringState,
   all: Company,
@@ -233,6 +276,7 @@ export function command(
   a: MeetAction,
   t: number,
   op: string,
+  rng: () => number = Math.random,
 ) {
   const who = r.peers.find((p) => p.id === id)
   requireRule(who, 'Open the bridge again.')
@@ -299,6 +343,23 @@ export function command(
       friendship(x, y, t)
       break
     }
+    case 'family': {
+      const [x, y] = partners(r, all, id, a.to)
+      eligible(x, y, t)
+      requireRule(
+        !r.deals.some((d) => [d.a, d.b].includes(id) || [d.a, d.b].includes(a.to)),
+        'Finish the pending offer first.',
+      )
+      r.deals.push({
+        type: 'egg',
+        id: op,
+        a: id,
+        b: a.to,
+        parents: [x.active, y.active],
+        expires: t + M.offerMs,
+      })
+      break
+    }
     case 'offer': {
       const [x] = partners(r, all, id, a.to)
       requireRule(
@@ -328,11 +389,23 @@ export function command(
       if (a.type === 'accept') {
         requireRule(d.b === id, 'Waiting for your friend to confirm.')
         const [x, y] = partners(r, all, d.a, d.b)
-        requireRule(x.stock[d.give] >= 1 && y.stock[d.take] >= 1, 'Both gifts must still be available.')
-        x.stock[d.give]--
-        x.stock[d.take]++
-        y.stock[d.take]--
-        y.stock[d.give]++
+        if (d.type === 'egg') {
+          requireRule(
+            x.active === d.parents[0] && y.active === d.parents[1],
+            'The selected creatures changed.',
+          )
+          eligible(x, y, t)
+          makeEggs(x, y, t, t + '-' + op, rng)
+        } else {
+          requireRule(
+            x.stock[d.give] >= 1 && y.stock[d.take] >= 1,
+            'Both gifts must still be available.',
+          )
+          x.stock[d.give]--
+          x.stock[d.take]++
+          y.stock[d.take]--
+          y.stock[d.give]++
+        }
       }
       r.deals = r.deals.filter((x) => x !== d)
       break

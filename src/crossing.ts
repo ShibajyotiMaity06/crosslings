@@ -244,6 +244,7 @@ export class Crossing {
         step: p ? p.step / scale : undefined,
         mood: this.gesture ? 'happy' : v.pet.sleeping ? 'sleep' : 'idle',
         outfit: v.pet.visit?.outfit,
+        native: v.pet.native,
         ...scene.look(base.x, base.y),
       })
     }

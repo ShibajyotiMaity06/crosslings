@@ -1,0 +1,254 @@
+.journal {
+  width: min(510px, 96vw);
+}
+.journal .paper {
+  padding: 20px;
+}
+#journal {
+  position: relative;
+}
+#journal.hasEgg::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff6641;
+  border: 2px solid #fff2c2;
+}
+#journalTabs,
+.lineup,
+.biomes,
+.traits,
+.lineActions,
+.tier {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+#journalTabs {
+  border-radius: 18px;
+  background: #e6cc9694;
+  padding: 4px;
+  gap: 1px;
+}
+#journalTabs button {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 14px;
+  color: #885e30;
+  font-size: 14px;
+  font-weight: 950;
+}
+#journalTabs button.picked {
+  background: #fffdf1;
+  color: #623914;
+  box-shadow: 0 2px 4px #78401938;
+}
+.pages {
+  margin-top: 10px;
+  max-height: calc(86dvh - 181px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.pages h3,
+.detailHeader {
+  font:
+    400 21px 'Lilita One',
+    sans-serif;
+  color: #633719;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 16px 0 10px;
+}
+.pages h3:first-child {
+  margin-top: 4px;
+}
+.pages small {
+  font:
+    850 12px 'Nunito Variable',
+    sans-serif;
+}
+.pages p {
+  font-size: 14px;
+}
+.specimen,
+.kin,
+.biome {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  border-radius: 16px;
+  padding: 4px 2px 10px;
+  min-width: 0;
+  background: #fff9e8;
+  border: 2px solid #f4d49c;
+  text-align: center;
+}
+.specimen {
+  flex: 1;
+}
+.specimen.empty {
+  background: transparent;
+  border: 2px dashed #dcb879;
+  gap: 7px;
+  color: #cea167;
+}
+.specimen span,
+.kin span {
+  display: block;
+  width: 100%;
+}
+.specimen canvas,
+.kin canvas {
+  display: block;
+  width: 100%;
+}
+.specimen b,
+.kin b {
+  font:
+    400 18px 'Lilita One',
+    sans-serif;
+}
+.specimen.selected,
+.focus .kin {
+  background: #faffd5;
+  border-color: #8ab84a;
+  box-shadow: 0 2px #6e872b;
+}
+.traits,
+.biomes {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.traits span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #345536;
+  font-weight: 900;
+  background: #e4edb4;
+  border-radius: 13px;
+  padding: 5px 9px;
+}
+.traits span i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #49292947;
+}
+.pages .unknown {
+  color: #947d5e;
+  background: #ecdeb9;
+}
+.pages .unknown img {
+  filter: grayscale(1);
+  opacity: 0.38;
+}
+.unknown small {
+  font-size: 10px;
+}
+.biome {
+  width: calc(25% - 4px);
+  font-size: 13px;
+  letter-spacing: -0.25px;
+}
+.biome img {
+  width: 95%;
+  min-height: 49px;
+  object-fit: contain;
+}
+.pages .soft {
+  font-size: 14px;
+  padding: 8px;
+  min-height: 38px;
+}
+.lineActions {
+  margin-top: 13px;
+}
+.incubating {
+  background: #fff9e2;
+  border-radius: 18px;
+  padding: 9px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.incubating img {
+  width: 62px;
+}
+.branched {
+  text-align: center;
+  padding-bottom: 14px;
+}
+.tier {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.tier.focus {
+  padding-top: 3px;
+}
+.kin {
+  width: 112px;
+}
+.focus .kin {
+  width: 129px;
+  border-radius: 18px;
+}
+.kin small {
+  word-break: break-word;
+}
+.join {
+  height: 19px;
+  width: 126px;
+  border: 2px solid #c49753;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  margin: 0 auto 17px;
+  position: relative;
+}
+.join::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  background: #c49753;
+}
+.join.child {
+  transform: rotate(180deg);
+  margin: 19px auto 0;
+}
+@media (max-width: 480px) {
+  .journal .paper {
+    padding: 15px;
+  }
+  .biome {
+    width: calc(33% - 3px);
+  }
+  .specimen small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 510px) {
+  .journal .paper {
+    padding: 11px 15px;
+  }
+  .journal .dialogTop {
+    margin-bottom: 6px;
+  }
+  .pages {
+    max-height: calc(86dvh - 134px);
+  }
+}

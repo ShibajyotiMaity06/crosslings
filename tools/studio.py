@@ -82,7 +82,7 @@ class Stage:
         path=A(path)
         if np.isscalar(radii):radii=[radii]*len(path)
         tang=norm(np.gradient(path,axis=0))
-        axis=X if abs(tang[0,0])<.8 else Y
+        axis=[X,Y,Z][np.argmax(np.min(np.linalg.norm(np.cross(tang[:,None],A([X,Y,Z])[None]),axis=2),axis=0))]
         right=norm(np.cross(tang,axis))
         forward=norm(np.cross(tang,right))
         a=np.linspace(0,tau,n+1,dtype=F)[None,:,None]

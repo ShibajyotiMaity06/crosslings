@@ -410,11 +410,12 @@
     font-size: 14px;
   }
 }
-@media (max-height: 530px) and (orientation: landscape) {
+@media (max-height: 530px) and (orientation: landscape),
+  (max-width: 735px) and (orientation: landscape) {
   .head {
     top: 10px;
-    left: 2%;
-    right: 2%;
+    left: max(2%, env(safe-area-inset-left));
+    right: max(2%, env(safe-area-inset-right));
   }
   #avatar {
     width: 42px;
@@ -448,11 +449,11 @@
     height: 36px;
   }
   .side {
-    right: 2%;
+    right: max(2%, env(safe-area-inset-right));
     top: 83px;
   }
   .dock {
-    bottom: 11px;
+    bottom: max(11px, env(safe-area-inset-bottom));
     gap: 6px;
   }
   .tool {
@@ -475,6 +476,23 @@
   #toast {
     top: 64px;
     font-size: 13px;
+  }
+}
+@media (max-width: 590px) and (orientation: landscape) {
+  .identity span,
+  .utils #weather {
+    display: none;
+  }
+  .item {
+    min-width: 39px;
+    gap: 1px;
+  }
+  .item img {
+    width: 26px;
+    height: 27px;
+  }
+  #profile {
+    gap: 4px;
   }
 }
 @media (max-width: 355px) {

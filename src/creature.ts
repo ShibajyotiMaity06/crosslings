@@ -1,5 +1,6 @@
 import { Sprite, Texture } from 'pixi.js'
 import type { Genes } from '../shared/genes'
+import type { Biome } from '../shared/config'
 import { canvas, clamp, TAU, type Ctx, oval, glow, line, gradient, radial } from './paint'
 import { glassEye, plush, palette, place, type Patch } from './fur'
 
@@ -14,6 +15,7 @@ export type Pose = {
   mood?: Mood
   cold?: boolean
   outfit?: string
+  native?: Biome
 }
 type Point = { x: number; y: number }
 
@@ -154,6 +156,7 @@ export class Critter {
     if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -51, 0.68)
     glow(c, 1, 39, 46, 26, '#47142195')
     place(c, this.face, 0, 0)
+    if (p.native && !['Sun hat', 'Flower crown'].includes(p.outfit || '')) trait(c, p.native, t)
     if (p.outfit === 'Sun hat') {
       oval(c, 0, -44, 66, 11, gradient(c, 0, -55, 0, -30, '#fff784', '#dc8121', '#82431c'))
       oval(c, 0, -52, 39, 24, gradient(c, 0, -76, 0, -34, '#fffcc2', '#ffcd46', '#bd6222'))
@@ -274,4 +277,83 @@ export class Actor {
   destroy() {
     this.sprite.destroy({ texture: true, textureSource: true })
   }
+}
+
+function trait(c: Ctx, type: Biome, t: number) {
+  c.save()
+  c.translate(18, -44)
+  c.rotate(0.24 + Math.sin(t * 3) * 0.055)
+  glow(c, 0, 1, 18, 9, '#6e344579')
+  switch (type) {
+    case 'Jungle':
+      for (const s of [-1, 1]) {
+        oval(c, 8 * s, -8, 7, 14, gradient(c, 0, -19, 0, 2, '#dfff5f', '#7ecc26', '#278c34'), s * 0.79)
+        line(c, 1.17, '#eaff96', [0, 1, s * 11, -11])
+      }
+      break
+    case 'Snow':
+      for (let i = 0; i < 6; i++) {
+        c.rotate(TAU / 6)
+        for (const [k, col] of [
+          [5, '#5998dd'],
+          [2.5, '#f0ffff'],
+        ] as const) {
+          line(c, k, col, [0, 0, 0, -14])
+          for (const s of [-1, 1]) line(c, k, col, [0, -6, 4 * s, -10])
+        }
+      }
+      break
+    case 'Desert':
+      for (let i = 0; i < 9; i++)
+        oval(
+          c,
+          Math.cos((i * TAU) / 9) * 10,
+          Math.sin((i * TAU) / 9) * 10,
+          6,
+          3.8,
+          '#fff028',
+          (i * TAU) / 9,
+        )
+      oval(c, 0, 0, 8, 8, radial(c, -1, -4, 10, '#ffe164', '#ea7e08', '#c14606'))
+      break
+    case 'Ocean':
+      for (let i = -3; i <= 3; i++) oval(c, i * 3.5, -6, 4, 11, i % 2 ? '#ff9782' : '#ffdbc6', i * 0.31)
+      oval(c, 0, 0, 6.7, 6.5, radial(c, -2, -3, 9, '#fff', '#e1ffff', '#8cbade'))
+      break
+    case 'Volcano':
+      for (let i = -1; i <= 1; i++)
+        oval(
+          c,
+          i * 7,
+          -8,
+          6,
+          14 - Math.abs(i) * 4,
+          gradient(c, 0, -19, 0, 7, '#f65013', '#ff9619', '#ffe869'),
+          i * 0.49,
+        )
+      break
+    case 'Mushroom':
+      oval(c, 0, -4, 5, 10, '#fff7da')
+      oval(c, 0, -12, 14, 9, gradient(c, 0, -20, 0, -5, '#ff9276', '#f4342a', '#b93b13'))
+      oval(c, -5, -14, 3, 2.8, '#fffcde')
+      oval(c, 6, -12, 2, 2, '#fffceb')
+      break
+    case 'Swamp':
+      oval(c, 0, 0, 16, 7, '#58bf46')
+      for (let i = -1; i <= 1; i++)
+        oval(c, i * 6, -7, 6, 11, gradient(c, 0, -17, 0, 2, '#fffbde', '#ff9ba8', '#f4557e'), i * 0.78)
+      break
+    case 'Sky':
+      for (let i = -1; i <= 1; i++)
+        oval(
+          c,
+          i * 9,
+          -6 + Math.abs(i) * 3,
+          9,
+          12 - Math.abs(i) * 5,
+          gradient(c, 0, -15, 0, 3, '#ffffff', '#fff6fc', '#bbbbed'),
+        )
+      break
+  }
+  c.restore()
 }

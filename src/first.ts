@@ -9,6 +9,7 @@ import { send, now } from './store'
 
 export function welcomeEgg(s: Save, enter: (next: Save) => void) {
   scene.title = false
+  void scene.setBiome(s.biome)
   if (s.choice !== undefined) return warm(s, enter)
   const names = ['Sunheart', 'Tidepool', 'Stardust']
   ui.innerHTML = `<section class="eggStage">
@@ -101,7 +102,12 @@ function warm(s: Save, enter: (next: Save) => void) {
           128,
           (scene.width / scene.height < 0.85 ? 2.49 : 1.66) *
             (0.01 + 0.99 * Math.sin(k * Math.PI * 0.5)),
-          { time: scene.t, ...scene.look(0, 130), mood: scene.t - began < 1.45 ? 'happy' : 'idle' },
+          {
+            time: scene.t,
+            native: pet.native,
+            ...scene.look(0, 130),
+            mood: scene.t - began < 1.45 ? 'happy' : 'idle',
+          },
         )
       }
       tapLink(byId('enter'), () => {

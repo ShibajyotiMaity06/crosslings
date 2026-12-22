@@ -50,6 +50,7 @@ export class Field {
     scene.ground.addChild(this.marks)
     scene.front.addChild(this.view)
     scene.title = false
+    void scene.setBiome(s.biome)
     scene.app.canvas.onpointerup = (e) => this.tap(scene.coords(e))
     void this.load()
     this.refresh(s)
@@ -241,6 +242,7 @@ export class Field {
         dy,
         mood: pet.sleeping ? 'sleep' : t < this.until ? this.mood : 'idle',
         cold: this.save.biome === 'Snow',
+        native: pet.native,
         ...scene.look(this.pos.x, this.pos.y),
       })
     }

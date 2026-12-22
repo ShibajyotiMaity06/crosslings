@@ -4,6 +4,7 @@ import { Actor, type Pose } from './creature'
 import { makeSea } from './sea'
 import { canvas, clamp, glow, TAU } from './paint'
 import { chirp } from './audio'
+import { biomes, type Biome } from '../shared/config'
 export type Point = { x: number; y: number }
 function disc() {
   const c = canvas(180)
@@ -32,6 +33,7 @@ export class Scene {
   scale = 1
   t = 0
   title = true
+  biome: Biome = 'Jungle'
   dark = 0
   zoom = 1
   lastMove = 0
@@ -101,17 +103,45 @@ export class Scene {
   coords(e: { clientX: number; clientY: number }) {
     return { x: (e.clientX - this.cx) / this.scale, y: (e.clientY - this.cy) / this.scale }
   }
+  async setBiome(b: Biome) {
+    if (b === this.biome) return
+    try {
+      const texture = await Assets.load<Texture>('/art/' + b.toLowerCase() + '.webp')
+      this.island.texture = texture
+      this.island.setSize(1200, 900)
+      this.biome = b
+    } catch {
+      window.addEventListener('online', () => void this.setBiome(b), { once: true })
+    }
+  }
   private layout() {
     const w = (this.width = this.app.screen.width),
       h = (this.height = this.app.screen.height)
     const portrait = w / h < 0.85
+    // Leave space for the highest peaks above the clearing and the beach below it.
+    const stacked = w <= 735 && w <= h
+    const compact = w > h && (h <= 530 || w <= 735)
+    const top = stacked ? 141 : compact ? 63 : 98
+    const bottom = stacked ? 118 : compact ? 75 : 121
+    const widthScale = w / (portrait ? 1080 : 1110)
+    const cy = Math.min(Math.max(h * 0.524, top + widthScale * 465), top + (h - top - bottom) * 0.6)
+    const limit = Math.min((cy - top) / 465, (h - cy - bottom) / 315)
     const scale = (this.scale =
-      Math.min(w / (portrait ? 1080 : 1110), h / (this.title ? 1185 : 970)) * this.zoom)
+      Math.min(widthScale, this.title ? h / 1185 : Math.max(h / 1500, limit)) * this.zoom)
     this.cx = w / 2
-    this.cy = h * (this.title ? (portrait ? 0.535 : 0.551) : portrait ? 0.524 : 0.529)
+    this.cy = this.title ? h * (portrait ? 0.535 : 0.551) : Math.min(cy, h * 0.57)
     this.root.position.set(this.cx, this.cy)
     this.root.scale.set(scale)
-    this.sea.update(w, h, this.cx, this.cy, 100 * scale, this.reduced ? 0 : this.t, this.dark)
+    this.sea.update(
+      w,
+      h,
+      this.cx,
+      this.cy,
+      100 * scale,
+      this.reduced ? 0 : this.t,
+      this.dark,
+      biomes.indexOf(this.biome),
+    )
     const light = 1 - this.dark
     this.island.tint = [0.49 + 0.51 * light, 0.59 + 0.41 * light, 0.82 + 0.18 * light]
     for (const i of [0, 1]) {
@@ -128,7 +158,8 @@ export class Scene {
       reef.scale.set((i ? -1 : 1) * rr, rr)
       reef.alpha = 0.78
       reef.tint = [0.7 * light + 0.13, 0.8 * light + 0.23, 0.84 * light + 0.31]
-      reef.visible = w > h * 1.14
+      reef.visible = w > h * 1.14 && this.biome !== 'Sky' && this.biome !== 'Snow'
+      leaf.visible = !['Snow', 'Volcano', 'Sky'].includes(this.biome)
     }
   }
   private sparkles() {
@@ -176,6 +207,26 @@ export class Scene {
           ]).fill({ color: 0xffffff, alpha: 0.86 * r })
         else g.ellipse(x, y, k * 1.42, r).fill({ color: 0xe7ffff, alpha: 0.74 * r })
       }
+    }
+    if (this.biome !== 'Jungle') {
+      for (const [i, p] of this.particles.slice(0, 34).entries()) {
+        const f = (p.x + t * 0.15 * p.speed) % 1
+        if (this.biome === 'Volcano') {
+          const x = this.cx + s * ((i % 2 ? -127 : 206) + Math.sin(t + i) * f * 41)
+          const y = this.cy - s * ((i % 2 ? 381 : 283) + f * 95)
+          g.circle(x, y, s * (6 - 5 * f)).fill({ color: i % 3 ? 0xff9a14 : 0xffcc38, alpha: 1 - f })
+        } else if (this.biome === 'Sky') {
+          const x = this.cx + s * (Math.sin(i) * 305 + f * 89)
+          const y = this.cy + s * (-265 + f * 425)
+          g.ellipse(x, y, 6 * s, 3 * s).fill({ color: 0xffafe7, alpha: Math.sin(f * Math.PI) })
+        } else if (this.biome === 'Swamp' || this.biome === 'Mushroom') {
+          const x = this.cx + (p.x - 0.5) * s * 800 + Math.sin(i + t) * 16
+          const y = this.cy + (p.y - 0.7) * s * 490 + Math.sin(i + t * 1.3) * 11
+          g.circle(x, y, 9 * s).fill({ color: 0xffed88, alpha: 0.2 * Math.sin(f * Math.PI) })
+          g.circle(x, y, 3.5 * s).fill({ color: 0xfffa84, alpha: Math.sin(f * Math.PI) })
+        }
+      }
+      return
     }
     for (let i = 0; i < 30; i++) {
       const p = this.particles[i],

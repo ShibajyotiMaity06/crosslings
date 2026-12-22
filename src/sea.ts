@@ -55,6 +55,18 @@ void main(){
   float shadePier=1.-smoothstep(.42,.79,abs(p.y-1.04));
   col*=1.-.26*shadePier*(1.-smoothstep(5.55,5.97,p.x))*smoothstep(3.5,4.8,p.x);
   col*=1.-.28*dot(uv-.5,uv-.5);
+  // Depth colours and cloud cover vary with each island's native habitat.
+  float k=ocean.w;
+  if(k==1.)col=mix(col,vec3(.39,.61,.88)+col*vec3(.54,.44,.23),.72);
+  if(k==2.)col=mix(col,col.gbr*vec3(.41,.89,1.1)+vec3(.04,.09,.48),.28);
+  if(k==4.)col=mix(col,col*vec3(.55,.32,.55)+vec3(.18,.025,.08),.78);
+  if(k==5.)col=mix(col,vec3(.26,.06,.42)+col*vec3(.69,.45,.68),.64);
+  if(k==6.){
+    vec3 sky=mix(vec3(.23,.7,.99),vec3(.78,.61,.94),uv.y);
+    float cloud=smoothstep(.42,.86,d.r*.56+a.r*.26+b.g*.18);
+    col=mix(sky,vec3(.98,.92,1.),cloud*.93)+vec3(.11,.15,.12)*(c.r-.29);
+  }
+  if(k==7.)col=mix(col,col*vec3(.62,.82,.42)+vec3(.13,.13,.08),.78);
   col=mix(col,col*vec3(.26,.39,.61)+vec3(.025,.027,.09),ocean.z);
   finalColor=vec4(col,1.);
 }`
@@ -73,7 +85,16 @@ export async function makeSea() {
   sea.filters = [effect]
   return {
     sea,
-    update(w: number, h: number, x: number, y: number, scale: number, time: number, dark: number) {
+    update(
+      w: number,
+      h: number,
+      x: number,
+      y: number,
+      scale: number,
+      time: number,
+      dark: number,
+      k: number,
+    ) {
       sea.width = w
       sea.height = h
       frame[0] = w
@@ -83,6 +104,7 @@ export async function makeSea() {
       ocean[0] = 1 / scale
       ocean[1] = time
       ocean[2] = dark
+      ocean[3] = k
     },
   }
 }

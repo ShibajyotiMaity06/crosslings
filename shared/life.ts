@@ -11,13 +11,21 @@ import {
   type Resource,
   type Need,
 } from './config'
-import { hash, randomGenes, seedRandom, type Genes } from './genes'
+import { hash, randomGenes, type Genes } from './genes'
+import { hatchReady, remember, type Relative, type Egg } from './genetics'
 export type Meters = Record<Need, number>
 export type Stock = Record<Resource, number>
 export type Pet = {
   id: string
   name: string
   genes: Genes
+  hiddenGenes?: Genes
+  native?: Biome
+  hiddenNative?: Biome
+  generation?: number
+  parents?: string[]
+  surprise?: boolean
+  lastEgg?: number
   born: number
   meters: Meters
   updated: number
@@ -58,12 +66,16 @@ export type Save = {
   guests?: string[]
   postcards?: { at: number; message: string }[]
   souvenirs?: Biome[]
+  eggs?: Egg[]
+  observed?: { native: Biome; form: number; coat: number; pattern: number }[]
+  family?: Record<string, Relative>
 }
 export type Action =
   | { type: 'choose'; egg: number }
   | { type: 'hatch' | 'feed' | 'play' | 'pet' | 'sleep' }
   | { type: 'gather'; kind: Resource }
   | { type: 'build'; kind: Building }
+  | { type: 'select' | 'retire'; id: string }
 
 export class RuleError extends Error {}
 export function requireRule(ok: unknown, message: string): asserts ok {
@@ -137,6 +149,7 @@ export function readMeters(p: Pet, t: number, built: Building[]): Meters {
   return m
 }
 export function settle(s: Save, t: number) {
+  hatchReady(s, t)
   if (s.meeting && s.meeting.until <= t) {
     const p = active(s)
     if (p?.visit) p.visit.guestAt ??= s.meeting.until
@@ -144,6 +157,8 @@ export function settle(s: Save, t: number) {
     delete s.travelling
   }
   for (const p of s.pets) {
+    p.native ??= s.biome
+    remember(s, p)
     if (p.visit?.guestAt !== undefined) {
       const v = p.visit,
         elapsed = t - v.guestAt!
@@ -197,6 +212,8 @@ export function starter(egg: number, s: Save, now: number, rng: () => number): P
   g.pattern = [0, 4, 5][egg]
   return {
     id: s.id + '-1',
+    native: s.biome,
+    generation: 1,
     home: s.id,
     location: s.id,
     name: names[egg][Math.floor(rng() * 4)],
@@ -234,9 +251,29 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
       requireRule(t - s.warming >= R.warm, 'Keep the egg warm a little longer.')
       const baby = starter(s.choice, s, t, rng)
       s.pets.push(baby)
+      remember(s, baby)
       s.active = baby.id
       delete s.choice
       delete s.warming
+      break
+    }
+    case 'select':
+    case 'retire': {
+      const companion = s.pets.find((k) => k.id === a.id)
+      requireRule(companion && p, 'Choose a companion.')
+      requireRule(
+        !s.meeting && !s.travelling && companion.location === s.id && p.location === s.id,
+        'Bring everyone home and leave the meetup first.',
+      )
+      if (a.type === 'select') {
+        s.active = companion.id
+        break
+      }
+      requireRule(s.pets.length > 1, 'Keep at least one companion.')
+      s.family![companion.id].wild = true
+      s.pets = s.pets.filter((k) => k !== companion)
+      if (p === companion) s.active = s.pets[0].id
+      hatchReady(s, t, true)
       break
     }
     case 'gather': {

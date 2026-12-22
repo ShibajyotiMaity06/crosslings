@@ -18,6 +18,29 @@ export const bridge = {
 
 export const hour = 3_600_000
 export const day = 24 * hour
+export const inheritance = {
+  minimumHearts: 3,
+  incubation: 8 * hour,
+  mutation: 0.03,
+  names: [
+    'Juniper',
+    'Nim',
+    'Fern',
+    'Boba',
+    'Puddle',
+    'Saffron',
+    'Pepper',
+    'Echo',
+    'Taro',
+    'Bramble',
+    'Pip',
+    'Coco',
+    'Bean',
+    'Kiwi',
+    'Basil',
+    'Pearl',
+  ],
+} as const
 export const meetup = {
   maxPhones: 5,
   roomMs: day,
@@ -52,6 +75,16 @@ export const biomes = [
   'Swamp',
 ] as const
 export type Biome = (typeof biomes)[number]
+export const nativeTrait: Record<Biome, string> = {
+  Jungle: 'Dewleaf',
+  Snow: 'Frost star',
+  Desert: 'Sunstone',
+  Ocean: 'Sea pearl',
+  Volcano: 'Ember crest',
+  Mushroom: 'Spore cap',
+  Sky: 'Cloud tuft',
+  Swamp: 'Lily bud',
+}
 export const resources = ['berries', 'wood', 'stone', 'shells'] as const
 export type Resource = (typeof resources)[number]
 export const buildings = ['nest', 'pond', 'garden', 'fence', 'trap', 'watchtower', 'toys'] as const

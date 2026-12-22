@@ -11,7 +11,7 @@ import {
   advanceMeet,
   view,
 } from '../shared/meet'
-import { auth } from './accounts'
+import { auth, secureRandom } from './accounts'
 import { readGroup } from './group'
 
 type Session = { id: string; token: string }
@@ -146,7 +146,12 @@ export class Gathering extends DurableObject<Binding> {
     const event = { from: id, type: a.type, to: a.to, op: a.op }
     await this.ctx.blockConcurrencyWhile(async () => {
       try {
-        await this.change((r, all) => command(r, all, id, a, Date.now(), a.op), session, a.op, event)
+        await this.change(
+          (r, all) => command(r, all, id, a, Date.now(), a.op, secureRandom),
+          session,
+          a.op,
+          event,
+        )
       } catch (e) {
         const error = e instanceof RuleError ? e.message : 'Could not sync that action. Try again.'
         try {

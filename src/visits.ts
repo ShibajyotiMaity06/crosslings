@@ -199,13 +199,20 @@ export class Visits {
             hearts +
             ' / 5 hearts',
         )
-      } else if (event.type === 'offer' && event.to === this.s.id) this.offers()
+      } else if ((event.type === 'offer' || event.type === 'family') && event.to === this.s.id)
+        this.offers()
     }
     if (event?.type === 'accept' || event?.type === 'decline') {
       const previous = prev?.deals.find((d) => d.a === this.s.id || d.b === this.s.id)
       if (previous && !room.deals.some((d) => d.id === previous.id)) {
         if (byId('dialog')?.classList.contains('meetDialog')) close()
-        toast(event.type === 'accept' ? 'Gifts exchanged' : 'Offer closed')
+        toast(
+          event.type === 'accept'
+            ? previous.type === 'egg'
+              ? 'Your egg is in the Field Journal!'
+              : 'Gifts exchanged'
+            : 'Offer closed',
+        )
       }
     }
   }
@@ -466,7 +473,7 @@ export class Visits {
             : '<small>Bring both creatures to the same island to play.</small>'
         }
         <button class="soft" id="trade">${icon('Gift')} Trade gifts</button>
-        <div id="familyAction"></div>
+        <button class="soft" id="familyAction">${icon('Egg')} Have eggs together</button>
         `
         }
         <small>Friendship grows by up to two hearts a day.</small>
@@ -476,6 +483,21 @@ export class Visits {
     byId('portrait').appendChild(portrait(p.pet.genes, 220))
     if (byId('pair')) byId('pair').onclick = () => this.pair()
     if (byId('trade')) byId('trade').onclick = () => this.trade(p)
+    if (byId('familyAction'))
+      byId('familyAction').onclick = () => {
+        modal(
+          'A new generation',
+          `<p>${this.game.petData.name} and ${p.pet.name} must both be adults with at least three hearts together. Each can have one egg a day.</p>
+        <p>If you both say yes, each of you gets an egg. They hatch after 8 hours when there’s space.</p>
+        <button class="gold" id="yesEgg">Yes, invite ${p.nick}</button><div id="error"></div>`,
+          'meetDialog',
+        )
+        byId('yesEgg').onclick = () => {
+          this.send({ type: 'family', to: p.id })
+          close()
+          toast('Asking ' + p.nick + '…')
+        }
+      }
     document.querySelectorAll<HTMLButtonElement>('[data-social]').forEach((b) =>
       tapLink(b, () => {
         this.send({ type: b.dataset.social as 'greet' | 'ball' | 'go' | 'share', to: p.id })
@@ -510,14 +532,23 @@ export class Visits {
     const offer = this.room?.deals.find((d) => d.b === this.s.id)
     if (!offer) return
     const p = this.room!.members.find((p) => p.id === offer.a)!
-    modal(
-      p.nick + ' offers a trade',
-      `<div class="exchange"><div>You give ${art(offer.take)}1 ${label(offer.take)}</div>
+    if (offer.type === 'egg') {
+      modal(
+        'Have eggs together?',
+        `<p>${p.nick} invited ${this.game.petData.name} and ${p.pet.name} to have eggs. You each get one and use today’s chance.</p>
+        <div class="stack"><button class="gold" id="accept">Yes, have eggs</button><button class="soft" id="decline">No thanks</button></div>
+        <div id="error"></div>`,
+        'meetDialog',
+      )
+    } else
+      modal(
+        p.nick + ' offers a trade',
+        `<div class="exchange"><div>You give ${art(offer.take)}1 ${label(offer.take)}</div>
       ${icon('ArrowLeftRight')}<div>You get ${art(offer.give)}1 ${label(offer.give)}</div></div>
       <div class="stack"><button class="gold" id="accept">Confirm trade</button><button class="soft" id="decline">Decline</button></div>
       <div id="error"></div>`,
-      'meetDialog',
-    )
+        'meetDialog',
+      )
     for (const type of ['accept', 'decline'] as const)
       byId(type).onclick = () => this.send({ type, deal: offer.id })
   }
