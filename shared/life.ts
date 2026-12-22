@@ -13,9 +13,11 @@ import {
 } from './config'
 import { hash, randomGenes, type Genes } from './genes'
 import { hatchReady, remember, type Relative, type Egg } from './genetics'
+import { record, forgiveOld, type Memory } from './memory'
 export type Meters = Record<Need, number>
 export type Stock = Record<Resource, number>
 export type Pet = {
+  memory?: Memory
   id: string
   name: string
   genes: Genes
@@ -162,6 +164,7 @@ export function settle(s: Save, t: number) {
     delete s.travelling
   }
   for (const p of s.pets) {
+    forgiveOld(p, t)
     p.native ??= s.biome
     remember(s, p)
     if (p.visit?.guestAt !== undefined) {
@@ -306,6 +309,7 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
       const m = p.meters
       if (a.type === 'sleep') {
         p.sleeping = !p.sleeping
+        if (p.sleeping) record(p, 'nap', s.nick, t)
         break
       }
       const cd = { feed: R.feedCooldown, play: R.playCooldown, pet: R.petCooldown }[a.type]
@@ -326,6 +330,7 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
         m.Energy = meter(m.Energy - R.playCost)
         m.Friendship = meter(m.Friendship + R.playBond)
       }
+      record(p, a.type, s.nick, t)
       s.last[a.type] = t
       break
     }

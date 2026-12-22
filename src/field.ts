@@ -7,6 +7,7 @@ import { scene, toast } from './ui'
 import { now } from './store'
 import { type Point } from './scene'
 import { clamp, TAU } from './paint'
+import { growth } from '../shared/memory'
 import { Household } from './household'
 import { Camera } from './camera'
 import { freshBerry, makeBall } from './playthings'
@@ -288,6 +289,7 @@ export class Field {
         mood: pet.sleeping ? 'sleep' : !walk && t < this.until ? this.mood : 'idle',
         cold: this.save.biome === 'Snow',
         native: pet.native,
+        changes: growth(pet.memory),
         ...scene.look(this.pos.x, this.pos.y),
       })
     }

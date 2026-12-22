@@ -1,3 +1,4 @@
+import { record } from './memory'
 import { raidMove, startRaid, resolveRaid, type Chase, type RaidAction } from './raid'
 import { type Edge, type Link, type Peer, edges, deadline } from './bridge'
 import {
@@ -139,6 +140,7 @@ function land(all: Company, walk: Journey, when: number) {
   }
   const host = all[id]
   p.visit = { host: id, nick: host.nick, biome: host.biome }
+  record(p, 'visit', host.nick, when, host.id)
 }
 function checkGuests(r: GatheringState, all: Company, t: number) {
   for (const s of Object.values(all)) {
@@ -385,6 +387,16 @@ export function command(
       }
       if (a.type === 'ball')
         for (const owner of [x, y]) active(owner)!.meters.Fun = meter(active(owner)!.meters.Fun + R.play)
+      const left = active(x)!,
+        right = active(y)!
+      if (a.type === 'share') {
+        record(left, 'help', right.name, t)
+        record(right, 'feed', left.name, t, left.id)
+      } else {
+        const kind = a.type === 'ball' ? 'play' : 'hello'
+        record(left, kind, right.name, t)
+        record(right, kind, left.name, t)
+      }
       friendship(x, y, t)
       break
     }
@@ -473,6 +485,7 @@ export function guestAction(host: Save, owner: Save, a: GuestAction, t: number) 
     requireRule(host.stock.berries > 0, 'Collect some berries first.')
     requireRule(pet.meters.Food < 100, 'Already full!')
     host.stock.berries--
+    record(pet, 'feed', host.nick, t)
     pet.meters.Food = meter(pet.meters.Food + R.feed)
     if (pet.hidden) pet.trustAt ||= t + R.patienceMs
     pet.visit.fedAt = t

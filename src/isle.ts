@@ -11,6 +11,8 @@ import {
   settle,
 } from '../shared/life'
 import { type Resource, type Building, resources, buildings, needs, rules as R } from '../shared/config'
+import { diary, nightReplay } from './diary'
+import { disposition, growth } from '../shared/memory'
 import { personalities } from '../shared/genes'
 import { Field } from './field'
 import { Visits } from './visits'
@@ -92,7 +94,9 @@ export class Island {
         ${toolbar('build', 'Build', 'Hammer')}
         ${toolbar('bridge', 'Bridge', 'UsersRound')}
       </div></div>`
-    byId('avatar').appendChild(portrait(p.genes, 152, { time: -1, native: p.native }))
+    byId('avatar').appendChild(
+      portrait(p.genes, 152, { time: -1, native: p.native, changes: growth(p.memory) }),
+    )
     tapLink(byId('profile'), () => this.profile())
     tapLink(byId('weather'), () => this.weather())
     tapLink(byId('options'), () => this.options())
@@ -136,6 +140,7 @@ export class Island {
     const m = readMeters(p, t, s.built)
     this.field.weather = weather(s, t)
     scene.dark = lighting(new Date())
+    nightReplay(p)
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
     const id = [
       p.id,
@@ -316,11 +321,14 @@ export class Island {
     modal(
       p.name,
       `<div class="petBio"><div id="portrait"></div>
-      <div><b>${personalities[p.genes.personality]} · ${stage(p, now())}</b><small>Day ${age(p, now())} on ${this.save.biome} island</small></div></div>
+      <div><b>${personalities[disposition(p)]} · ${stage(p, now())}</b><small>Day ${age(p, now())} on ${this.save.biome} island</small></div></div>
       <div class="needs">${needs.map((n, i) => `<div class="meter m${i}">${icon(meters[i])}<b>${n}</b><i><u id="longBar${i}"></u></i><strong id="value${i}"></strong></div>`).join('')}</div>
-      <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small>`,
+      <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small><button class="soft full" id="readDiary">${icon('BookHeart')} Open diary</button>`,
     )
-    byId('portrait').appendChild(portrait(p.genes, 252, { time: -1, native: p.native }))
+    byId('readDiary').onclick = () => diary(p)
+    byId('portrait').appendChild(
+      portrait(p.genes, 252, { time: -1, native: p.native, changes: growth(p.memory) }),
+    )
     this.clock()
   }
   weather() {

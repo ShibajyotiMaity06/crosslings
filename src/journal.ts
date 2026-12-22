@@ -1,3 +1,4 @@
+import { disposition, growth } from '../shared/memory'
 import { biomes, nativeTrait, rules as R, inheritance as I } from '../shared/config'
 import { coats, forms, ears, markings, personalities, eyeColors, tails } from '../shared/genes'
 import { stage, age, active } from '../shared/life'
@@ -79,7 +80,7 @@ export class Journal {
       all.forEach((b, j) => b.classList.toggle('selected', j === i))
       byId('pageDetails').innerHTML =
         `<div class="detailHeader"><strong>${p.name}</strong><small>${p.location !== s.id ? 'Visiting' : p.hidden ? 'Hiding' : p.sleeping ? 'Napping' : current ? 'Active companion' : 'On your island'}</small></div>
-        <p>${personalities[g.personality]} · ${nativeTrait[p.native || s.biome]} · Generation ${p.generation || 1}</p>
+        <p>${personalities[disposition(p)]} · ${nativeTrait[p.native || s.biome]} · Generation ${p.generation || 1}</p>
         <div class="traits">${[coats[g.coat] + ' coat', ears[g.ears] + ' ears', markings[g.pattern], forms[g.body], eyeColors[g.eyes] + ' eyes', tails[g.tail] + ' tail'].map((t) => `<span>${t}</span>`).join('')}</div>
         ${p.surprise ? '<small>A surprise trait appeared at hatching!</small>' : ''}
         <div class="lineActions">${!current ? '<button class="soft" id="selectFriend">Make active</button>' : ''}
@@ -105,7 +106,9 @@ export class Journal {
     }
     all.forEach((b, i) => {
       const p = s.pets[i]
-      b.querySelector('span')!.appendChild(portrait(p.genes, 220, { time: -1, native: p.native }))
+      b.querySelector('span')!.appendChild(
+        portrait(p.genes, 220, { time: -1, native: p.native, changes: growth(p.memory) }),
+      )
       tapLink(b, () => show(i))
     })
     show(

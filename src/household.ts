@@ -1,3 +1,4 @@
+import { growth } from '../shared/memory'
 import { type Pet, type Save, stage } from '../shared/life'
 import { scene } from './ui'
 import { now } from './store'
@@ -84,6 +85,7 @@ export class Household {
         ...tracking,
         mood: p.sleeping ? 'sleep' : 'idle',
         native: p.native,
+        changes: growth(p.memory),
         cold: s.biome === 'Snow',
       })
     }

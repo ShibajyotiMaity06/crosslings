@@ -16,6 +16,7 @@ export type Pose = {
   cold?: boolean
   outfit?: string
   native?: Biome
+  changes?: ReturnType<typeof import('../shared/memory').growth>
 }
 type Point = { x: number; y: number }
 
@@ -104,6 +105,50 @@ export class Critter {
     const hy = -headH + (happy ? lift : 0),
       by = -bodyH + (happy ? lift : 0)
     const wag = Math.sin(t * (happy ? 13 : 3.3) + 0.4)
+    const change = p.changes
+    if (change?.glow)
+      glow(
+        c,
+        bx,
+        by - 30,
+        117,
+        113,
+        '#ffed86' +
+          Math.round(215 * change.glow)
+            .toString(16)
+            .padStart(2, '0'),
+      )
+    for (const s of [-1, 1]) {
+      if (change?.wings) {
+        c.save()
+        c.translate(bx + s * 30, by - 2)
+        c.scale(s, 1)
+        c.rotate(Math.sin(t * 5) * 0.14)
+        for (let j = 0; j < 4; j++) {
+          const w = change.wings
+          oval(
+            c,
+            10 + 25 * w,
+            8 - j * 7,
+            12 + w * (12 + j * 3),
+            8,
+            gradient(c, 0, -22, 0, 16, '#fffdeb', '#b8edfa', '#73adc9'),
+            -0.28 - j * 0.13,
+          )
+        }
+        c.restore()
+      }
+      if (change?.moss)
+        for (let j = 0; j < 6; j++)
+          oval(
+            c,
+            bx + s * (36 + 4 * Math.sin(j)),
+            by - 15 + j * 4,
+            4 + change.moss * 10,
+            7,
+            j % 2 ? '#77b234' : '#b7d941',
+          )
+    }
     // Tail socket pivots behind the hip.
     c.save()
     c.translate(-31 + bx, by + 14)
@@ -122,7 +167,15 @@ export class Critter {
       }
       place(c, this.foot, foot.x, foot.y, s * -0.09 - step.lift * dx * 0.02)
     }
-    place(c, this.belly, bx, by, 0, 1 + 0.018 * breathe, squash)
+    place(
+      c,
+      this.belly,
+      bx,
+      by,
+      0,
+      1 + 0.018 * breathe + 0.35 * (change?.belly || 0),
+      squash + 0.1 * (change?.belly || 0),
+    )
     glow(c, bx + 6, by - 3, 44, 25, '#55223766')
     for (const s of [-1, 1]) {
       const center = bx + s * (g.body === 1 ? 30 : 35)
@@ -156,6 +209,21 @@ export class Critter {
     if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -51, 0.68)
     glow(c, 1, 39, 46, 26, '#47142195')
     place(c, this.face, 0, 0)
+    if (change?.horns)
+      for (const s of [-1, 1]) {
+        c.save()
+        c.translate(s * 27, -38)
+        c.scale(s, 1)
+        const h = 12 + 30 * change.horns
+        c.beginPath()
+        c.moveTo(-9, 0)
+        c.quadraticCurveTo(-12, -h * 0.7, 9, -h)
+        c.quadraticCurveTo(4, -h * 0.55, 10, 0)
+        c.quadraticCurveTo(0, 7, -9, 0)
+        c.fillStyle = gradient(c, -7, 0, 9, 0, '#9d603c', '#ffedb0', '#f1b66b', '#a96435')
+        c.fill()
+        c.restore()
+      }
     if (p.native && !['Sun hat', 'Flower crown'].includes(p.outfit || '')) trait(c, p.native, t)
     if (p.outfit === 'Sun hat') {
       oval(c, 0, -44, 66, 11, gradient(c, 0, -55, 0, -30, '#fff784', '#dc8121', '#82431c'))

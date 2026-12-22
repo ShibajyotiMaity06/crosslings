@@ -1,0 +1,80 @@
+#dream {
+  position: absolute;
+  left: 50%;
+  top: 29%;
+  translate: -50% -50%;
+  width: min(315px, 78vw);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f9f8ffe8;
+  color: #494175;
+  font:
+    850 14px/1.2 'Nunito Variable',
+    sans-serif;
+  border: 3px solid white;
+  box-shadow: 0 0 22px #bdd1ff94;
+  border-radius: 40px;
+  padding: 6px 16px 6px 4px;
+  animation: daydream 5.1s ease-in-out infinite;
+}
+#dream canvas {
+  display: block;
+  width: 56px;
+}
+#dream svg {
+  color: #b06ddd;
+  flex: none;
+  animation: drift 2s ease-in-out infinite;
+}
+#dream:after,
+#dream:before {
+  content: '';
+  position: absolute;
+  background: #f7f3ffdb;
+  width: 14px;
+  height: 14px;
+  bottom: -17px;
+  left: 40%;
+  border-radius: 50%;
+}
+#dream:before {
+  bottom: -33px;
+  width: 9px;
+  height: 9px;
+  left: 37%;
+}
+#readDiary {
+  margin-top: 13px;
+}
+@keyframes daydream {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  15%,
+  85% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translate(-11px, -6px) rotate(-21deg);
+  }
+}
+@media (max-height: 540px) {
+  #dream {
+    top: 35%;
+    left: 72%;
+    width: 225px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dream,
+  #dream svg {
+    animation: none;
+  }
+}

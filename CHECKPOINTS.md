@@ -73,3 +73,11 @@ Added a default-browser launcher, a two-window local demo, a field camera, visib
 The owner deferred the human playtest and requested continuing in order. Added mutual opt-in, age checks, a three-attempt limit per pair per UTC day, protected loot types, slower return, active defenses, a timed dodge, lift, guest custody and tilt or shake. A flower garland is the free transferable decoration. The server holds the item in transit. Four hits, move timing, fence delay and a 25-second trapped-loot timeout are playtest choices in shared/config.ts.
 
 The production build and 29 tests passed. Two test accounts with locally advanced ages confirmed a defender recovery and a successful escape. This shows that both outcomes are reachable. Human balance is unmeasured. Use the two-phone steps in README.md, repeat with defenders swapped, try each defense with device permissions denied, then repeat with mic and motion enabled. Check the loot totals, both visitor locations and the daily limit.
+
+## Prompt 8 · Memory and change
+
+Added short template-based diary entries, event histories, seven-day grudges, forgiveness when the thief shares a berry, personality changes and five visible growth effects. Habits use a cooldown and accumulate separately from inherited genes. The night replay cycles through animated illustrated thought bubbles from recent events. It is a short recap, with no microphone recordings or server AI.
+
+All 31 rule tests and the production build passed. Same-age creatures with identical genes developed different appearances and temperaments under two care routines. The grudge tests covered forgiveness and the seven-day deadline. A browser test opened the diary, displayed growth traits and observed the night replay with a local example save.
+
+On two phones, compare friends with different care routines after several days. Have one steal, check the other’s diary, share a berry with that creature and check the reconciliation. Nap at night and watch for the recent memories. Real multi-day changes, subjective balance, physical sensors and low-cost phone performance still need verification. The timed session reached Prompt 8. Prompts 9–12 remain future work.

@@ -171,3 +171,12 @@ export const raid = {
   shakeThreshold: 6,
   listenMs: 4400,
 } as const
+
+export const memories = {
+  limit: 48,
+  grudgeMs: day * 7,
+  habitMax: 12,
+  personalityAt: 5,
+  habitCooldown: 60000,
+  nightCycleMs: 5100,
+} as const

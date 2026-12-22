@@ -1,3 +1,4 @@
+import { record } from './memory'
 import { day, raid as R } from './config'
 import { active, requireRule, stage, postcard, type Save } from './life'
 import type { Company, GatheringState } from './meet'
@@ -42,6 +43,13 @@ export function resolveRaid(r: GatheringState, all: Company, c: Chase, t: number
   const thief = all[c.owner],
     host = all[c.host]
   deposit(escaped ? thief : host, c.kind, c.amount)
+  const visitor = active(thief)!,
+    local = active(host)!
+  if (escaped) {
+    record(visitor, 'raid', local.name, t)
+    record(local, 'robbed', visitor.name, t, visitor.id)
+  }
+  record(local, 'defend', visitor.name, t)
   const text = lootLabel(c.kind, c.amount)
   const outcome = escaped
     ? active(thief)!.name + ' made it home with ' + text + '.'
