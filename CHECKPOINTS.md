@@ -13,3 +13,9 @@ Added a QR-linked room, two-stroke edge matching, a synchronized walking sphere,
 - The second browser opened the same URL encoded in the QR. Camera scanning, touch across bezels, accelerometers, real iOS backgrounding and perceived continuity remain unverified.
 
 On two phones, open the test route over HTTPS, scan the QR on the other device and swipe from one screen onto the other. Tap Walk across 20 times, alternating devices. Repeat after rotating one phone. Try Raise bridge, lower it before five seconds, then let it break. Try motion both enabled and refused. Switch apps during a trip, return within 20 seconds, then repeat for longer. Check that the traveller is on only one side.
+
+## Prompt 2 · A living creature
+
+Added procedural coat maps and eyes, variable anatomy, a jointed walking and idle rig, voice synthesis, a gallery at `/?lab=gallery` and animated bridge travellers. Reviewed small and large portraits and increased clearance at the feet. Seven tests passed, including anatomy generation, planted feet and knee placement. The production build passed. The animated rig completed 20 more browser crossings with lift and restore. UI timings varied from 2285 to 4221 ms under desktop load. Hardware frame rate and perceived handoff still need testing.
+
+On both phones, open the gallery, shuffle the group, and tap favourites to hear their voices. Ask a friend to find the same creature by sight. Repeat the bridge test while watching its paws and eyes. Check touch tracking on the island when available.

@@ -1,4 +1,7 @@
 import { Application, Graphics } from 'pixi.js'
+import { Actor } from './creature'
+import { mascot } from '../shared/genes'
+import { chirp } from './audio'
 import QRCode from 'qrcode'
 import { bridge as B } from '../shared/config'
 import {
@@ -48,23 +51,11 @@ export async function bridgeLab() {
   })
   el.querySelector('section')!.prepend(app.canvas)
   const planks = new Graphics(),
-    ball = new Graphics(),
-    feet = new Graphics(),
     shadow = new Graphics()
-  app.stage.addChild(planks, shadow, feet, ball)
-  ball
-    .circle(0, 0, 33)
-    .fill(0xe88148)
-    .circle(-2, -4, 30)
-    .fill(0xffc46f)
-    .ellipse(-9, -18, 11, 6)
-    .fill({ color: 0xffefd3, alpha: 0.7 })
-  for (const x of [-12, 12])
-    ball
-      .circle(x, 1, 5)
-      .fill(0x193e41)
-      .circle(x - 1, 0, 1.8)
-      .fill(0xffffff)
+  const actor = new Actor(mascot, 235)
+  const ball = actor.sprite
+  ball.scale.set(136 / 235)
+  app.stage.addChild(planks, shadow, ball)
   shadow.ellipse(0, 0, 36, 8).fill({ color: 0x112e38, alpha: 0.32 })
   get('invite').querySelector('img')!.src = await QRCode.toDataURL(url.href, { margin: 2, width: 320 })
   get('invite').querySelector('strong')!.textContent = code
@@ -106,7 +97,10 @@ export async function bridgeLab() {
   el.querySelectorAll<HTMLButtonElement>('[data-edge]').forEach(
     (b) => (b.onclick = () => pair(b.dataset.edge as Edge)),
   )
-  get('cross').onclick = () => conn.send({ type: 'cross' })
+  get('cross').onclick = () => {
+    chirp(mascot)
+    conn.send({ type: 'cross' })
+  }
   get('again').onclick = () => conn.send({ type: 'reset' })
   get('lift').onclick = () =>
     conn.send({ type: room?.peers.find((p) => p.id === id)?.end ? 'lower' : 'raise' })
@@ -172,21 +166,20 @@ export async function bridgeLab() {
         planks.roundRect(x, -49, 20, 98, 4).fill(x % 44 ? 0xc48553 : 0xe7ae6b)
     }
     const p = r && !alone ? position(r, id, now, w, h) : null
-    ball.visible = feet.visible = shadow.visible = !!p
+    ball.visible = shadow.visible = !!p
     if (p) {
-      const beat = p.walking ? p.phase * Math.PI * 12 : 0
-      shadow.position.set(p.x, p.y + 36)
-      ball.position.set(p.x, p.y - 5 - Math.abs(Math.sin(beat)) * 6)
-      feet.clear()
-      for (const s of [-1, 1])
-        feet
-          .ellipse(
-            p.x + 14 * s + Math.sin(beat) * 9 * s,
-            p.y + 32 + Math.min(0, Math.sin(beat) * s * 11),
-            9,
-            5,
-          )
-          .fill(0x512e31)
+      const tip = link ? seam(link.a === id ? link.out : link.into, w, h) : { x: 0, y: 0 }
+      const sign = r?.walk?.from === id ? 1 : -1
+      const dx = sign * Math.sign(tip.x - w / 2),
+        dy = sign * Math.sign(tip.y - h / 2)
+      shadow.position.set(p.x, p.y + 42)
+      ball.position.set(p.x, p.y + 42)
+      actor.render({
+        time: now / 1000,
+        step: p.walking ? (p.phase * (dx ? w : h) * 244) / 136 : undefined,
+        dx: p.walking ? dx : 0,
+        dy: p.walking ? dy : 0,
+      })
     }
   })
 }
