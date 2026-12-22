@@ -1,0 +1,17 @@
+export const bridge = {
+  warningMs: 5000,
+  graceMs: 20_000,
+  strokeMs: 6000,
+  startMs: 220,
+  walkMs: 2000,
+  sessionMs: 86_400_000,
+  maxPhones: 2,
+  edgeZone: 0.17,
+  swipeLength: 32,
+  motionThreshold: 1.75,
+  gravityAngle: 0.91,
+  stillMs: 900,
+  syncPings: 5,
+  syncPeriodMs: 60_000,
+  reconnectMs: 1500,
+} as const

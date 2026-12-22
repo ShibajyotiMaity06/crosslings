@@ -1,0 +1,103 @@
+body {
+  margin: 0;
+}
+.lab {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  text-align: center;
+  color: #fff8e4;
+  background: radial-gradient(ellipse at 40% 36%, #54bba9, #0e6574 58%, #163552);
+  font:
+    800 16px 'Nunito Variable',
+    sans-serif;
+  user-select: none;
+}
+.lab canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.lab header,
+.lab footer,
+#prompt,
+#edges {
+  position: absolute;
+  pointer-events: none;
+}
+.lab header {
+  top: 5%;
+  left: 6%;
+  width: 88%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lab b {
+  font-size: 25px;
+}
+#prompt {
+  width: 100%;
+  top: 15%;
+  font-size: 19px;
+}
+.lab button {
+  border: none;
+  pointer-events: auto;
+  cursor: pointer;
+  background: #fff4da;
+  color: #204550;
+  padding: 12px 18px;
+  border-radius: 50px;
+  font: inherit;
+  margin: 4px;
+  box-shadow: 0 4px 0 #00455455;
+}
+#cross {
+  background: #ffbc63;
+}
+.lab footer {
+  bottom: 4%;
+  width: 100%;
+}
+.lab small {
+  display: block;
+  margin: 9px;
+}
+#invite {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+#invite img {
+  display: block;
+  border-radius: 18px;
+  width: min(55vw, 32vh);
+  margin: 0 auto 12px;
+}
+#edges {
+  inset: 0;
+}
+#edges button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-transform: capitalize;
+  margin: 0;
+}
+[data-edge='left'] {
+  top: 50%;
+  left: 12%;
+}
+[data-edge='right'] {
+  top: 50%;
+  left: 88%;
+}
+[data-edge='bottom'] {
+  top: 88%;
+  left: 50%;
+}
+[data-edge='top'] {
+  top: 5%;
+  left: 50%;
+}
