@@ -15,3 +15,82 @@ export const bridge = {
   syncPeriodMs: 60_000,
   reconnectMs: 1500,
 } as const
+
+export const hour = 3_600_000
+export const day = 24 * hour
+export const biomes = [
+  'Jungle',
+  'Snow',
+  'Desert',
+  'Ocean',
+  'Volcano',
+  'Mushroom',
+  'Sky',
+  'Swamp',
+] as const
+export type Biome = (typeof biomes)[number]
+export const resources = ['berries', 'wood', 'stone', 'shells'] as const
+export type Resource = (typeof resources)[number]
+export const buildings = ['nest', 'pond', 'garden', 'fence', 'trap', 'watchtower', 'toys'] as const
+export type Building = (typeof buildings)[number]
+export const needs = ['Food', 'Energy', 'Fun', 'Friendship'] as const
+export type Need = (typeof needs)[number]
+export const rules = {
+  day,
+  warm: 30_000,
+  eggCount: 3,
+  adultDay: 4,
+  capacity: 3,
+  memberCapacity: 6,
+  nickMin: 2,
+  nickMax: 15,
+  initial: { Food: 62, Energy: 78, Fun: 63, Friendship: 45 },
+  initialStock: { berries: 2, wood: 1, stone: 1, shells: 0 },
+  decay: { Food: 98, Energy: 84, Fun: 88, Friendship: 70 },
+  sleepPerSecond: 1.5,
+  maxNeed: 100,
+  sulkAt: 6,
+  patienceMs: 30_000,
+  feed: 29,
+  feedBond: 5,
+  pet: 5,
+  petBond: 6,
+  play: 22,
+  playCost: 5,
+  playBond: 6,
+  petCooldown: 3600,
+  playCooldown: 4500,
+  feedCooldown: 1800,
+  minActionMs: 240,
+  regrow: { berries: 19_000, wood: 30_000, stone: 36_000, shells: 46_000 },
+  harvest: { berries: 2, wood: 2, stone: 2, shells: 1 },
+  gardenBonus: 2,
+  toysBonus: 10,
+  nestBonus: 0.6,
+  pondBonus: 4,
+  price: {
+    nest: { wood: 2, stone: 1 },
+    pond: { stone: 4, shells: 1 },
+    garden: { wood: 4, berries: 3 },
+    fence: { wood: 5, stone: 2 },
+    trap: { wood: 4, stone: 3 },
+    watchtower: { wood: 8, stone: 5, shells: 2 },
+    toys: { wood: 2, shells: 2 },
+  } as Record<Building, Partial<Record<Resource, number>>>,
+  spots: {
+    berries: [-227, -5],
+    wood: [238, -2],
+    stone: [-185, 138],
+    shells: [144, 198],
+  },
+  plots: {
+    nest: [-116, -65],
+    pond: [219, 99],
+    garden: [-270, 83],
+    fence: [-71, 157],
+    trap: [306, 42],
+    watchtower: [-308, 23],
+    toys: [42, 145],
+  },
+  light: { sunrise: 6, dawn: 7, evening: 18, dusk: 20 },
+} as const

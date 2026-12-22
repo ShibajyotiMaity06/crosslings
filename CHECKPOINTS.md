@@ -19,3 +19,11 @@ On two phones, open the test route over HTTPS, scan the QR on the other device a
 Added procedural coat maps and eyes, variable anatomy, a jointed walking and idle rig, voice synthesis, a gallery at `/?lab=gallery` and animated bridge travellers. Reviewed small and large portraits and increased clearance at the feet. Seven tests passed, including anatomy generation, planted feet and knee placement. The production build passed. The animated rig completed 20 more browser crossings with lift and restore. UI timings varied from 2285 to 4221 ms under desktop load. Hardware frame rate and perceived handoff still need testing.
 
 On both phones, open the gallery, shuffle the group, and tap favourites to hear their voices. Ask a friend to find the same creature by sight. Repeat the bridge test while watching its paws and eyes. Check touch tracking on the island when available.
+
+## Prompt 3 · Island and daily life
+
+Added the code-rendered tropical miniature, water and weather, a title scene, three eggs, warmth, a hatch reveal, care, walking, fetch, naps, four resources, seven buildings, local light and an inventory by the nest. This checkpoint used local saves for browser tests. Cloud recovery follows in Prompt 4 and the remaining biome art follows in Prompt 6.
+
+Twelve rule and rig tests passed. The mobile browser kept 27 seconds remaining after a reload during a 30-second hatch, fed a baby, threw a ball, collected wood, built a nest, slept and woke up. Inspected both phone and desktop captures. Corrected a line on the regrowth ring and kept the building menu header visible. Enjoyment over five minutes, Android frame rate and touch on physical devices still need human testing.
+
+On both phones, start with a fresh nickname, choose different eggs, hold to hatch and release partway. Tap the creature and its portrait. Gather at the sparkling spots, choose Feed, choose Play and tap a destination, build the nest, then Nap and Wake. Check the same islands again after dark.

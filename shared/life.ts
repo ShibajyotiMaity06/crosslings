@@ -1,0 +1,249 @@
+import {
+  biomes,
+  buildings,
+  day,
+  needs,
+  resources,
+  rules as R,
+  type Biome,
+  type Building,
+  type Resource,
+  type Need,
+} from './config'
+import { hash, randomGenes, seedRandom, type Genes } from './genes'
+export type Meters = Record<Need, number>
+export type Stock = Record<Resource, number>
+export type Pet = {
+  id: string
+  name: string
+  genes: Genes
+  born: number
+  meters: Meters
+  updated: number
+  sleeping: boolean
+  hidden: boolean
+  trustAt: number
+  home: string
+  location: string
+}
+export type Save = {
+  id: string
+  nick: string
+  revision: number
+  created: number
+  changed: number
+  biome: Biome
+  choice?: number
+  warming?: number
+  pets: Pet[]
+  active: string
+  stock: Stock
+  built: Building[]
+  regrow: Record<Resource, number>
+  last: Partial<Record<'feed' | 'pet' | 'play', number>>
+}
+export type Action =
+  | { type: 'choose'; egg: number }
+  | { type: 'hatch' | 'feed' | 'play' | 'pet' | 'sleep' }
+  | { type: 'gather'; kind: Resource }
+  | { type: 'build'; kind: Building }
+
+export class RuleError extends Error {}
+export function requireRule(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new RuleError(message)
+}
+export function validNick(input: unknown) {
+  requireRule(typeof input === 'string', 'Enter a nickname.')
+  const name = input.normalize('NFKC').trim().replace(/ +/g, ' ')
+  requireRule(
+    name.length >= R.nickMin && name.length <= R.nickMax && /^[\p{L}][\p{L}\p{M} ]+$/u.test(name),
+    'Use 2–15 letters and spaces.',
+  )
+  const folded = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z]/g, '')
+  requireRule(
+    !/fuck|shit|cunt|bitch|nigg|porn|sex|cock|dick|asshole|admin|moderator/.test(folded),
+    'Please choose another nickname.',
+  )
+  return name
+}
+export function createSave(id: string, nick: string, now: number, rng = Math.random): Save {
+  return {
+    id,
+    nick: validNick(nick),
+    revision: 0,
+    created: now,
+    changed: now,
+    biome: biomes[Math.floor(rng() * biomes.length)],
+    pets: [],
+    active: '',
+    stock: { ...R.initialStock },
+    built: [],
+    regrow: { berries: 0, wood: 0, stone: 0, shells: 0 },
+    last: {},
+  }
+}
+export function active(s: Save) {
+  return s.pets.find((p) => p.id === s.active)
+}
+export function age(p: Pet, t: number) {
+  return Math.max(1, Math.floor((t - p.born) / day) + 1)
+}
+export function stage(p: Pet, t: number) {
+  const d = age(p, t)
+  return d === 1 ? 'Baby' : d < R.adultDay ? 'Young' : 'Adult'
+}
+export function weather(s: Save, t: number) {
+  const choices = ['Clear', 'Breezy', 'Showers', s.biome === 'Snow' ? 'Snowfall' : 'Sunny']
+  return choices[(hash(s.id) + Math.floor(t / day)) % choices.length]
+}
+export function lighting(local: Date) {
+  const hours = local.getHours() + local.getMinutes() / 60,
+    l = R.light
+  if (hours < l.sunrise || hours >= l.dusk) return 1
+  if (hours < l.dawn) return (l.dawn - hours) / (l.dawn - l.sunrise)
+  return Math.max(0, (hours - l.evening) / (l.dusk - l.evening))
+}
+export function meter(n: number) {
+  return Math.min(R.maxNeed, Math.max(0, n))
+}
+export function readMeters(p: Pet, t: number, built: Building[]): Meters {
+  const elapsed = Math.max(0, t - p.updated)
+  const m = { ...p.meters }
+  for (const key of needs) m[key] = meter(m[key] - (R.decay[key] * elapsed) / day)
+  if (p.sleeping)
+    m.Energy = meter(
+      m.Energy + (elapsed / 1000) * (R.sleepPerSecond + (built.includes('nest') ? R.nestBonus : 0)),
+    )
+  return m
+}
+export function settle(s: Save, t: number) {
+  for (const p of s.pets) {
+    p.meters = readMeters(p, t, s.built)
+    p.updated = Math.max(t, p.updated)
+    if (p.meters.Food <= R.sulkAt && !p.hidden) {
+      p.hidden = true
+      p.trustAt = 0
+      p.sleeping = false
+    }
+    if (p.hidden && p.meters.Food > R.sulkAt && p.trustAt && t >= p.trustAt) p.hidden = false
+  }
+}
+export function canBuild(s: Save, b: Building) {
+  return !s.built.includes(b) && resources.every((k) => s.stock[k] >= (R.price[b][k] || 0))
+}
+export function starter(egg: number, s: Save, now: number, rng: () => number): Pet {
+  const g = randomGenes(rng)
+  const names = [
+    ['Pip', 'Mango', 'Clover', 'Fig'],
+    ['Mochi', 'Pebble', 'Nori', 'Dew'],
+    ['Lumi', 'Poppy', 'Cosmo', 'Plum'],
+  ]
+  g.coat = [
+    [0, 5, 3],
+    [1, 4, 10],
+    [2, 11, 6],
+  ][egg][Math.floor(rng() * 3)]
+  g.ears = [0, 1, 2][egg]
+  g.pattern = [0, 4, 5][egg]
+  return {
+    id: s.id + '-1',
+    home: s.id,
+    location: s.id,
+    name: names[egg][Math.floor(rng() * 4)],
+    genes: g,
+    born: now,
+    meters: { ...R.initial },
+    updated: now,
+    sleeping: false,
+    hidden: false,
+    trustAt: 0,
+  }
+}
+// Only trusted time and RNG enter the transition. Change a copy so a rejected
+// command never consumes resources, changes custody or advances the revision.
+export function transition(prev: Save, a: Action, t: number, rng = Math.random) {
+  const s = structuredClone(prev)
+  requireRule(t >= prev.changed, 'Please wait a moment.')
+  settle(s, t)
+  const p = active(s)
+  switch (a.type) {
+    case 'choose':
+      requireRule(!s.pets.length && s.choice === undefined, 'An egg is already waiting.')
+      requireRule(
+        Number.isInteger(a.egg) && a.egg >= 0 && a.egg < R.eggCount,
+        'Choose one of the three eggs.',
+      )
+      s.choice = a.egg
+      s.warming = t
+      break
+    case 'hatch': {
+      requireRule(
+        !s.pets.length && s.choice !== undefined && s.warming !== undefined,
+        'Choose an egg first.',
+      )
+      requireRule(t - s.warming >= R.warm, 'Keep the egg warm a little longer.')
+      const baby = starter(s.choice, s, t, rng)
+      s.pets.push(baby)
+      s.active = baby.id
+      delete s.choice
+      delete s.warming
+      break
+    }
+    case 'gather': {
+      const k = a.kind
+      requireRule(p && resources.includes(k), 'Choose a resource.')
+      requireRule(s.regrow[k] <= t, 'This spot needs a little more time.')
+      s.regrow[k] = t + R.regrow[k]
+      s.stock[k] += R.harvest[k] + (k === 'berries' && s.built.includes('garden') ? R.gardenBonus : 0)
+      break
+    }
+    case 'build': {
+      const k = a.kind
+      requireRule(p && buildings.includes(k) && canBuild(s, k), 'Gather the missing materials first.')
+      for (const r of resources) s.stock[r] -= R.price[k][r] || 0
+      s.built.push(k)
+      break
+    }
+    case 'feed':
+    case 'play':
+    case 'pet':
+    case 'sleep': {
+      requireRule(p && p.location === s.id, 'Your creature is visiting another island.')
+      requireRule(!p.hidden || a.type === 'feed', 'Offer berries and give them a little time.')
+      requireRule(!p.sleeping || a.type === 'sleep', 'Wake your creature first.')
+      const m = p.meters
+      if (a.type === 'sleep') {
+        p.sleeping = !p.sleeping
+        break
+      }
+      const cd = { feed: R.feedCooldown, play: R.playCooldown, pet: R.petCooldown }[a.type]
+      requireRule(t - (s.last[a.type] ?? -Infinity) >= cd, 'Give it a moment.')
+      if (a.type === 'feed') {
+        requireRule(s.stock.berries >= 1, 'Pick some berries first.')
+        requireRule(m.Food < R.maxNeed - 1, 'Already full!')
+        s.stock.berries--
+        m.Food = meter(m.Food + R.feed)
+        m.Friendship = meter(m.Friendship + R.feedBond)
+        if (p.hidden) p.trustAt ||= t + R.patienceMs
+      } else if (a.type === 'pet') {
+        m.Friendship = meter(m.Friendship + R.petBond)
+        m.Fun = meter(m.Fun + R.pet)
+      } else {
+        requireRule(m.Energy >= R.playCost, 'Time for a nap.')
+        m.Fun = meter(m.Fun + R.play + (s.built.includes('toys') ? R.toysBonus : 0))
+        m.Energy = meter(m.Energy - R.playCost)
+        m.Friendship = meter(m.Friendship + R.playBond)
+      }
+      s.last[a.type] = t
+      break
+    }
+    default:
+      throw new RuleError('Unknown action.')
+  }
+  s.changed = t
+  s.revision++
+  return s
+}
