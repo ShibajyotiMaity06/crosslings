@@ -7,8 +7,8 @@
     { "binding": "DB", "database_name": "crosslings", "database_id": "00000000-0000-0000-0000-000000000000" }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "BRIDGE", "class_name": "Bridge" }]
+    "bindings": [{ "name": "BRIDGE", "class_name": "Bridge" }, { "name": "MEET", "class_name": "Gathering" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bridge"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bridge"] }, { "tag": "v2", "new_sqlite_classes": ["Gathering"] }],
   "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] }
 }

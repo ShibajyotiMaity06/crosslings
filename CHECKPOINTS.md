@@ -37,3 +37,11 @@ Local Worker tests covered concurrent requests, premature hatching, code replace
 On two phones, save a test account's private code on the first. Gather, build, note the numbers and close it. Recover on the second device and verify the same friend, island and inventory. The first session should be invalid. Use separate accounts for bridge play. Close the network and check the offline notice. Free quota exhaustion on real infrastructure has not been induced.
 
 The full browser test restored the same creature ID, genes, buildings and stock after clearing cookies, session storage and local storage. The offline banner appeared. An image download was interrupted during the intentional disconnect. Loading now catches that condition and retries on reconnect.
+
+## Prompt 5 · Meetups and stranding
+
+Added five-player live rooms with auth, QR and code invitations, a graph of oriented edges, server-timed routes, lift and call grace, local motion opt-in and visual crossings. Added guest care, outfits, scene snapshots, postcards, souvenirs, mutual resource trades, greetings, fetch and sharing. SQLite stores the room. The owner save holds the only playable creature, and a host stores an ID. A guarded SQL statement updates all participating inventories or none.
+
+Eighteen tests passed. Five authenticated local clients joined a four-edge chain. A mid-trip network cut and the 20-second grace left one pet ID and one host reference. Two isolated Chrome sessions used the actual game screens to pair right to top, travel, greet, exchange gifts, strand, dress, download a snapshot and return with a souvenir. Unit tests cover the 24-hour return using simulated time. Real-device gestures, real simultaneous lifts, 24 elapsed hours and live production failure recovery remain unverified.
+
+On two HTTPS phones with hatched friends, choose Bridge then Invite friends. Scan the code or enter eight characters on the second. Pair the two touching edges, Visit, open Bridge and tap the visiting friend to greet or trade. Raise bridge and wait five seconds. Take a guest snapshot, pair again and check postcards. Repeat while lifting a phone and losing network access.

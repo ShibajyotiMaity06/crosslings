@@ -12,6 +12,7 @@ import {
 import { type Resource, type Building, resources, buildings, needs, rules as R } from '../shared/config'
 import { personalities } from '../shared/genes'
 import { Field } from './field'
+import { Visits } from './visits'
 import { portrait } from './creature'
 import { icon, type Icon } from './icons'
 import { clickSound, ui, scene, toast, modal, close, byId, art, tapLink, label, fail } from './ui'
@@ -35,6 +36,7 @@ function toolbar(action: string, title: string, i: Icon) {
 }
 export class Island {
   field: Field
+  visits: Visits
   busy = false
   private lastClock = ''
   constructor(public save: Save) {
@@ -48,6 +50,7 @@ export class Island {
     f.onClock = () => this.clock()
     this.hud()
     this.clock()
+    this.visits = new Visits(this)
   }
   get petData() {
     return active(this.save)!
@@ -379,7 +382,7 @@ export class Island {
       )
   }
   bridge() {
-    location.assign('/?lab=bridge')
+    this.visits.open()
   }
 }
 export function island(s: Save) {

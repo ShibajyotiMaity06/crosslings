@@ -154,6 +154,42 @@ export class Critter {
     if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -51, 0.68)
     glow(c, 1, 39, 46, 26, '#47142195')
     place(c, this.face, 0, 0)
+    if (p.outfit === 'Sun hat') {
+      oval(c, 0, -44, 66, 11, gradient(c, 0, -55, 0, -30, '#fff784', '#dc8121', '#82431c'))
+      oval(c, 0, -52, 39, 24, gradient(c, 0, -76, 0, -34, '#fffcc2', '#ffcd46', '#bd6222'))
+      line(c, 8, '#e85432', [-37, -51, 0, -41, 37, -51])
+      line(c, 3, '#fff9bd', [-56, -44, -30, -37, 16, -38])
+    }
+    if (p.outfit === 'Blue bow') {
+      for (const sign of [-1, 1])
+        oval(
+          c,
+          sign * 12,
+          49,
+          16,
+          11,
+          radial(c, sign * 14, 44, 19, '#88f9ff', '#1586e7', '#253985'),
+          -sign * 0.37,
+        )
+      oval(c, 0, 49, 8, 8, '#56c9ff')
+    }
+    if (p.outfit === 'Flower crown') {
+      line(c, 6, '#4b951c', [-53, -28, -5, -68, 53, -29])
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 15,
+          y = -48 + i * i * 1.8
+        for (let a = 0; a < 5; a++)
+          oval(
+            c,
+            x + Math.cos((a * TAU) / 5) * 6,
+            y + Math.sin((a * TAU) / 5) * 6,
+            5.4,
+            5.5,
+            i % 2 ? '#ff716e' : '#fff6da',
+          )
+        oval(c, x, y, 4, 4, '#ffc818')
+      }
+    }
     c.translate(lookX * 8, lookY * 6)
     const blinkPhase = (t * 1000 + g.voice * 280) % (3100 + g.voice * 41)
     const blink = p.time === -1 ? 1 : asleep || happy ? 0 : clamp((Math.abs(blinkPhase - 95) - 23) / 72)

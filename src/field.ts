@@ -43,6 +43,7 @@ export class Field {
   onClock?: () => void
   onPlay?: () => void
   onGround?: (pt: Point) => boolean
+  onVisitFrame?: () => void
   constructor(s: Save) {
     this.save = s
     this.companion = scene.companion(active(s)!.genes, 360)
@@ -59,6 +60,7 @@ export class Field {
         last = scene.t
       }
       this.frame(dt)
+      this.onVisitFrame?.()
     }
   }
   async load() {

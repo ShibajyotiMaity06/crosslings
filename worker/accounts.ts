@@ -8,6 +8,7 @@ import {
   requireRule,
 } from '../shared/life'
 import { security, rules as R } from '../shared/config'
+import { guestApi } from './group'
 
 const accounts = `CREATE TABLE IF NOT EXISTS account (
   id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, verifier TEXT UNIQUE NOT NULL,
@@ -138,6 +139,7 @@ async function endpoint(req: Request, db: D1Database) {
   const row = await auth(db, req)
   if (!row)
     return reply({ error: 'Session expired. Reload and use your recovery code.' }, 401, session(req, ''))
+  if (route === '/api/guests') return guestApi(db, row, body)
   if (route === '/api/rotate') {
     const secret = code()
     const res = await db

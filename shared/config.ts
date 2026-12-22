@@ -18,6 +18,23 @@ export const bridge = {
 
 export const hour = 3_600_000
 export const day = 24 * hour
+export const meetup = {
+  maxPhones: 5,
+  roomMs: day,
+  returnMs: day,
+  postcardMs: 4 * hour,
+  offerMs: 60_000,
+  maxHearts: 5,
+  dailyHearts: 2,
+  shareFood: 16,
+  meetingBond: 10,
+  dashMs: 810,
+  maxCards: 24,
+  guestFeedCooldown: 2000,
+  maxGuests: 8,
+} as const
+export const outfits = ['None', 'Sun hat', 'Flower crown', 'Blue bow'] as const
+export type Outfit = (typeof outfits)[number]
 export const security = {
   sessionSeconds: 60 * 60 * 24 * 180,
   recoveryLength: 24,

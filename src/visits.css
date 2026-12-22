@@ -1,0 +1,190 @@
+#matchEdges {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  background: #07223683;
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+}
+.seamTip {
+  padding: 20px;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}
+.seamTip b {
+  display: block;
+  font:
+    400 clamp(22px, 4vw, 36px) 'Lilita One',
+    sans-serif;
+  max-width: 55vw;
+}
+.seamTip small {
+  display: block;
+  font-weight: 800;
+  margin: 10px auto 20px;
+  width: 48vw;
+}
+.edge {
+  position: absolute;
+  min-height: 50px;
+  padding: 10px 16px;
+  border-radius: 25px;
+  touch-action: none;
+}
+.edge[data-match='left'] {
+  left: 2%;
+}
+.edge[data-match='right'] {
+  right: 2%;
+}
+.edge[data-match='top'] {
+  top: var(--top);
+}
+.edge[data-match='bottom'] {
+  bottom: var(--bottom);
+}
+#meetBar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  position: absolute;
+  bottom: max(18%, 140px);
+  width: 100%;
+}
+#meetBar > div {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#meetBar button {
+  font-size: 14px;
+  padding: 7px 11px;
+  min-height: 38px;
+}
+#warning:not(:empty) {
+  color: white;
+  background: #a62f25;
+  border: 2px solid #fff3bb;
+  box-shadow: 0 4px 12px #501f268f;
+  border-radius: 20px;
+  padding: 6px 17px;
+  font-weight: 1000;
+}
+.joined > span {
+  outline: 3px solid #fff588;
+}
+.invite {
+  text-align: center;
+}
+#qr {
+  display: block;
+  border: 3px solid #d5a568;
+  width: min(48vw, 25vh, 206px);
+  border-radius: 21px;
+  margin: 0 auto 12px;
+  aspect-ratio: 1;
+}
+.invite .code {
+  letter-spacing: 4px;
+  font-size: 21px;
+}
+.invite small {
+  margin-top: 14px;
+}
+.visitor .miniPortrait {
+  flex: 0 0 60px;
+}
+.miniPortrait canvas {
+  width: 60px;
+  display: block;
+}
+.hearts {
+  margin-top: 7px;
+  display: flex;
+  gap: 2px;
+}
+.hearts i {
+  color: #d2ae8e;
+}
+.hearts .filled,
+.hearts .filled svg {
+  fill: #ff5a78;
+  color: #c63e52;
+}
+.social,
+.exchange {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.social button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 14px;
+  gap: 5px;
+  padding: 9px;
+}
+.social img,
+.miniArt {
+  width: 24px;
+}
+.exchange {
+  text-align: center;
+}
+.exchange > * {
+  min-width: 0;
+}
+.exchange img {
+  display: block;
+  width: 75px;
+  margin: 0 auto;
+}
+.meetDialog select {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  border: 2px solid #c28746;
+  border-radius: 14px;
+  max-width: 100%;
+  margin: 6px auto;
+  padding: 8px;
+  background: #fffaf1;
+  color: #65391f;
+  display: block;
+  width: 100%;
+}
+.messages article {
+  border-radius: 18px;
+  background: #ffffff85;
+  padding: 12px 14px;
+  margin-bottom: 9px;
+}
+.messages p {
+  margin: 4px 0;
+}
+#mail {
+  color: #ce465c;
+}
+@media (max-aspect-ratio: 17/20) {
+  #meetBar {
+    bottom: 22%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #meetBar {
+    bottom: 74px;
+    left: 9px;
+    width: auto;
+  }
+  #meetBar > div {
+    flex-direction: column;
+  }
+  .seamTip {
+    margin-top: 24px;
+  }
+}

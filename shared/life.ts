@@ -5,6 +5,7 @@ import {
   needs,
   resources,
   rules as R,
+  meetup as M,
   type Biome,
   type Building,
   type Resource,
@@ -25,7 +26,17 @@ export type Pet = {
   trustAt: number
   home: string
   location: string
+  visit?: {
+    host: string
+    nick: string
+    biome: Biome
+    guestAt?: number
+    outfit?: import('./config').Outfit
+    fedAt?: number
+    posted?: number
+  }
 }
+export type Bond = { hearts: number; day: number; earned: number }
 export type Save = {
   id: string
   nick: string
@@ -41,6 +52,12 @@ export type Save = {
   built: Building[]
   regrow: Record<Resource, number>
   last: Partial<Record<'feed' | 'pet' | 'play', number>>
+  meeting?: { code: string; until: number }
+  travelling?: boolean
+  bonds?: Record<string, Bond>
+  guests?: string[]
+  postcards?: { at: number; message: string }[]
+  souvenirs?: Biome[]
 }
 export type Action =
   | { type: 'choose'; egg: number }
@@ -120,7 +137,37 @@ export function readMeters(p: Pet, t: number, built: Building[]): Meters {
   return m
 }
 export function settle(s: Save, t: number) {
+  if (s.meeting && s.meeting.until <= t) {
+    const p = active(s)
+    if (p?.visit) p.visit.guestAt ??= s.meeting.until
+    delete s.meeting
+    delete s.travelling
+  }
   for (const p of s.pets) {
+    if (p.visit?.guestAt !== undefined) {
+      const v = p.visit,
+        elapsed = t - v.guestAt!
+      const n = Math.min(Math.floor(elapsed / M.postcardMs), Math.ceil(M.returnMs / M.postcardMs) - 1)
+      const lines = [
+        'I found a cosy spot.',
+        'I miss your island!',
+        'I watched the waves.',
+        'I made a little nest.',
+        'See you soon!',
+      ]
+      for (let i = v.posted || 0; i < n; i++)
+        postcard(
+          s,
+          v.guestAt! + (i + 1) * M.postcardMs,
+          p.name + ' from ' + v.nick + '’s island · ' + lines[i % lines.length],
+        )
+      v.posted = n
+      if (elapsed >= M.returnMs) {
+        p.location = s.id
+        postcard(s, v.guestAt! + M.returnMs, p.name + ' came home after a day away.')
+        delete p.visit
+      }
+    }
     p.meters = readMeters(p, t, s.built)
     p.updated = Math.max(t, p.updated)
     if (p.meters.Food <= R.sulkAt && !p.hidden) {
@@ -211,7 +258,7 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
     case 'play':
     case 'pet':
     case 'sleep': {
-      requireRule(p && p.location === s.id, 'Your creature is visiting another island.')
+      requireRule(p && p.location === s.id && !s.travelling, 'Your creature is visiting another island.')
       requireRule(!p.hidden || a.type === 'feed', 'Offer berries and give them a little time.')
       requireRule(!p.sleeping || a.type === 'sleep', 'Wake your creature first.')
       const m = p.meters
@@ -246,4 +293,8 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
   s.changed = t
   s.revision++
   return s
+}
+
+export function postcard(s: Save, t: number, message: string) {
+  s.postcards = [{ at: t, message }, ...(s.postcards || [])].slice(0, M.maxCards)
 }

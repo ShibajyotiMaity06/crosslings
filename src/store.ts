@@ -11,7 +11,13 @@ export class Conflict extends Error {
     super(message)
   }
 }
-type Result = { save: Save; now: number; code: string; error?: string }
+type Result = {
+  save: Save
+  now: number
+  code: string
+  error?: string
+  guests?: import('../shared/meet').Profile[]
+}
 export async function request(path: string, data?: Record<string, unknown>): Promise<Result> {
   const start = Date.now()
   let response: Response

@@ -1,0 +1,365 @@
+import { type Edge, type Link, type Peer, edges, deadline } from './bridge'
+import {
+  day,
+  meetup as M,
+  bridge as B,
+  resources,
+  outfits,
+  rules as R,
+  type Resource,
+  type Outfit,
+  type Biome,
+} from './config'
+import { type Save, type Pet, type Bond, active, meter, requireRule, postcard } from './life'
+export type Company = Record<string, Save>
+export type Journey = { owner: string; route: string[]; start: number; duration: number }
+export type Proposal = {
+  id: string
+  a: string
+  b: string
+  expires: number
+  give: Resource
+  take: Resource
+  type: 'trade'
+}
+export type GatheringState = {
+  peers: Peer[]
+  links: Link[]
+  walks: Journey[]
+  swipe?: { id: string; edge: Edge; at: number }
+  deals: Proposal[]
+  expires: number
+  sequence: number
+  seen: string[]
+}
+export type MeetAction =
+  | { type: 'exit' | 'enter'; edge: Edge }
+  | { type: 'go'; to: string }
+  | { type: 'greet' | 'ball' | 'share'; to: string }
+  | { type: 'offer'; to: string; give: Resource; take: Resource }
+  | { type: 'accept' | 'decline'; deal: string }
+  | { type: 'raise' | 'lower' | 'visible' | 'hidden' | 'leave' }
+export type ShowPet = Pick<
+  Pet,
+  'id' | 'name' | 'location' | 'genes' | 'born' | 'visit' | 'sleeping' | 'hidden'
+>
+export type Profile = { id: string; nick: string; biome: Biome; pet: ShowPet }
+export type PublicRoom = Omit<GatheringState, 'seen'> & { members: Profile[] }
+export type GuestAction = { owner: string; kind: 'feed' | 'dress'; outfit?: Outfit }
+export const empty = (t: number): GatheringState => ({
+  peers: [],
+  links: [],
+  walks: [],
+  deals: [],
+  expires: t + M.roomMs,
+  sequence: 0,
+  seen: [],
+})
+export function profile(s: Save): Profile {
+  const { id, name, location, genes, born, visit, sleeping, hidden } = active(s)!
+  return {
+    id: s.id,
+    nick: s.nick,
+    biome: s.biome,
+    pet: { id, name, location, genes, born, visit, sleeping, hidden },
+  }
+}
+export function view(room: GatheringState, people: Company): PublicRoom {
+  const { seen, ...state } = room
+  return { ...state, members: room.peers.map((p) => profile(people[p.id])) }
+}
+export function path(links: Link[], from: string, to: string) {
+  const lines = [[from]],
+    seen = new Set([from])
+  for (const route of lines) {
+    const at = route[route.length - 1]
+    if (at === to) return route
+    for (const l of links) {
+      const next = l.a === at ? l.b : l.b === at ? l.a : null
+      if (!next || seen.has(next)) continue
+      lines.push([...route, next])
+      seen.add(next)
+    }
+  }
+  return []
+}
+export function edgeOf(l: Link, id: string): Edge | undefined {
+  return l.a === id ? l.out : l.b === id ? l.into : undefined
+}
+export function join(room: GatheringState, s: Save, code: string) {
+  requireRule(active(s), 'Hatch your first egg to visit islands.')
+  requireRule(!s.meeting || s.meeting.code === code, 'Leave your current bridge before joining another.')
+  const p = room.peers.find((p) => p.id === s.id)
+  if (!p) {
+    requireRule(room.peers.length < M.maxPhones, 'All five places are taken.')
+    room.peers.push({ id: s.id })
+  } else {
+    delete p.hidden
+    delete p.offline
+  }
+  s.meeting = { code, until: room.expires }
+}
+export function nextDeadline(room: GatheringState) {
+  return Math.min(
+    room.expires,
+    ...room.peers.map(deadline),
+    ...room.walks.map((w) => w.start + w.duration),
+    ...room.deals.map((x) => x.expires),
+    room.swipe ? room.swipe.at + B.strokeMs : Infinity,
+  )
+}
+export function islandAt(w: Journey, t: number) {
+  const f = Math.max(0, Math.min(1, (t - w.start) / w.duration))
+  return w.route[Math.round(f * (w.route.length - 1))]
+}
+function land(all: Company, walk: Journey, when: number) {
+  const s = all[walk.owner],
+    p = active(s)!
+  const id = islandAt(walk, when)
+  p.location = id
+  delete s.travelling
+  if (id === s.id) {
+    delete p.visit
+    return
+  }
+  const host = all[id]
+  p.visit = { host: id, nick: host.nick, biome: host.biome }
+}
+function checkGuests(r: GatheringState, all: Company, t: number) {
+  for (const s of Object.values(all)) {
+    const p = active(s)!
+    const v = p.visit
+    if (!v || p.location === s.id) continue
+    const host = all[v.host]
+    const linked = host && path(r.links, s.id, v.host).length > 0
+    if (v.guestAt !== undefined && linked) {
+      p.location = s.id
+      s.souvenirs = Array.from(new Set([...(s.souvenirs || []), host.biome]))
+      postcard(
+        s,
+        t,
+        p.name + ' brought back a souvenir from ' + host.nick + '’s ' + host.biome + ' island.',
+      )
+      delete p.visit
+      host.guests = host.guests?.filter((k) => k !== s.id)
+    } else if (!linked && v.guestAt === undefined) {
+      v.guestAt = t
+      postcard(s, t, p.name + ' is staying with ' + v.nick + '. Bridge again or wait one day.')
+      if (host) host.guests = Array.from(new Set([...(host.guests || []), s.id]))
+    }
+  }
+}
+function breakEdges(r: GatheringState, all: Company, id: string, t: number, remove: boolean) {
+  r.links = r.links.filter((l) => l.a !== id && l.b !== id)
+  r.walks = r.walks.filter((w) => {
+    if (w.route.includes(id) || w.owner === id || !path(r.links, w.owner, w.route[0]).length) {
+      land(all, w, t)
+      return false
+    }
+    return true
+  })
+  r.deals = r.deals.filter((x) => path(r.links, x.a, x.b).length > 1)
+  if (r.swipe?.id === id) delete r.swipe
+  if (remove) {
+    r.peers = r.peers.filter((p) => p.id !== id)
+    delete all[id].meeting
+  }
+  checkGuests(r, all, t)
+}
+// Process events chronologically. A suspended browser or delayed alarm must use
+// the side of the seam reached at the deadline, even when called much later.
+export function advanceMeet(r: GatheringState, all: Company, t: number) {
+  for (;;) {
+    const next = nextDeadline(r)
+    if (next > t) break
+    if (r.swipe && r.swipe.at + B.strokeMs <= next) delete r.swipe
+    r.deals = r.deals.filter((x) => x.expires > next)
+    r.walks = r.walks.filter((w) => {
+      if (w.start + w.duration > next) return true
+      land(all, w, next)
+      return false
+    })
+    const expired = next === r.expires
+    for (const p of [...r.peers]) {
+      if (expired || deadline(p) <= next) {
+        const remove = expired || Math.min(p.hidden ?? Infinity, p.offline ?? Infinity) <= next
+        breakEdges(r, all, p.id, next, remove)
+        delete p.end
+      }
+    }
+    if (expired) {
+      r.expires = t + M.roomMs
+      break
+    }
+  }
+}
+export function bondKey(a: Pick<Pet, 'id'>, b: Pick<Pet, 'id'>) {
+  return [a.id, b.id].sort().join('/')
+}
+export function friendship(a: Save, b: Save, t: number) {
+  const key = bondKey(active(a)!, active(b)!)
+  const today = Math.floor(t / day)
+  const prev = a.bonds?.[key] ?? { day: today, earned: 0, hearts: 0 }
+  const earned = prev.day === today ? prev.earned : 0
+  const add = Number(earned < M.dailyHearts && prev.hearts < M.maxHearts)
+  const next: Bond = { hearts: prev.hearts + add, earned: earned + add, day: today }
+  for (const owner of [a, b]) {
+    owner.bonds ??= {}
+    owner.bonds[key] = next
+    const p = active(owner)!
+    p.meters.Friendship = meter(p.meters.Friendship + M.meetingBond)
+  }
+  return add
+}
+function partners(r: GatheringState, all: Company, a: string, b: string, together = false) {
+  requireRule(path(r.links, a, b).length > 1, 'Join those islands first.')
+  const pa = active(all[a])!,
+    pb = active(all[b])!
+  requireRule(
+    !pa.visit?.guestAt && !pb.visit?.guestAt && !all[a].travelling && !all[b].travelling,
+    'Wait for both friends to arrive.',
+  )
+  requireRule(
+    !pa.sleeping && !pb.sleeping && !pa.hidden && !pb.hidden,
+    'Both creatures must be awake and happy.',
+  )
+  if (together) requireRule(pa.location === pb.location, 'Visit the same island to play together.')
+  return [all[a], all[b]]
+}
+export function command(
+  r: GatheringState,
+  all: Company,
+  id: string,
+  a: MeetAction,
+  t: number,
+  op: string,
+) {
+  const who = r.peers.find((p) => p.id === id)
+  requireRule(who, 'Open the bridge again.')
+  const s = all[id],
+    pet = active(s)!
+  switch (a.type) {
+    case 'hidden':
+      who.hidden ??= t + B.graceMs
+      break
+    case 'visible':
+      delete who.hidden
+      break
+    case 'leave':
+      breakEdges(r, all, id, t, true)
+      break
+    case 'raise':
+      who.end ??= t + B.warningMs
+      break
+    case 'lower':
+      delete who.end
+      break
+    case 'exit':
+    case 'enter': {
+      requireRule(edges.includes(a.edge), 'Choose an edge.')
+      requireRule(!r.links.some((l) => edgeOf(l, id) === a.edge), 'This edge is already joined.')
+      if (a.type === 'exit') {
+        r.swipe = { id, edge: a.edge, at: t }
+        break
+      }
+      const from = r.swipe
+      requireRule(
+        from && from.id !== id && from.at + B.strokeMs > t,
+        'Swipe out from the other phone first.',
+      )
+      requireRule(!r.links.some((l) => edgeOf(l, from.id) && edgeOf(l, id)), 'Already linked.')
+      r.links.push({ a: from.id, b: id, out: from.edge, into: a.edge })
+      delete r.swipe
+      checkGuests(r, all, t)
+      break
+    }
+    case 'go': {
+      requireRule(!s.travelling && !pet.hidden && !pet.sleeping, 'Wait until your friend is ready.')
+      requireRule(pet.visit?.guestAt === undefined, 'Rejoin your host to return home.')
+      const route = path(r.links, pet.location, a.to)
+      requireRule(route.length > 1, 'No bridge to this island.')
+      requireRule(path(r.links, id, a.to).length > 0, 'Join those islands first.')
+      const running = a.to === id && r.peers.some((p) => Number.isFinite(deadline(p)))
+      const duration = (route.length - 1) * (running ? M.dashMs : B.walkMs)
+      s.travelling = true
+      r.walks.push({ owner: id, start: t + B.startMs, duration, route })
+      break
+    }
+    case 'greet':
+    case 'ball':
+    case 'share': {
+      const [x, y] = partners(r, all, id, a.to, true)
+      if (a.type === 'share') {
+        requireRule(x.stock.berries > 0, 'Collect berries to share.')
+        x.stock.berries--
+        active(y)!.meters.Food = meter(active(y)!.meters.Food + M.shareFood)
+      }
+      if (a.type === 'ball')
+        for (const owner of [x, y]) active(owner)!.meters.Fun = meter(active(owner)!.meters.Fun + R.play)
+      friendship(x, y, t)
+      break
+    }
+    case 'offer': {
+      const [x] = partners(r, all, id, a.to)
+      requireRule(
+        resources.includes(a.give) && resources.includes(a.take) && a.give !== a.take,
+        'Choose two different gifts.',
+      )
+      requireRule(x.stock[a.give] > 0, 'Collect your gift first.')
+      requireRule(
+        !r.deals.some((d) => [d.a, d.b].includes(id) || [d.a, d.b].includes(a.to)),
+        'Finish the pending offer first.',
+      )
+      r.deals.push({
+        type: 'trade',
+        id: op,
+        a: id,
+        b: a.to,
+        give: a.give,
+        take: a.take,
+        expires: t + M.offerMs,
+      })
+      break
+    }
+    case 'decline':
+    case 'accept': {
+      const d = r.deals.find((x) => x.id === a.deal)
+      requireRule(d && [d.a, d.b].includes(id) && d.expires > t, 'That invitation has expired.')
+      if (a.type === 'accept') {
+        requireRule(d.b === id, 'Waiting for your friend to confirm.')
+        const [x, y] = partners(r, all, d.a, d.b)
+        requireRule(x.stock[d.give] >= 1 && y.stock[d.take] >= 1, 'Both gifts must still be available.')
+        x.stock[d.give]--
+        x.stock[d.take]++
+        y.stock[d.take]--
+        y.stock[d.give]++
+      }
+      r.deals = r.deals.filter((x) => x !== d)
+      break
+    }
+    default:
+      requireRule(false, 'Unknown bridge action.')
+  }
+}
+export function guestAction(host: Save, owner: Save, a: GuestAction, t: number) {
+  const pet = active(owner)
+  requireRule(
+    host.guests?.includes(owner.id) &&
+      owner.id === a.owner &&
+      pet?.location === host.id &&
+      pet.visit?.guestAt !== undefined,
+    'This guest went home.',
+  )
+  if (a.kind === 'feed') {
+    requireRule(t - (pet.visit.fedAt || 0) >= M.guestFeedCooldown, 'Give them a moment.')
+    requireRule(host.stock.berries > 0, 'Collect some berries first.')
+    requireRule(pet.meters.Food < 100, 'Already full!')
+    host.stock.berries--
+    pet.meters.Food = meter(pet.meters.Food + R.feed)
+    if (pet.hidden) pet.trustAt ||= t + R.patienceMs
+    pet.visit.fedAt = t
+  } else if (a.kind === 'dress') {
+    requireRule(a.outfit && outfits.includes(a.outfit), 'Choose a ready-made outfit.')
+    pet.visit.outfit = a.outfit
+  } else requireRule(false, 'Guests can only be fed or dressed.')
+}

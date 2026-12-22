@@ -2,10 +2,13 @@ import { DurableObject } from 'cloudflare:workers'
 import { act, advance, connect, due, newRoom, type Room } from '../shared/bridge'
 import { bridge as B } from '../shared/config'
 import { accountApi } from './accounts.ts'
+import { Gathering } from './gathering'
+export { Gathering }
 
 interface Env {
   BRIDGE: DurableObjectNamespace<Bridge>
   DB: D1Database
+  MEET: DurableObjectNamespace<Gathering>
 }
 
 export class Bridge extends DurableObject<Env> {
@@ -89,6 +92,12 @@ export class Bridge extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env) {
     const u = new URL(request.url)
+    const invite = u.pathname.match(/^\/api\/meet\/([A-Z2-9]{8})$/)
+    if (invite && request.headers.get('Upgrade') === 'websocket') {
+      if (request.headers.get('origin') !== u.origin)
+        return new Response('Wrong origin', { status: 403 })
+      return env.MEET.getByName(invite[1]).fetch(request)
+    }
     const match = u.pathname.match(/^\/api\/bridge\/([A-Z0-9]{8})$/)
     if (match && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('origin') !== u.origin)
