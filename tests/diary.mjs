@@ -29,6 +29,7 @@ try {
   await p.click('#readDiary')
   await p.waitForSelector('#diaryFace canvas')
   assert.match(await p.locator('.messages').innerText(), /Mango/)
+  await p.waitForTimeout(500)
   await p.screenshot({ path: 'test-results/diary.png' })
   friend.sleeping = true
   await p.reload()

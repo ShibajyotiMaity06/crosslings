@@ -19,3 +19,13 @@ These are browser captures from the game with example saves for the eight habita
 ## A closer look
 
 ![Two generations and a nest near the waterfall](docs/preview/detail.jpg)
+
+## Raids and memories
+
+The raid capture shows a two-browser test with local accounts. The other three examples use an accelerated history to show how care affects a companion.
+
+| Defending the island | Visible growth |
+| --- | --- |
+| ![A coconut and defense controls](docs/preview/raid.png) | ![Wings, moss and horns](docs/preview/growth.png) |
+| **Diary** | **Dreams** |
+| ![Companion diary](docs/preview/diary.png) | ![A sleeping companion recalls a recent moment](docs/preview/dream.png) |

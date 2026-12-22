@@ -142,8 +142,8 @@ export class Critter {
         for (let j = 0; j < 6; j++)
           oval(
             c,
-            bx + s * (36 + 4 * Math.sin(j)),
-            by - 15 + j * 4,
+            bx + s * (40 + change.belly * 14 + 4 * Math.sin(j)),
+            by - 12 + j * 4,
             4 + change.moss * 10,
             7,
             j % 2 ? '#77b234' : '#b7d941',
