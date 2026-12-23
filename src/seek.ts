@@ -27,7 +27,7 @@ export function seek(game: Island, p: Party) {
   const c = stage.ctx
   const islands = p.seats.map((id) => room.members.find((m) => m.id === id)!)
   const hider = islands.find((q) => q.id === p.host)!.pet
-  const pet = portrait(hider.genes, 250, { time: 0.1, native: hider.native })
+  const pet = portrait(hider.genes, 250, { time: 0.1, native: hider.native, thread: hider.thread })
   const team = document.createElement('nav')
   team.ariaLabel = 'Choose an island'
   const name = document.createElement('h2'),

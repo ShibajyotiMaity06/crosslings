@@ -435,7 +435,12 @@ export class Visits {
     document.querySelectorAll<HTMLButtonElement>('[data-peer]').forEach((b, i) => {
       const v = people[i]
       b.querySelector('.miniPortrait')!.appendChild(
-        portrait(v.pet.genes, 134, { time: -1, outfit: v.pet.visit?.outfit }),
+        portrait(v.pet.genes, 134, {
+          time: -1,
+          thread: v.pet.thread,
+          native: v.pet.native,
+          outfit: v.pet.visit?.outfit,
+        }),
       )
       tapLink(b, () => this.details(v))
     })
@@ -664,7 +669,14 @@ export class Visits {
       </div><div id="error"></div>`,
       'meetDialog',
     )
-    byId('portrait').appendChild(portrait(v.pet.genes, 246, { time: -1, outfit: v.pet.visit?.outfit }))
+    byId('portrait').appendChild(
+      portrait(v.pet.genes, 246, {
+        time: -1,
+        thread: v.pet.thread,
+        native: v.pet.native,
+        outfit: v.pet.visit?.outfit,
+      }),
+    )
     tapLink(byId('playerSafety'), () => person(this.game, v))
     byId('guestFeed').dataset.owner = v.id
     byId('guestFeed').onclick = () => void this.guests({ owner: v.id, kind: 'feed' })

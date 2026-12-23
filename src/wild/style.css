@@ -747,3 +747,27 @@
     font-size: 16px;
   }
 }
+
+.wIntro .aboutTrail {
+  position: absolute;
+  right: 6%;
+  bottom: calc(6% - 12px);
+  color: #fff1d0;
+  text-shadow: 0 1px 5px #09232a;
+  font:
+    650 13px/1.4 'Manrope Variable',
+    sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 2px;
+  pointer-events: auto;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-height: 500px) {
+  .wIntro .aboutTrail {
+    right: calc(15px + env(safe-area-inset-right));
+    top: calc(8px + env(safe-area-inset-top));
+    bottom: auto;
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1c22">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Raise a companion on your island. Place two phones side by side and let your friend cross the bridge. Explore the northern range in 3D.">
+<title>Crosslings · From one island to the next</title>
+<link rel="icon" href="/crosslings-64.png">
+<link rel="preload" href="/visit/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/visit/ridge.webp" as="image">
+<link rel="stylesheet" href="/visit/page.css">
+<script src="/visit/trailer.js" defer></script>
+</head>
+<body>
+<header>
+ <a class="logo" href="/" aria-label="Crosslings home"><img src="/visit/crest.svg" width="54" height="48" alt="">Crosslings</a>
+ <nav aria-label="Explore"><a href="#bridge">How to play</a><a href="#world">Islands</a><a href="#support">Support</a><a class="play" href="/">Play now <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main>
+ <section class="ridge">
+  <img class="vista" src="/visit/ridge.webp" alt="A red fox in a teal scarf on the road to a mountain village" fetchpriority="high">
+  <div class="hero">
+   <div class="kicker">An island adventure</div>
+   <h1>Two phones.<br>One bridge.</h1>
+   <p>Hatch a companion. Put your phone beside a friend’s and watch it walk from your island to theirs.</p>
+   <div class="choices">
+    <a class="action" href="/">Explore in 3D <span aria-hidden="true">→</span></a>
+    <a id="preview" href="/visit/journey.mp4" aria-label="Watch the 30-second gameplay preview"><i aria-hidden="true"></i>Watch gameplay <time datetime="PT30S">0:30</time></a>
+   </div>
+  </div>
+  <div class="folio"><span>Pinewatch &nbsp; / &nbsp; Northern Range</span><span>In-game capture</span></div>
+ </section>
+ <section class="passage" id="bridge">
+  <figure>
+   <img src="/visit/cross.webp" width="1376" height="774" alt="Pip on the wooden bridge between Sky and Snow, walking from the first screen to the second">
+   <figcaption><span>Sky</span> <span>Live game capture</span> <span>Snow</span></figcaption>
+  </figure>
+  <div class="story">
+   <div class="kicker">Life at camp</div>
+   <h2>A visit to the other side</h2>
+   <p>Warm an egg with your fingertip. Gather fruit, build a nest and meet a friend through a bridge code.</p>
+   <p>Join the edges of your screens. Tap <b>Visit</b> to cross. Lift a phone for too long and your companion stays as a guest. Join the edges again to bring them home with a souvenir.</p>
+   <a class="plain" href="/?view=camp">Open island camp <span aria-hidden="true">→</span></a>
+  </div>
+ </section>
+ <section id="world">
+  <div class="browse">
+    <div><div class="kicker">Field notes</div><h2>Eight island climates</h2></div>
+    <div class="turn"><button type="button" id="previous" aria-label="Previous island">←</button><button type="button" id="next" aria-label="Next island">→</button></div>
+  </div>
+  <div class="coasts" tabindex="0" aria-label="Island landscapes" role="region">
+   <figure><img src="/visit/flowers.webp" loading="lazy" width="860" height="484" alt="Hanging gardens seen through blooming trees"><figcaption>Sky</figcaption></figure>
+   <figure><img src="/visit/glow.webp" loading="lazy" width="860" height="484" alt="Giant mushroom gills reflected in a blue lagoon"><figcaption>Mushroom</figcaption></figure>
+   <figure><img src="/visit/sail.webp" loading="lazy" width="860" height="484" alt="A sailboat passing a harbour at dusk"><figcaption>Ocean</figcaption></figure>
+   <figure><img src="/visit/fire.webp" loading="lazy" width="860" height="484" alt="The trail leading to the glowing crater"><figcaption>Volcano</figcaption></figure>
+   <figure><img src="/visit/forest.webp" loading="lazy" width="860" height="484" alt="A green path lined with wildflowers"><figcaption>Jungle</figcaption></figure>
+   <figure><img src="/visit/ice.webp" loading="lazy" width="860" height="484" alt="A snowy village under northern lights"><figcaption>Snow</figcaption></figure>
+   <figure><img src="/visit/desert.webp" loading="lazy" width="860" height="484" alt="A distant sandstone arch in the sun"><figcaption>Desert</figcaption></figure>
+   <figure><img src="/visit/fog.webp" loading="lazy" width="860" height="484" alt="Mangrove roots over a flooded forest"><figcaption>Swamp</figcaption></figure>
+  </div>
+  <p>Every island shares the same trails across the range. Explore freely without an account, or hatch a companion to see its home climate. Photograph landmarks and collect a page for each in your album.</p>
+ </section>
+ <section id="support">
+  <div class="story">
+    <div class="kicker">Support Crosslings</div>
+    <h2>Try a new scarf</h2>
+    <p>Visit the fitting room to dress your companion in wild roses, moonlight or evergreen branches. Membership adds space for a larger family. Everyone keeps their companions if it ends.</p>
+    <p>This playtest takes no real payments. You can help by trying a crossing with a friend and noting where either of you gets stuck.</p>
+    <a class="action" href="/?view=camp&amp;support=show">Open the fitting room <span aria-hidden="true">→</span></a>
+    <small>Hatch your first companion to try on a scarf.</small>
+  </div>
+  <div class="fabric"><img loading="lazy" src="/visit/fox.webp" width="940" height="529" alt="A fox wearing an embroidered scarf by the mountain gardens">
+   <div aria-hidden="true"><img loading="lazy" src="/wild/cloth/rose.webp" alt=""><img loading="lazy" src="/wild/cloth/lunar.webp" alt=""><img loading="lazy" src="/wild/cloth/cedar.webp" alt=""></div>
+  </div>
+ </section>
+</main>
+<footer><a class="logo" href="/"><img src="/visit/crest.svg" width="42" height="38" alt="">Crosslings</a><a href="/privacy">Privacy &amp; safety</a><a href="/?view=camp&amp;entry=recover">Recover island</a></footer>
+<dialog aria-labelledby="reelTitle">
+ <div><span id="reelTitle">Crosslings · Gameplay</span><button id="stop" type="button" aria-label="Close preview">×</button></div>
+ <video id="reel" controls preload="none" playsinline aria-label="A fox crosses between Sky and Snow and explores the range. Original instrumental score."></video>
+ <a id="direct" href="/visit/journey.mp4" hidden>Open the gameplay video directly</a>
+</dialog>
+</body>
+</html>

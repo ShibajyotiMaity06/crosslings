@@ -8,6 +8,7 @@ import { portrait } from './creature'
 import { growth } from '../shared/memory'
 import { clamp } from './paint'
 import { now } from './store'
+import { design } from '../shared/membership'
 import './lessons.css'
 
 // No recordings. Release a late permission grant too, even if the dialog
@@ -163,7 +164,12 @@ export function lessons(game: Island, skill: Skill = 'spin', response = '') {
     'teaching',
   )
   byId('trickFriend').appendChild(
-    portrait(p.genes, 300, { native: p.native, changes: growth(p.memory), time: -1 }),
+    portrait(p.genes, 300, {
+      native: p.native,
+      thread: design(game.save, now()),
+      changes: growth(p.memory),
+      time: -1,
+    }),
   )
   const button = byId<HTMLButtonElement>('teach')
   let busy = false,

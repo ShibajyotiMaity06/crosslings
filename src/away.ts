@@ -2,6 +2,7 @@ import type { Island } from './isle'
 import { modal, byId, tapLink, escapeText, errorLine, copy, close, toast, art } from './ui'
 import { icon } from './icons'
 import { request, now, Conflict } from './store'
+import { design } from '../shared/membership'
 import { meetup as M } from '../shared/config'
 import { portrait } from './creature'
 import { growth } from '../shared/memory'
@@ -90,7 +91,12 @@ export class Faraway {
       'passage',
     )
     byId('itinerary').appendChild(
-      portrait(p.genes, 226, { time: -1, native: p.native, changes: growth(p.memory) }),
+      portrait(p.genes, 226, {
+        time: -1,
+        native: p.native,
+        thread: design(this.game.save, now()),
+        changes: growth(p.memory),
+      }),
     )
     if (visiting) {
       tapLink(byId('tripMail'), () => this.game.visits.mail())

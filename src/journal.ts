@@ -1,4 +1,5 @@
 import { almanac, pageButton } from './almanac'
+import { capacity, design } from '../shared/membership'
 import { rescues, drawRescues } from './rescue'
 import { journalSecrets, bindSecrets } from './secrets'
 import { disposition, growth } from '../shared/memory'
@@ -36,7 +37,13 @@ export class Journal {
   check() {
     const egg = this.s.eggs?.[0],
       time = now()
-    if (!egg || time < this.nextCheck || egg.ready > time || this.s.pets.length >= R.capacity) return
+    if (
+      !egg ||
+      time < this.nextCheck ||
+      egg.ready > time ||
+      this.s.pets.length >= capacity(this.s, time)
+    )
+      return
     this.nextCheck = time + 30000
     void resume()
       .then((fresh) => {
@@ -69,9 +76,12 @@ export class Journal {
   }
   friends(box: HTMLElement, selected: string) {
     const s = this.s
-    box.innerHTML = `<h3>On your island <small>${s.pets.length} / ${R.capacity}</small></h3>
+    const limit = capacity(s, now()),
+      over = s.pets.length > limit
+    box.innerHTML = `<h3>On your island <small>${over ? s.pets.length + ' at home' : s.pets.length + ' / ' + limit}</small></h3>
+      ${over ? '<p>Everyone stays. Eggs wait until fewer than ' + R.capacity + ' companions live here.</p>' : ''}
       <div class="lineup">${s.pets.map((p, i) => `<button data-friend="${i}" class="specimen ${p.id === s.active ? 'selected' : ''}"><span></span><b>${p.name}</b><small>${stage(p, now())} · Day ${age(p, now())}</small></button>`).join('')}
-      ${Array.from({ length: R.capacity - s.pets.length }, () => `<div class="specimen empty">${icon('Egg', 28)}<small>Free slot</small></div>`).join('')}</div>
+      ${Array.from({ length: Math.max(0, limit - s.pets.length) }, () => `<div class="specimen empty">${icon('Egg', 28)}<small>Free slot</small></div>`).join('')}</div>
       <div id="pageDetails"></div>
       <h3>Nursery</h3>
       ${s.eggs?.length ? s.eggs.map((e, i) => `<div class="incubating">${art('egg' + (e.genome.genes.coat % 3))}<div><b>Generation ${e.generation}</b><small id="countdown${i}"></small></div></div>`).join('') : '<p>Bridge with a friend when both creatures are adults and have three hearts together. If you both agree, you’ll each get an egg.</p>'}`
@@ -97,7 +107,7 @@ export class Journal {
         byId('retire').onclick = () => {
           modal(
             'Retire ' + p.name + '?',
-            `<p>${p.name} will live in the wild permanently. You can still see them in the family tree. This opens one place on your island.</p>
+            `<p>${p.name} will live in the wild permanently. You can still see them in the family tree. ${s.pets.length > capacity(s, now()) ? 'Your island will still be full.' : 'This opens one place on your island.'}</p>
           <button class="soft full" id="cancelRetire">Keep ${p.name}</button><button id="confirmRetire" class="gold">Retire to wild</button>`,
           )
           byId('cancelRetire').onclick = () => this.open()
@@ -110,7 +120,12 @@ export class Journal {
     all.forEach((b, i) => {
       const p = s.pets[i]
       b.querySelector('span')!.appendChild(
-        portrait(p.genes, 220, { time: -1, native: p.native, changes: growth(p.memory) }),
+        portrait(p.genes, 220, {
+          time: -1,
+          native: p.native,
+          thread: design(s, now()),
+          changes: growth(p.memory),
+        }),
       )
       tapLink(b, () => show(i))
     })
@@ -128,7 +143,7 @@ export class Journal {
           if (el)
             el.textContent =
               left <= 0
-                ? s.pets.length >= R.capacity
+                ? s.pets.length >= capacity(s, now())
                   ? 'Waiting for a free slot'
                   : 'Hatching…'
                 : Math.floor(left / 60) + 'h ' + (left % 60) + 'm to hatch'

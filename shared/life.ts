@@ -54,6 +54,7 @@ export type Pet = {
 export type Bond = { hearts: number; day: number; earned: number }
 export type Save = {
   id: string
+  membership?: import('./membership').Membership
   nick: string
   revision: number
   created: number
@@ -208,6 +209,14 @@ export function readMeters(p: Pet, t: number, built: Building[]): Meters {
 }
 export function settle(s: Save, t: number) {
   if (s.trip && t >= s.trip.expires) delete s.trip
+  // Reads can reveal a hatch before the next save. Preserve every child
+  // born under the old limit, even when the next visit is after expiry.
+  const m = s.membership
+  if (m?.until && t >= m.until) {
+    hatchReady(s, m.until - 1)
+    if (m.source === 'preview') delete s.membership
+    else m.until = 0
+  }
   hatchReady(s, t)
   if (s.hollow?.phase === 'playing' && s.hollow.until <= t) s.hollow.phase = 'lost'
   if (s.meeting && s.meeting.until <= t) {

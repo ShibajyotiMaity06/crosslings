@@ -8,7 +8,7 @@ import { now } from './store'
 import { icon } from './icons'
 import './diary.css'
 
-export function diary(p: Pet) {
+export function diary(p: Pet, thread?: import('../shared/config').Thread) {
   const diary = p.memory
   const habits = Object.entries(growth(diary)).filter(([, n]) => n > 0)
   const upset = Object.values(diary?.grudges || {}).filter((g) => g.until > now())
@@ -19,7 +19,7 @@ export function diary(p: Pet) {
  <div class="messages">${diary?.events.map((e) => `<article><small>${new Date(e.at).toLocaleString()}</small><p>${escapeText(e.text)}</p></article>`).join('') || '<p>My first memories begin when we play together.</p>'}</div>`,
   )
   byId('diaryFace').append(
-    portrait(p.genes, 250, { time: -1, native: p.native, changes: growth(diary) }),
+    portrait(p.genes, 250, { time: -1, native: p.native, thread, changes: growth(diary) }),
   )
 }
 let key = ''

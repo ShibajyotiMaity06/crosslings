@@ -1,4 +1,5 @@
 import { pinHere, showAlbum } from './album'
+import { design } from '../../shared/membership'
 import { connectPower, powerButton } from '../power'
 import { installButton, connectInstall } from '../install'
 import { snapshot } from '../snapshot'
@@ -61,6 +62,7 @@ export async function start() {
     <a href="/?view=camp&entry=recover">Recover island</a>
   </div>
   <div class="wTag wBottom">${icon('Footprints', 17)} Free roam &nbsp; · &nbsp; No account needed</div>
+  <a class="aboutTrail" href="/about">About the game ${icon('ArrowRight', 15)}</a>
  </section>`
   byId('explore').onclick = () => {
     unlock()
@@ -69,6 +71,8 @@ export async function start() {
 }
 function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   const { state, player: p, canvas, pet } = w
+  const dress = () => void pet.wear(save ? design(save, now()) : undefined)
+  dress()
   const key = 'crosslings-range-1-' + (save?.id || 'roam')
   let found = new Set<number>([0]),
     best = 0
@@ -127,6 +131,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
         return
       }
       if (next.revision >= save.revision) save = next
+      dress()
     } catch {
       /* The next foreground check retries. */
     } finally {
@@ -138,6 +143,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     window.addEventListener('online', () => void reconcile())
     window.setInterval(() => {
       if (save?.trip) void reconcile()
+      if (save?.membership) dress()
     }, M.pollMs)
   }
   ui.innerHTML = `<div class="wHud">
@@ -257,6 +263,8 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
    <button id="trailSound" aria-pressed="${!isMuted()}">Sound ${isMuted() ? 'off' : 'on'}</button>
    ${powerButton()}
       ${installButton()}
+   <a href="${save ? '/?view=camp&support=show' : '/about#support'}">Support Crosslings</a>
+   <a href="/about">About the game</a>
    ${save ? `<a href="/?view=camp">Camp · Care, build & bridge</a>` : '<a href="/?view=camp&entry=create">Start an island</a><a href="/">Main menu</a>'}
    </div>`,
     )
@@ -437,6 +445,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
             void send(save, { type: 'play' })
               .then((s) => {
                 save = s
+                dress()
               })
               .catch(fail)
         }

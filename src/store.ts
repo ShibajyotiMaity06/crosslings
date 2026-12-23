@@ -12,6 +12,8 @@ export class Conflict extends Error {
   }
 }
 type Result = {
+  mode?: 'off' | 'test' | 'preview'
+  redirect?: string
   deleted?: boolean
   reported?: boolean
   save: Save

@@ -2,11 +2,11 @@ export type Ctx = CanvasRenderingContext2D
 export const TAU = Math.PI * 2
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
-export function canvas(w: number, h = w) {
+export function canvas(w: number, h = w, options?: CanvasRenderingContext2DSettings) {
   const el = document.createElement('canvas')
   el.width = Math.ceil(w)
   el.height = Math.ceil(h)
-  return el.getContext('2d')!
+  return el.getContext('2d', options)!
 }
 export function oval(
   c: Ctx,

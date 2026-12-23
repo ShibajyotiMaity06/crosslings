@@ -1,4 +1,6 @@
 import { adjoining, Arena } from './arena'
+import { design } from '../shared/membership'
+import { now as serverTime } from './store'
 import { note } from './audio'
 import { canvas, oval, radial, TAU, clamp } from './paint'
 import { portrait } from './creature'
@@ -138,9 +140,14 @@ export function football(game: Island, p: import('../shared/games').Party) {
       dx: 1,
       dy: 0,
       native: game.petData.native,
+      thread: design(game.save, serverTime()),
     }),
   )
-  const stand = portrait(game.petData.genes, 218, { time: -1, native: game.petData.native })
+  const stand = portrait(game.petData.genes, 218, {
+    time: -1,
+    native: game.petData.native,
+    thread: design(game.save, serverTime()),
+  })
   const waiting = (k: number) => {
     const btn = document.createElement('button')
     btn.className = 'lane'

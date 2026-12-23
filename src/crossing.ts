@@ -1,4 +1,5 @@
 import { deckBoard, mooring } from './pier'
+import { design } from '../shared/membership'
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { deadline, type Edge, seam, type Link } from '../shared/bridge'
 import { edgeOf, type Journey, type Profile, type PublicRoom } from '../shared/meet'
@@ -202,6 +203,7 @@ export class Crossing {
           dy: p.dy,
           step: bridgeStride(p.step, size),
           native: this.game.petData.native,
+          thread: design(this.game.save, now),
         })
       }
     }
@@ -223,6 +225,7 @@ export class Crossing {
         step: p ? bridgeStride(p.step, size) : undefined,
         mood: this.gesture ? 'happy' : v.pet.sleeping ? 'sleep' : 'idle',
         outfit: v.pet.visit?.outfit,
+        thread: v.pet.thread,
         native: v.pet.native,
         ...(p ? {} : scene.look(base.x, base.y)),
       })

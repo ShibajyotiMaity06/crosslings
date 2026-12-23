@@ -602,7 +602,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps) {
       breath = Math.sin(clock * 2.4),
       leap = clamp(air * 3.3)
     const weightShift = Math.cos(phase * Math.PI * 2)
-    drape(clock, f, run, wind, wet.value, weightShift, leap, rest)
+    drape.step(clock, f, run, wind, wet.value, weightShift, leap, rest)
     const blink = 1 - 0.96 * Math.max(0, Math.sin(clock * 1.783 - 0.59)) ** 134
     for (const eye of eyes) eye.scale.y = rest ? 0.04 : blink
     body.position.y = rest
@@ -711,5 +711,5 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps) {
       0.38,
     )
   }
-  return { fox, place, animate, head, tail, body, contacts, planted, solar }
+  return { fox, place, animate, head, tail, body, contacts, planted, solar, wear: drape.wear }
 }

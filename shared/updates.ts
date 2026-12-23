@@ -32,6 +32,7 @@ function merge<T extends object>(a: T, patch: Patch<T>) {
 function projection(s: Save) {
   return JSON.stringify([
     s.trip,
+    s.membership,
     s.meeting,
     s.travelling,
     s.hollow?.phase,

@@ -1,4 +1,5 @@
 import { block, available, encountered } from './safety'
+import { design } from './membership'
 import { washAshore, cool, type Stray } from './rescue'
 import {
   partyView,
@@ -75,7 +76,7 @@ export type ShowPet = Pick<
   | 'hidden'
   | 'native'
   | 'generation'
->
+> & { thread?: import('./config').Thread }
 export type Profile = { id: string; nick: string; biome: Biome; pet: ShowPet }
 export type PublicRoom = Omit<GatheringState, 'seen'> & { members: Profile[] }
 export type GuestAction = { owner: string; kind: 'feed' | 'dress'; outfit?: Outfit }
@@ -94,7 +95,19 @@ export function profile(s: Save): Profile {
     id: s.id,
     nick: s.nick,
     biome: s.biome,
-    pet: { id, name, location, genes, born, visit, sleeping, hidden, native, generation },
+    pet: {
+      id,
+      name,
+      location,
+      genes,
+      born,
+      visit,
+      sleeping,
+      hidden,
+      native,
+      generation,
+      thread: design(s, Date.now()),
+    },
   }
 }
 export function view(room: GatheringState, people: Company, viewer?: string): PublicRoom {

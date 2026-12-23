@@ -3,9 +3,10 @@ import { act, advance, connect, due, newRoom, type Room } from '../shared/bridge
 import { bridge as B } from '../shared/config'
 import { accountApi } from './accounts.ts'
 import { Gathering } from './gathering'
+import type { TestKeys } from './stripe'
 export { Gathering }
 
-interface Env {
+interface Env extends TestKeys {
   BRIDGE: DurableObjectNamespace<Bridge>
   DB: D1Database
   MEET: DurableObjectNamespace<Gathering>
@@ -104,7 +105,7 @@ export default {
         return new Response('Wrong origin', { status: 403 })
       return env.BRIDGE.getByName(match[1]).fetch(request)
     }
-    if (u.pathname.startsWith('/api/')) return accountApi(request, env.DB)
+    if (u.pathname.startsWith('/api/')) return accountApi(request, env.DB, env)
     return new Response('Missing endpoint', { status: 404 })
   },
 } satisfies ExportedHandler<Env>

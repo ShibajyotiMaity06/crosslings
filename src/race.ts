@@ -158,6 +158,7 @@ export function race(game: Island, p: Party) {
         dx: 1,
         dy: 0,
         native: pet.native,
+        thread: pet.thread,
       }),
     )
     return { name: pet.name, frames }

@@ -1,4 +1,5 @@
 import { garland, glimmer } from './pier'
+import { design } from '../shared/membership'
 import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { type Save, active, weather } from '../shared/life'
 import { type Resource, resources, type Building, buildings, rules as R } from '../shared/config'
@@ -387,6 +388,7 @@ export class Field {
         mood: pet.sleeping ? 'sleep' : !walk && t < this.until ? this.mood : 'idle',
         cold: this.save.biome === 'Snow',
         native: pet.native,
+        thread: design(this.save, now()),
         changes: growth(pet.memory),
         ...scene.look(this.pos.x, this.pos.y),
       })

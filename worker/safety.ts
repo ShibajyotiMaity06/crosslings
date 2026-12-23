@@ -72,6 +72,10 @@ export async function safetyApi(req: Request, db: D1Database, row: Row, a: Safet
     if (row.revision !== current.revision || a.revision !== current.revision)
       return reply({ save: current, error: 'Check your latest island before deleting.' }, 409)
     requireRule(!current.meeting && !current.travelling, 'Leave the bridge before deleting your island.')
+    requireRule(
+      current.membership?.source !== 'test',
+      'End the Stripe test in Support before deleting your island.',
+    )
     for (const other of Object.values(group.all)) if (other.id !== id) separate(current, other, t)
     await group.commit(a.op, undefined, id)
     return reply({ deleted: true }, 200, session(req, ''))

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type { Thread } from '../../shared/config'
+import { signet } from './signet'
 import { Cast, tau, vec } from './artisan'
 import { Surface } from './branch'
 import { pbr, type Surfaces } from './terrain'
@@ -148,6 +150,7 @@ function ribbons() {
 }
 export type DrapeMaps = Pick<Surfaces, 'brocade' | 'brocadeNR' | 'wetness'>
 export function regalia(body: T.Group, maps?: DrapeMaps) {
+  const relief = { value: maps?.brocadeNR }
   const silk = maps
     ? pbr(maps.brocade, maps.brocadeNR, 0xffffff, 0.54)
     : new T.MeshStandardMaterial({ color: 0x227477 })
@@ -158,6 +161,7 @@ export function regalia(body: T.Group, maps?: DrapeMaps) {
     silk.customProgramCacheKey = () => 'crosslings-silk'
     silk.onBeforeCompile = (s, r) => {
       apply(s, r)
+      s.uniforms.packedSurface = relief
       s.uniforms.moist = maps.wetness
       s.fragmentShader =
         'uniform float moist;\n' +
@@ -227,13 +231,52 @@ export function regalia(body: T.Group, maps?: DrapeMaps) {
     )
   }
   add('Braided clasp', knot.geometry(), brass)
-  const badge = add('Mariner compass', compass(), brass)
+  const original = compass()
+  const badge = add('Mariner compass', original, brass)
   badge.position.set(0, 0.776, -0.687)
-  return (...a: Parameters<typeof drape.update>) => {
+  let selected: Thread | undefined
+  let version = 0
+  // Leave the default brocade resident for immediate expiry or cancellation.
+  // A late texture response cannot re-equip a style that was already removed.
+  async function wear(thread?: Thread) {
+    if (thread === selected || !maps) return
+    const request = ++version
+    selected = thread
+    if (silk.map !== maps.brocade) {
+      silk.map?.dispose()
+      silk.map = maps.brocade
+      relief.value?.dispose()
+      relief.value = maps.brocadeNR
+      badge.geometry.dispose()
+      badge.geometry = original
+      silk.name = 'Explorer'
+    }
+    if (!thread) return
+    const loader = new T.TextureLoader()
+    const result = await Promise.allSettled(
+      ['', '-nr'].map((suffix) => loader.loadAsync('/wild/cloth/' + thread + suffix + '.webp')),
+    )
+    if (request !== version || result[0].status !== 'fulfilled' || result[1].status !== 'fulfilled') {
+      for (const r of result) if (r.status === 'fulfilled') r.value.dispose()
+      if (request === version) selected = undefined
+      return
+    }
+    for (const t of [result[0].value, result[1].value]) {
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      t.anisotropy = 4
+    }
+    result[0].value.colorSpace = T.SRGBColorSpace
+    silk.map = result[0].value
+    relief.value = result[1].value
+    badge.geometry = signet(thread)
+    silk.name = thread
+  }
+  function step(...a: Parameters<typeof drape.update>) {
     const [time, pace, , wind, , shift] = a
     badge.rotation.z = 0.088 * Math.sin(time * 1.7) * wind + 0.21 * pace * shift
     badge.rotation.x = -0.194 + 0.075 * Math.sin(time * 2.3) + pace * (0.13 * shift + 0.219)
     silk.color.setScalar(0.955 - 0.26 * clamp(a[4]))
     drape.update(...a)
   }
+  return { step, wear }
 }

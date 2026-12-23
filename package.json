@@ -8,7 +8,7 @@
     "check": "tsc --noEmit && tsc -p worker",
     "build": "npm run check && vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "test:bridge": "node tests/bridge.mjs",
     "test:day": "tsx tests/day.mjs",
     "test:solo": "node tests/solo.mjs",
@@ -30,6 +30,7 @@
     "test:navigation": "node tests/navigation.mjs",
     "test:safety": "tsx tests/guardrails.mjs && tsx tests/safety-ui.mjs && tsx tests/early.mjs && tsx tests/presence.mjs",
     "test:load": "tsx tests/load-model.mjs && tsx tests/load-local.mjs",
+    "test:launch": "tsx tests/landing.mjs && tsx tests/support.mjs && tsx tests/full-house.mjs",
     "capacity": "node tools/capacity.mjs"
   },
   "dependencies": {

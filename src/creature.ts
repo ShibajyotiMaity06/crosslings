@@ -1,4 +1,5 @@
 import { accessories, horns, mantle } from './raiment'
+import { dress } from './thread'
 import { Sprite, Texture } from 'pixi.js'
 import type { Genes } from '../shared/genes'
 import { type Biome, strideLength } from '../shared/config'
@@ -16,6 +17,7 @@ export type Pose = {
   mood?: Mood
   cold?: boolean
   outfit?: string
+  thread?: import('../shared/config').Thread
   native?: Biome
   changes?: ReturnType<typeof import('../shared/memory').growth>
 }
@@ -170,6 +172,7 @@ export class Critter {
         ])
       }
     }
+    if (p.thread) dress(c, p.thread, bx, by, t, f, lookX, asleep)
     c.translate(bx + lookX * 5, hy + lookY * 3)
     c.rotate(0.033 * Math.sin(t * 2.5) + f * 0.058 + lookX * 0.075 + (sad ? 0.12 : 0))
     c.scale(1 / Math.sqrt(squash), squash)
@@ -277,7 +280,9 @@ export class Critter {
 }
 
 export function portrait(g: Genes, size = 260, pose: Pose = { time: -1 }) {
-  const c = canvas(size)
+  // Many small one-shot portraits can exist alongside the WebGL island.
+  // Keep readable pixels even when GPU canvas resources are under pressure.
+  const c = canvas(size, size, { willReadFrequently: true })
   c.scale(size / 235, size / 235)
   c.translate(117.5, 218)
   glow(c, 0, -1, 76, 13, '#341d2a65')

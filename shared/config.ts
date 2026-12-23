@@ -74,7 +74,15 @@ export const security = {
   recoveryLength: 24,
   maxBody: 2048,
   timeoutMs: 12_000,
+  stripeTimeoutMs: 5500,
+  signatureToleranceSeconds: 300,
+  webhookBytes: 262_144,
 }
+export const membership = {
+  styles: ['rose', 'lunar', 'cedar'] as const,
+  previewMs: 28 * day,
+}
+export type Thread = (typeof membership.styles)[number]
 export const biomes = [
   'Jungle',
   'Snow',

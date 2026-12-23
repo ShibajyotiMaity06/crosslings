@@ -1,5 +1,8 @@
 import { passage } from './passages'
 import { safetyApi } from './safety'
+import { readBody } from './body'
+import { supportApi, receivePayment } from './support'
+import type { TestKeys } from './stripe'
 import {
   type Save,
   type Action,
@@ -82,13 +85,14 @@ export async function saveRow(db: D1Database, s: Save, row: Row, op: string) {
 export function secureRandom() {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 }
-async function endpoint(req: Request, db: D1Database) {
+async function endpoint(req: Request, db: D1Database, keys: TestKeys) {
   const u = new URL(req.url),
     route = u.pathname
   if (req.method === 'GET' && route === '/api/state') {
     const row = await auth(db, req)
     return reply({ save: row ? fromRow(row) : null })
   }
+  if (route === '/api/stripe' && req.method === 'POST') return receivePayment(req, db, keys)
   if (req.method !== 'POST' || req.headers.get('origin') !== u.origin)
     return reply({ error: 'Request refused.' }, 403)
   if (
@@ -96,23 +100,9 @@ async function endpoint(req: Request, db: D1Database) {
     Number(req.headers.get('content-length')) > security.maxBody
   )
     return reply({ error: 'Invalid request.' }, 400)
-  const reader = req.body?.getReader()
-  requireRule(reader, 'Missing request.')
-  const decoder = new TextDecoder()
-  let raw = '',
-    bytes = 0
-  for (;;) {
-    const chunk = await reader.read()
-    if (chunk.done) break
-    bytes += chunk.value.byteLength
-    if (bytes > security.maxBody) {
-      void reader.cancel().catch(() => {})
-      return reply({ error: 'Invalid request.' }, 400)
-    }
-    raw += decoder.decode(chunk.value, { stream: true })
-  }
-  raw += decoder.decode()
-  const body = JSON.parse(raw)
+  const bytes = await readBody(req, security.maxBody)
+  if (!bytes) return reply({ error: 'Invalid request.' }, 400)
+  const body = JSON.parse(new TextDecoder().decode(bytes))
   requireRule(body && typeof body === 'object' && clean(body.op), 'Invalid request.')
   const t = Date.now(),
     expiry = t + security.sessionSeconds * 1000
@@ -160,6 +150,7 @@ async function endpoint(req: Request, db: D1Database) {
     return reply({ error: 'Session expired. Reload and use your recovery code.' }, 401, session(req, ''))
   if (route === '/api/passage') return passage(db, row, body)
   if (route === '/api/safety') return safetyApi(req, db, row, body)
+  if (route === '/api/support') return supportApi(u, db, row, body, keys)
   if (route === '/api/guests') return guestApi(db, row, body)
   if (route === '/api/rotate') {
     const secret = code()
@@ -185,9 +176,9 @@ async function endpoint(req: Request, db: D1Database) {
   }
   return reply({ save: s })
 }
-export async function accountApi(req: Request, db: D1Database) {
+export async function accountApi(req: Request, db: D1Database, keys: TestKeys = {}) {
   try {
-    return await endpoint(req, db)
+    return await endpoint(req, db, keys)
   } catch (e) {
     if (e instanceof RuleError) return reply({ error: e.message }, 422)
     if (e instanceof SyntaxError) return reply({ error: 'Invalid request.' }, 400)

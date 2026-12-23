@@ -1,4 +1,6 @@
 import { privacy, recoveryCode } from './safety'
+import { support } from './support'
+import { design } from '../shared/membership'
 import { connectPower, powerButton } from './power'
 import { installButton, connectInstall } from './install'
 import { campFrame, snapshot } from './snapshot'
@@ -70,6 +72,13 @@ export class Island {
     this.journal = new Journal(this)
     this.games = new Games(this)
     this.guide = new FirstSteps(this)
+    const link = new URL(location.href)
+    if (link.searchParams.has('support') && !link.hash) {
+      const back = link.searchParams.get('support')
+      link.searchParams.delete('support')
+      history.replaceState(null, '', link)
+      void support(this, back === 'check' || back === 'back')
+    }
     // Reconcile interrupted saves after a signal drop or a long app switch.
     let leftAt = 0
     const refresh = () => {
@@ -107,9 +116,6 @@ export class Island {
         ${toolbar('build', 'Build', 'Hammer')}
         ${toolbar('bridge', 'Bridge', 'UsersRound')}
       </div></div>`
-    byId('avatar').appendChild(
-      portrait(p.genes, 152, { time: -1, native: p.native, changes: growth(p.memory) }),
-    )
     tapLink(byId('profile'), () => this.profile())
     tapLink(byId('weather'), () => this.weather())
     tapLink(byId('options'), () => this.options())
@@ -174,6 +180,7 @@ export class Island {
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
     const id = [
       p.id,
+      design(s, t),
       p.visit?.guestAt,
       age(p, t),
       p.hidden,
@@ -184,6 +191,15 @@ export class Island {
     ].join(':')
     if (this.lastClock !== id) {
       this.lastClock = id
+      const face = byId('avatar')
+      const thread = design(s, t)
+      const look = p.id + '-' + (thread || '')
+      if (face.dataset.look !== look) {
+        face.dataset.look = look
+        face.replaceChildren(
+          portrait(p.genes, 152, { time: -1, native: p.native, changes: growth(p.memory), thread }),
+        )
+      }
       const check = byId('checkVisit')
       check.hidden = p.visit?.guestAt === undefined
       check.parentElement!.classList.toggle('visiting', !check.hidden)
@@ -363,9 +379,14 @@ export class Island {
       <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small><button class="soft full" id="petTricks">${icon('Sparkles')} Teach tricks</button><button class="soft full" id="readDiary">${icon('BookHeart')} Open diary</button>`,
     )
     byId('petTricks').onclick = () => lessons(this)
-    byId('readDiary').onclick = () => diary(p)
+    byId('readDiary').onclick = () => diary(p, design(this.save, now()))
     byId('portrait').appendChild(
-      portrait(p.genes, 252, { time: -1, native: p.native, changes: growth(p.memory) }),
+      portrait(p.genes, 252, {
+        time: -1,
+        native: p.native,
+        thread: design(this.save, now()),
+        changes: growth(p.memory),
+      }),
     )
     this.clock()
   }
@@ -417,6 +438,7 @@ export class Island {
       `<div class="stack">
       <a href="/" class="soft">${icon('Map')} Explore in 3D</a>
       <button id="islandShot" class="soft">${icon('Camera')} Take a snapshot</button>
+      <button id="support" class="soft">${icon('Heart')} Support Crosslings</button>
       <button class="soft" id="sound">${icon(isMuted() ? 'VolumeX' : 'Volume2')} Sound ${isMuted() ? 'off' : 'on'}</button>
       <button class="soft" id="how">${icon('CircleHelp')} How to play</button>
       <button class="soft" id="forecast">${icon('CloudSun')} Island weather</button>
@@ -430,6 +452,7 @@ export class Island {
     connectInstall()
     connectPower()
     tapLink(byId('privacy'), () => privacy(this))
+    tapLink(byId('support'), () => void support(this))
     tapLink(byId('islandShot'), () => void snapshot(campFrame, this.save.biome + ' island'))
     byId('forecast').onclick = () => this.weather()
     byId('resetCode').onclick = recoveryCode

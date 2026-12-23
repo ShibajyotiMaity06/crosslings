@@ -72,6 +72,22 @@ test('an automatic guest return without a revision change is transmitted', () =>
   assert.equal(next?.save.pets[0].location, ids[0])
   assert(!next?.save.pets[0].visit)
 })
+test('membership expiry is projected without exposing a billing window to other players', () => {
+  const { all, ids, snapshots } = setup()
+  const s = all[ids[0]]
+  s.membership = { style: 'lunar', source: 'test', until: Date.now() + 10000 }
+  const packer = new PackUpdates()
+  const parser = new ReadUpdates()
+  const first = parser.read(wire(packer.pack(snapshots())))
+  assert.equal(first?.save.membership?.style, 'lunar')
+  assert.equal(first?.room?.members[0].pet.thread, 'lunar')
+  assert(!JSON.stringify(first?.room).includes('"membership"'))
+  s.membership.until = 0
+  const next = parser.read(wire(packer.pack(snapshots())))
+  assert.equal(next?.save.membership?.until, 0)
+  assert.equal(next?.room?.members[0].pet.thread, undefined)
+  assert.equal(first?.save.revision, next?.save.revision)
+})
 test('hide and seek uses a private baseline per screen before computing changes', () => {
   const { ids, snapshots, state, send } = setup()
   const readers = ids.map(() => new ReadUpdates()),

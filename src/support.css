@@ -1,0 +1,300 @@
+#game .tailor {
+  width: min(96vw, 455px);
+}
+#game .tailor .paper {
+  padding: clamp(10px, 3.9vw, 20px);
+}
+#game .tailor .dialogTop {
+  padding: 0 0 10px;
+  margin-bottom: 10px;
+}
+#game .tailor .dialogTop h2 {
+  font-size: clamp(20px, 5vw, 24px);
+}
+.velvet {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse at 50% 115%, #d4e6be72, transparent 61%),
+    radial-gradient(circle at 42% 30%, #4d827e, #18424b 61%, #0f2833 91%);
+  box-shadow:
+    0 1px 4px #22190f54,
+    inset 0 0 0 1px #182d31;
+  contain: paint;
+  width: 100%;
+  height: clamp(138px, 25dvh, 237px);
+  display: grid;
+  place-items: center;
+}
+.velvet::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #ffe6a76e;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.frameEtch {
+  position: absolute;
+  height: 110%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #ffebb74a,
+    0 0 0 8px #19353e36,
+    0 0 0 9px #ffeab629;
+  border: 1px dashed #e7cc9061;
+}
+.velvet::before {
+  position: absolute;
+  content: '';
+  background: radial-gradient(ellipse, #09232eea, transparent 67%);
+  width: 40%;
+  height: 13%;
+  bottom: 1%;
+}
+.frameEtch i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #ffdea4;
+  border: 1px solid #ffefcc;
+  box-shadow: 0 0 12px #fbde925e;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.frameEtch i:nth-child(2) {
+  left: 100%;
+}
+.frameEtch i:nth-child(3) {
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  width: 92%;
+  height: 92%;
+  box-shadow: none;
+  border: 1px solid #fff5d829;
+  background: none;
+}
+#fitting {
+  position: relative;
+  height: clamp(138px, 25dvh, 237px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+#fittingLabel {
+  position: absolute;
+  bottom: 9px;
+  left: 10px;
+  font: 700 9px/1.2 var(--copy);
+  color: #ffe6b3;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  padding: 4px 6px;
+  background: #0a2229b0;
+  border-radius: 3px;
+}
+.clothList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 11px 0 13px;
+}
+#game .clothList button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 2px;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 4px;
+  color: #244342;
+  background: #fffaf0a1;
+  border: 1px solid #957c5194;
+  gap: 0;
+}
+#game .clothList img {
+  width: 100%;
+  height: clamp(32px, 5.3vh, 55px);
+  object-fit: cover;
+  object-position: 25% 50%;
+  border-radius: 2px;
+}
+#game .clothList button span {
+  padding: 5px 0;
+  font: 750 clamp(10px, 2.9vw, 12px)/1.3 var(--copy);
+}
+#game .clothList button svg {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  color: #244846;
+  background: #ffecbb;
+  padding: 2px;
+  border-radius: 50%;
+  display: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+#game .clothList button[aria-pressed='true'] {
+  color: #ffefd2;
+  background: #163a3a;
+  border: 1px solid #173734;
+  box-shadow:
+    inset 0 0 0 1px #fff4cc9e,
+    0 1px 5px #12273541;
+}
+#game .clothList button[aria-pressed='true'] svg {
+  display: block;
+}
+#game .loftCopy b {
+  display: block;
+  margin-bottom: 3px;
+  font: 400 clamp(16px, 4vw, 19px)/1.3 var(--head);
+  color: #153d3c;
+}
+#game #offer {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 5px;
+  padding: 10px 0 0;
+  margin-top: 10px;
+  border-top: 1px solid #b2a38080;
+}
+#game #offer small:first-child {
+  color: #305e51;
+  font-weight: 800;
+}
+#game #offer .gold,
+#game #offer .soft {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 15px;
+  margin: 0;
+  min-height: 43px;
+  padding: 10px 5px;
+  height: auto;
+}
+#game #offer .gold[disabled] {
+  opacity: 1;
+  background: #184343;
+  color: #fdecbf;
+  border-color: #0b363c;
+  box-shadow:
+    inset 0 0 0 2px #14353d,
+    inset 0 0 0 3px #fed99352;
+}
+#game #offer button.loftEnd {
+  font: 700 13px/1.4 var(--copy);
+  color: #7c3329;
+  padding: 9px;
+  margin: 0;
+}
+#game .tailor #error:empty {
+  display: none;
+}
+#game .loftLink {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #385d56;
+  font: 700 12px/1.5 var(--copy);
+  gap: 4px;
+  padding: 10px 0 0;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #game .tailor {
+    width: min(96vw, 710px);
+  }
+  #game .tailor .dialogBody {
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    gap: 0 18px;
+    align-content: start;
+  }
+  .velvet {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    height: clamp(154px, 43vh, 222px);
+  }
+  #fitting {
+    height: clamp(154px, 43vh, 222px);
+  }
+  #game .tailor .clothList {
+    grid-column: 1;
+    grid-row: 3 / 6;
+    align-self: start;
+  }
+  #game .tailor .loftCopy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #offer {
+    grid-column: 2;
+    grid-row: 2 / 4;
+  }
+  #game .tailor #error,
+  .loftLink {
+    grid-column: 2;
+  }
+  #game .tailor .paper {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-height: 680px) {
+  #game dialog.tailor {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px);
+    padding: 5px;
+  }
+  #game .tailor .dialogTop {
+    margin: 0 0 6px;
+    padding: 0 0 5px;
+  }
+  #game .tailor .loftLink {
+    padding-top: 4px;
+  }
+  #game .tailor #offer {
+    gap: 3px;
+    padding-top: 6px;
+    margin-top: 6px;
+  }
+  #game .tailor .clothList {
+    margin: 7px 0;
+  }
+  #game .tailor .dialogBody {
+    padding-bottom: 0;
+  }
+}
+@media (max-height: 655px) and (orientation: portrait) {
+  #game .tailor .velvet,
+  #game .tailor #fitting {
+    height: 20dvh;
+  }
+  #game .tailor .paper {
+    padding: 10px;
+  }
+  #game .tailor .clothList img {
+    height: 30px;
+  }
+  #game .tailor #offer small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  #game .tailor .velvet,
+  #game .tailor #fitting {
+    height: 40dvh;
+  }
+  #game .tailor .clothList img {
+    height: 34px;
+  }
+}

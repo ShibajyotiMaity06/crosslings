@@ -1,6 +1,7 @@
 import { inheritance as I, rules as R, type Biome } from './config'
 import { features, loci, type Genes } from './genes'
 import type { Save, Pet } from './life'
+import { capacity } from './membership'
 
 export type Genome = { genes: Genes; hiddenGenes: Genes; native: Biome; hiddenNative: Biome }
 export type Relative = {
@@ -129,7 +130,7 @@ export function makeEggs(a: Save, b: Save, t: number, op: string, rng: Random) {
 export function hatchReady(s: Save, t: number, freed = false) {
   if (!s.eggs?.length) return
   s.eggs = s.eggs.filter((e) => {
-    if (t < e.ready || s.pets.length >= R.capacity) return true
+    if (t < e.ready || s.pets.length >= capacity(s, t)) return true
     const born = freed ? t : e.ready
     const pet: Pet = {
       id: e.id,

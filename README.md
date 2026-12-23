@@ -1,5 +1,7 @@
 # Crosslings
 
+[Watch the 30-second gameplay preview](http://localhost:5173/about) or [open the local video](public/visit/journey.mp4). The crossing between Sky and Snow is from two separate game clients. The gallery uses frames from all eight climates.
+
 Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the northern range. Use WASD, Shift, Space and mouse drag, or the touch stick and jump button. Press M for the map. The field guide has a timed run. Discoveries and best times are local to this browser.
 
 ![The northern range](docs/preview/range.png)
@@ -176,6 +178,10 @@ Open **Settings → People & privacy** to unblock an island, read the [privacy p
 
 [Safety and capacity notes](SAFETY.md) explain deletion, limitations and load tests. Run `npm.cmd run capacity` to compare the daily player estimates for different patterns of play.
 
+## Membership preview
+
+After the first hatch, choose **Settings → Support Crosslings**. Pick Wild rose, Moonrise or Evergreen. Try the free local preview to wear it in camp, on visits and in 3D. The journal shows six places. End the preview anytime. Existing companions stay with you, and eggs wait when the free places are occupied. [Membership and launch checks](LAUNCH.md) cover local testing, the optional Stripe sandbox and the capture tools.
+
 ## Current scope
 
-The [design guide](GAME_DESIGN.md) gives Version 1 rules 1–6 and 8. [PLAN.md](PLAN.md) records the implementation choices and free-tier references. Browser checks are provisional. The owner deferred real-device and week-long playtesting. Validate crossing feel, raid balance and performance before expanding the playtest. Later content, subscriptions and public launch work remain outside this build.
+The [design guide](GAME_DESIGN.md) defines the playtest. [PLAN.md](PLAN.md) and [checkpoint notes](CHECKPOINTS.md) record the build order and decisions. The local build includes camp, the 3D range, raids, family, games, safety controls and a membership preview. Browser checks are provisional. Physical phone checks, a week with real players, a real Stripe sandbox checkout, privacy review, moderation and public hosting are still pending. The working name has no trademark clearance.
