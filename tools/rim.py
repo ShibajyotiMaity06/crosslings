@@ -2,31 +2,46 @@
 import biomes as bio
 import island as isle
 from island import *
+from habitat import grow,profiles,pigment,Habitat
+from raylight import lighting
+from scipy.signal import fftconvolve
+import argparse
 
 def reset(skin):
-    isle.S=bio.S=Stage()
+    isle.S=bio.S=Habitat()
     isle.ball=bio.ball=isle.S.ball
     isle.tube=bio.tube=isle.S.tube
     isle.grass,isle.stone=bio.palettes.get(skin,(grass,stone))
 
 def export(skin,close):
-    # Integrate the blurry foreground/background at render time. Premultiply
-    # the colours by coverage so silhouettes stay soft without a dark fringe.
-    w,h,span,center,sigma=(448,392,5,.66,5.9) if close else (410,328,6.75,.71,3.3)
-    image=isle.S.render(w,h,span=span,center=center,samples=5)
-    image[:,:,:3]*=image[:,:,3:]/255
-    image=gaussian_filter(image,(sigma,sigma,0))
-    image[:,:,:3]*=255/np.maximum(.03,image[:,:,3:])
+    # Integrate a disk-shaped aperture over premultiplied linear colours.
+    # The edge silhouettes are soft without a dark or blocky matte.
+    span,center,radius=(5,.66,.0096) if close else (6.75,.71,.0076)
+    w=options.width
+    h=round(w*(.875 if close else .8))
+    stage=isle.S
+    _,_,_,sky,sun=profiles[skin]
+    frame=lighting(stage,w,h,span,center,.63,options.samples,light=(-.85,.29,.94),sky=sky,sun=sun,
+        ao_radius=.92,soft=.19,key=1.68,fill=.89,opacity=.92,ground=pigment(skin),cut=None if close or skin=='Sky' else -.51)
+    if not close:
+        # Slightly cooler air between the camera and the distant reefs.
+        frame[:,:,:3]=.90*frame[:,:,:3]+.10*vec(122,178,205)
+    size=round(radius*w+1)
+    x,y=np.meshgrid(np.arange(-size,size+1),np.arange(-size,size+1))
+    disk=sat(radius*w+.78-np.hypot(x,y)).astype('f')
+    disk=(disk/disk.sum())[:,:,None]
+    frame[:,:,:3]=(frame[:,:,:3]/255)**2.2*(frame[:,:,3:]/255)
+    blur=fftconvolve(frame,disk,mode='same',axes=(0,1))
+    blur[:,:,:3]=sat(blur[:,:,:3]*255/np.maximum(.01,blur[:,:,3:]))**(1/2.2)*255
     name=('leaves' if close else 'reef')+('' if skin=='Jungle' else '-'+skin.lower())
-    save(image,'public/art/'+name+'.webp',quality=86)
+    save(blur,Path(options.dest)/(name+'.webp'),quality=92,scale=min(1,740/w))
 
 def front(skin):
     reset(skin)
     p=vec(-2.15,-1.85,0)
     if skin=='Snow':
-        bio.fir(-2.47,-1.69,3.47)
-        bio.fir(-1.52,-2.07,2.09)
-        bio.fir(-.94,-2.18,1.36)
+        grow(isle.S,'fir',-2.6,-2.3,3.7,.68)
+        grow(isle.S,'fir',-.932,-2.4,1.96,.782)
     elif skin=='Desert':
         bio.cactus(p,2.39)
         plant(p+X*.63,1.49,13,['286756','69b073','c7eb76'])
@@ -40,8 +55,9 @@ def front(skin):
         bio.fungus(-1.03,-2.32,1.09,'da55d7')
         plant(p,1.11)
     elif skin=='Sky':
-        bio.cloud(p,1.85)
-        bio.cloud(p+vec(.73,-.5,0),1.46)
+        grow(isle.S,'cloud',-2.24,-2.51,2.94,1.21)
+        grow(isle.S,'cloud',-.57,-2.19,1.26,.49)
+        plant(p+X,.91,17,['3c9b76','6c9f8b','96c582'])
         for j in range(8):
             q=p+pol(j*2.4,1.15,.65+rand()*.42)
             bloom(q,.26,'ff96b8')
@@ -78,8 +94,8 @@ def distant(skin):
             rock(*list(pol(a,unif(1.26,2),-.49)),unif(.15,.35))
         p=vec(-.28,0,.21)
         if skin=='Snow':
-            bio.fir(.29,.04,2.41)
-            bio.fir(-.78,.01,1.52)
+            grow(isle.S,'fir',.29,.04,2.83,.92)
+            grow(isle.S,'fir',-.78,.01,2.09,2.81)
         elif skin=='Volcano':
             bio.crystal(p,1.83,['ff6524','ee2733','ff9224','bb2d31'])
             rock(.82,.21,.31,.64)
@@ -88,20 +104,27 @@ def distant(skin):
             bio.cactus(p+X*.76,1.01)
         elif skin=='Ocean':
             bio.coral(p,1.36,'fa7758')
-            palm(.56,.31,1.79,.61)
+            grow(isle.S,'palm',.56,.31,2.41,.83)
         elif skin=='Mushroom':
             bio.fungus(-.58,.29,1.65,'fa4767')
             bio.fungus(.49,-.37,1.03,'f984fd')
         elif skin=='Swamp':
-            bio.tree(vec(.04,0,.06),1.95,['277354','4e972e','56a63b','7ca337'],True)
+            grow(isle.S,'willow',.04,0,2.63,.76)
         else:
             plant(vec(-.48,.1,.13),.81)
             garden(vec(.21,-.24,.25),.68,5)
-            palm(.41,.26,1.66,.62)
+            grow(isle.S,'kapok',.41,.26,2.17,.28)
     export(skin,False)
 
-for skin in sys.argv[1:] or ['Jungle',*bio.palettes]:
-    print(skin,flush=True)
-    rng.seed(12056)
-    front(skin)
-    distant(skin)
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('names',nargs='*')
+    parser.add_argument('--width',type=int,default=1400)
+    parser.add_argument('--samples',type=int,default=48)
+    parser.add_argument('--dest',default='public/art')
+    options=parser.parse_args()
+    for skin in options.names or profiles:
+        print(skin,flush=True)
+        rng.seed(12056)
+        front(skin)
+        distant(skin)

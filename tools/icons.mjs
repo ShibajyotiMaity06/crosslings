@@ -1,53 +1,56 @@
-// Run with the local Vite dev server open. Draw our own rig on a lagoon gradient.
-import { base, launch, phone } from '../tests/browser.mjs'
-import { writeFile } from 'node:fs/promises'
+// Run with the Vite dev server open. The generated portraits use only
+// original project geometry and lighting. No captures from another game.
+import { base, launch } from '../tests/browser.mjs'
+import sharp from 'sharp'
+import { mkdir } from 'node:fs/promises'
 const browser = await launch()
+const out = process.env.ICONS || 'public'
+await mkdir(out, { recursive: true })
 try {
-  const p = await phone(browser)
-  await p.goto(base)
-  await p.waitForSelector('#play', { timeout: 24000 })
-  const icons = await p.evaluate(async () => {
-    const { Critter } = await import('/src/creature.ts')
-    const { mascot } = await import('/shared/genes.ts')
-    const { canvas, glow, gradient, oval } = await import('/src/paint.ts')
-    const rig = new Critter(mascot, 3.25)
-    return [512, 192, 180, 64].map((n) => {
-      const c = canvas(n)
-      c.scale(n / 512, n / 512)
-      c.fillStyle = gradient(c, 0, 0, 140, 512, '#33eff0', '#1bc3be', '#107db2', '#05487e')
-      c.fillRect(0, 0, 512, 512)
-      glow(c, 94, 60, 376, 354, '#ffffacb5')
-      for (let i = 0; i < 18; i++) {
-        const x = (i * 173) % 528,
-          y = (i * 73) % 530
-        oval(c, x, y, 6 + (i % 7), 6 + (i % 7), '#fbfff13f')
-      }
-      for (const [x, y, s] of [
-        [57, 320, 21],
-        [448, 113, 18],
-        [410, 76, 11],
-        [101, 153, 12],
-      ]) {
-        c.save()
-        c.translate(x, y)
-        c.fillStyle = '#fffcc1'
-        c.beginPath()
-        c.moveTo(0, -s)
-        for (let i = 0; i < 4; i++) {
-          c.quadraticCurveTo(s * 0.12, -s * 0.1, s, 0)
-          c.rotate(Math.PI / 2)
-        }
-        c.fill()
-        c.restore()
-      }
-      c.translate(256, 602)
-      c.scale(3.02, 3.02)
-      rig.draw(c, { time: -1, lookX: 0.08, lookY: 0, native: 'Jungle' })
-      return [n, c.canvas.toDataURL('image/png').split(',')[1]]
-    })
+  const p = await browser.newPage()
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
   })
-  for (const [n, data] of icons)
-    await writeFile('public/crosslings-' + n + '.png', Buffer.from(data, 'base64'))
+  await p.route('**/photo-studio', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
+  )
+  await p.goto(base + '/photo-studio')
+  const gallery = process.env.STUDY === '1'
+  const angles = gallery
+    ? [
+        [-1.13, -0.013, 2.09, 1.055],
+        [-1.24, 0.07, 2.16, 1.051],
+        [-1.34, 0.016, 2.26, 1.053],
+        [-1.44, 0.096, 2.19, 1.042],
+      ]
+    : [[-1.13, -0.013, 2.09, 1.055]]
+  await p.evaluate(
+    async (pixels) => {
+      const { portrait } = await import('/tools/portrait.ts')
+      window.keyArt = portrait(pixels)
+    },
+    gallery ? 1024 : 2048,
+  )
+  for (const [i, angle] of angles.entries()) {
+    const capture = await p.evaluate((data) => window.keyArt.expose(...data), angle)
+    if (errors.length) throw Error(errors.join(' '))
+    const png = Buffer.from(capture.split(',')[1], 'base64')
+    if (gallery)
+      await sharp(png)
+        .resize(448, 448)
+        .png()
+        .toFile(out + '/icon-' + i + '.png')
+    else
+      for (const n of [512, 192, 180, 64]) {
+        await sharp(png)
+          .resize(n, n)
+          .sharpen({ sigma: 0.59 })
+          .png({ compressionLevel: 9 })
+          .toFile(out + '/crosslings-' + n + '.png')
+      }
+  }
 } finally {
   await browser.close()
 }

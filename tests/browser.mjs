@@ -1,6 +1,7 @@
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 export const base = process.env.BASE_URL || 'http://localhost:5173'
 export async function launch() {
+  if (process.env.ENGINE === 'webkit') return webkit.launch({ headless: true })
   return chromium.launch({
     channel: process.env.CHANNEL || 'chrome',
     headless: true,

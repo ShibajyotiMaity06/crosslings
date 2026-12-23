@@ -1,0 +1,16 @@
+Physically based texture sources from Poly Haven. Licensed CC0.
+https://polyhaven.com/license
+
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/brown_mud_leaves_01
+https://polyhaven.com/a/coast_sand_01
+https://polyhaven.com/a/dark_rock_02
+https://polyhaven.com/a/grass_ground
+https://polyhaven.com/a/mossy_rock
+https://polyhaven.com/a/mud_forest
+https://polyhaven.com/a/pine_bark
+https://polyhaven.com/a/red_sandstone_wall
+https://polyhaven.com/a/red_sand
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/a/rock_wall_05
+https://polyhaven.com/a/snow_02

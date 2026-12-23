@@ -1,10 +1,11 @@
+import { deckBoard, mooring } from './pier'
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { deadline, type Edge, seam, type Link } from '../shared/bridge'
 import { edgeOf, type Journey, type Profile, type PublicRoom } from '../shared/meet'
 import { type Island } from './isle'
 import { type Point } from './scene'
 import { scene } from './ui'
-import { clamp, mix, canvas, gradient, oval, line, glow, radial } from './paint'
+import { clamp, mix, canvas, oval, glow, radial } from './paint'
 import { projectStep, bridgeStride } from '../shared/projection'
 import { seedRandom } from '../shared/genes'
 
@@ -34,7 +35,7 @@ function planks(edge: Edge) {
     len = Math.hypot(b.x, b.y)
   const start = Math.min(
     len - 65,
-    Math.pow((Math.cos(theta) / 405) ** 2 + (Math.sin(theta) / (edge === 'top' ? 340 : 206)) ** 2, -0.5),
+    Math.pow((Math.cos(theta) / 387) ** 2 + (Math.sin(theta) / (edge === 'top' ? 126 : 206)) ** 2, -0.5),
   )
   const rand = seedRandom(87),
     w = Math.ceil(len - start + 130),
@@ -60,36 +61,11 @@ function planks(edge: Edge) {
     c.beginPath()
     c.roundRect(-17, -h + 3, 33, h * 2 + 3, 4)
     c.fill()
-    c.fillStyle = gradient(
-      c,
-      -16,
-      0,
-      16,
-      0,
-      '#f6c775',
-      '#ecad5f',
-      i % 3 === 0 ? '#c2793b' : '#d58949',
-      '#b95d2f',
-    )
-    c.beginPath()
-    c.roundRect(-16, -h, 31, h * 2, 4)
-    c.fill()
     c.save()
+    c.beginPath()
+    c.roundRect(-16, -h, 31, h * 2, 2.1)
     c.clip()
-    for (let j = 0; j < 14; j++) {
-      const u = rand() * 28 - 14,
-        y = rand() * 140 - 70
-      line(c, 0.55 + rand() * 1.3, j % 3 ? '#82391735' : '#ffda8c61', [
-        u,
-        y,
-        u - 5 * rand(),
-        y + 22,
-        u + 5 * rand(),
-        y + 39,
-        u + 2,
-        y + 85,
-      ])
-    }
+    deckBoard(c, rand, i, h)
     c.restore()
     for (const sign of [-1, 1]) {
       glow(c, 0, sign * 53, 28, 35, '#64291c91')
@@ -102,16 +78,7 @@ function planks(edge: Edge) {
     for (let i = 0; i < n; i += 4) {
       const x = i * 33 + 15,
         y = sign * 62
-      line(c, 8, '#61371e', [x, y, x + 60, y - sign * 15, x + 132, y])
-      line(c, 5, '#eaa75a', [x, y - 1, x + 60, y - sign * 15 - 1, x + 132, y - 1])
-      line(c, 2, '#fff1b4', [x, y - 2, x + 60, y - sign * 15 - 2, x + 132, y - 2])
-      glow(c, x + 4, y + 4, 27, 25, '#522710bb')
-      oval(c, x, y, 14, 15, '#63331a')
-      oval(c, x, y - 4, 14, 14, '#fcd180')
-      oval(c, x, y - 6, 13, 13, '#6b3317')
-      oval(c, x, y - 7, 11.6, 11.4, radial(c, x - 5, y - 13, 17, '#ffefa7', '#eaa75e', '#d27e3c'))
-      oval(c, x, y - 7, 6.7, 6, '#ad65369e')
-      oval(c, x, y - 7, 5, 4.7, '#e9aa68')
+      mooring(c, x, y, sign)
     }
   }
   const rail = new Sprite(Texture.from(c.canvas))
@@ -124,6 +91,7 @@ function planks(edge: Edge) {
 
 export class Crossing {
   deck = new Container()
+  private farDeck = new Container()
   rails = new Map<Edge, Sprite>()
   layoutKey = ''
   actors = new Map<string, ReturnType<typeof scene.companion>>()
@@ -134,6 +102,9 @@ export class Crossing {
   last = 0
   ball = new Graphics()
   constructor(private game: Island) {
+    // Mask the rear bridge with the actual island silhouette. The northern
+    // shore is different on each island and may include an open stone arch.
+    scene.root.addChildAt(this.farDeck, scene.root.getChildIndex(scene.island))
     scene.root.addChildAt(this.deck, scene.root.getChildIndex(scene.island) + 1)
     scene.front.addChild(this.ball)
   }
@@ -186,7 +157,8 @@ export class Crossing {
     this.rails.clear()
     for (const e of edges) {
       const g = planks(e)
-      this.deck.addChild(g)
+      const layer = e === 'top' ? this.farDeck : this.deck
+      layer.addChild(g)
       this.rails.set(e, g)
     }
   }
@@ -196,6 +168,12 @@ export class Crossing {
     const f = this.game.field
     if (this.room?.peers.some((p) => deadline(p) < Infinity)) this.deck.x = Math.sin(scene.t * 65) * 5
     else this.deck.x = 0
+    this.farDeck.x = this.deck.x
+    this.deck.tint = this.farDeck.tint = [
+      1 - scene.dark * 0.47,
+      1 - scene.dark * 0.36,
+      1 - scene.dark * 0.16,
+    ]
     const own = this.room?.walks.find((w) => w.owner === this.me)
     const scale = this.visitors.length > 1 ? 0.78 : this.visitors.length ? 0.96 : 1.08
     const anim = this.gesture

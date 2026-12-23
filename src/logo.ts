@@ -1,87 +1,27 @@
-import { canvas, gradient, oval, line, type Ctx } from './paint'
-
-export async function wordmark() {
-  await document.fonts.load('150px "Lilita One"')
-  const c = canvas(1620, 500)
-  c.scale(2, 2)
-  c.font = '150px "Lilita One"'
-  c.lineJoin = 'round'
-  c.lineCap = 'round'
-  c.textAlign = 'center'
-  const letters = [...'Crosslings']
-  const widths = letters.map((ch) => c.measureText(ch).width)
-  const width = widths.reduce((s, w) => s + w + 0.6, 0)
-  const run = (shade: string | CanvasGradient, stroke: number, y: number) => {
-    let x = 405 - width / 2
-    for (let i = 0; i < letters.length; i++) {
-      const w = widths[i],
-        ch = letters[i]
-      const mid = x + w * 0.5,
-        k = (mid - 405) / width
-      c.save()
-      c.translate(mid, 151 + 120 * k * k + y + [0, 0, 1, -1, 0, 0, 1, -2, 0, -1][i])
-      c.rotate(k * 0.31 + [0, -0.043, 0, -0.064, 0.021, -0.05, 0.03, -0.04, 0.01, 0.08][i])
-      c.scale(i === 0 ? 1.09 : 1, i === 0 ? 1.09 : 1)
-      if (stroke) {
-        c.lineWidth = stroke
-        c.strokeStyle = shade
-        c.strokeText(ch, 0, 0)
-      }
-      c.fillStyle = shade
-      c.fillText(ch, 0, 0)
-      c.restore()
-      x += w + 0.6
-    }
-  }
-  run('#164546', 36, 15)
-  run('#56311d', 31, 13)
-  run('#713a1e', 30, 8)
-  run('#783e20', 30, 0)
-  run('#bc6126', 23, 2)
-  run('#ed8e2a', 18, 3)
-  run('#ffb739', 12, 1)
-  run('#fff3a2', 8, -1)
-  run('#f19722', 2, 6)
-  run('#ffcc42', 2, 2)
-  run(gradient(c, 0, -89, 0, -1, '#fffef5', '#fffee8', '#fff4ac'), 1, -1)
-  run(gradient(c, 0, -93, 0, -6, '#ffffff', '#fffef1', '#fff7c2'), 0, -3)
-  leaf(c, 490, 59, -0.68, 0.88)
-  leaf(c, 488, 57, 0.86, 1.09)
-  sparkle(c, 64, 63, 16)
-  sparkle(c, 744, 82, 11)
-  sparkle(c, 688, 51, 7)
-  c.canvas.setAttribute('role', 'img')
-  c.canvas.setAttribute('aria-label', 'Crosslings')
-  return c.canvas
+// Vector art shared between camp and the highland opening. The central arch
+// links the two ridges and the river continues through the lower ornament.
+export function crest(id: string) {
+  const pine = (x: number, y: number, h: number) =>
+    `<path transform="translate(${x} ${y}) scale(${h / 21})" d="M0 0l-3.4 8 1.9-.5-3.4 6.2 2.2-.6-3.2 5 4.9-1v4h2v-4l4.8 1-3.2-5 2.3.6-3.4-6.2 1.9.5Z"/>`
+  return `<svg class="crest" aria-hidden="true" viewBox="-64 -61 128 116" fill="url(#${id})">
+  <defs><linearGradient id="${id}" x1="0" x2=".17" y1="0" y2="1">
+   <stop stop-color="#ffe8a8"/><stop offset=".41" stop-color="#fff5cd"/><stop offset=".66" stop-color="#e8bd71"/><stop offset="1" stop-color="#fff6c0"/>
+  </linearGradient></defs>
+  <g stroke="url(#${id})" stroke-width="1.42" fill="none">
+    <path d="M-39 3A39 39 0 0 1-8-42M8-42A39 39 0 0 1 39 3 M-44 16Q-30 36-10 37 M44 16Q30 36 10 37"/>
+    <path stroke-width=".63" d="M-35-11A35 35 0 0 1-10-37M10-37A35 35 0 0 1 35-11 M-34 21Q-23 32-12 32M34 21Q23 32 12 32"/>
+    <path d="M-47 12Q-18 14-11 6A14 14 0 0 1 11 6Q18 14 47 12M-19 16Q-12 15-9 10A10 10 0 0 1 9 10Q12 15 19 16"/>
+    <path d="M4 11Q-17 15-2 18T-3 26Q-11 29-1 34L0 42" stroke-linecap="round"/>
+  </g>
+  <path d="M0-59L2-45 10-42 2-40 0-29-2-40-10-42-2-45Z M0 54L4 43 0 38-4 43Z"/>
+  <path fill-rule="evenodd" d="M-49 7-24-25-17-17 -6-33 2-17 10-26 27-7 31-13 51 7Q25 10 14 4A16 16 0 0 0-15 5Q-33 9-49 7ZM-36-4-24-21-19-14-24-16-22-8-27-12ZM-20-5-6-29 1-12-6-18-4-10-10-14ZM1-11 10-22 25-4 13-12 14-7 8-15Z"/>
+  ${pine(-49, -18, 26)}${pine(-56, -6, 13)}${pine(47, -21, 29)}${pine(55, -7, 16)}
+  <path d="M-24 21l8-1-2 2ZM24 22l-9 2-3-3Z M-33 15l8 1-4 2ZM31 17l-6-1-4 1Z"/>
+ </svg>`
 }
-function leaf(c: Ctx, x: number, y: number, r: number, s: number) {
-  c.save()
-  c.translate(x, y)
-  c.rotate(r)
-  c.scale(s, s)
-  c.beginPath()
-  c.moveTo(0, 0)
-  c.bezierCurveTo(-25, -7, -25, -31, 1, -49)
-  c.bezierCurveTo(23, -30, 23, -9, 0, 0)
-  c.lineWidth = 9
-  c.strokeStyle = '#623619'
-  c.stroke()
-  c.fillStyle = gradient(c, 0, -47, 0, 0, '#e6fb5b', '#99e439', '#40b837')
-  c.fill()
-  line(c, 3, '#39882c', [0, 0, -2, -15, 2, -30])
-  oval(c, -9, -27, 2.7, 6, '#ffffffa3', 0.46)
-  c.restore()
-}
-function sparkle(c: Ctx, x: number, y: number, r: number) {
-  c.save()
-  c.translate(x, y)
-  c.beginPath()
-  c.moveTo(0, -r * 1.35)
-  for (let i = 0; i < 4; i++) {
-    c.quadraticCurveTo(r * 0.11, -r * 0.12, r, 0)
-    c.rotate(Math.PI / 2)
-  }
-  c.fillStyle = '#fff7b7'
-  c.fill()
-  c.restore()
+export function wordmark() {
+  const emblem = document.createElement('span')
+  emblem.className = 'islandMark'
+  emblem.innerHTML = crest('island-gold') + '<span>Crosslings</span><i></i>'
+  return emblem
 }

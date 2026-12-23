@@ -12,15 +12,12 @@
   color: inherit;
   text-decoration: none;
 }
-.wild #range {
-  filter: contrast(1.13) saturate(0.9) brightness(1.05);
-}
+
 .wIntro,
 .wHud {
   position: absolute;
   inset: 0;
   padding: var(--top) max(22px, env(safe-area-inset-left));
-  background: linear-gradient(0deg, #080f12a1, transparent 20%, transparent 78%, #070e1282);
 }
 .wIntro {
   background:
@@ -147,14 +144,12 @@
 }
 #wRun {
   bottom: 11%;
-  padding: 10px 19px;
-  border: 1px solid #fff7;
-  background: #11191b91;
+  border: 1px solid #ecd9b28f;
 }
 #wDiscover {
-  top: 27%;
+  top: max(144px, 20%);
   height: max-content;
-  font-size: clamp(20px, 4vw, 44px);
+  font-size: clamp(19px, 2.1vw, 29px);
   text-shadow: 0 2px 13px #000;
 }
 #stick,
@@ -208,8 +203,13 @@
   margin: 0 auto 16px;
   width: min(100%, 47vh);
 }
-#atlas canvas {
+#atlas img {
   width: 100%;
+  height: auto;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #d9af7070,
+    0 5px 20px #030b1069;
   display: block;
 }
 #atlas button,
@@ -218,16 +218,34 @@
   translate: -50% -50%;
   width: 26px;
   height: 26px;
-  background: #152826c7;
-  border: 1px solid #fff9;
-  border-radius: 50%;
+  background: linear-gradient(#1a4246, #102329);
+  color: #fff3ce;
+  font-family: Marcellus, serif;
+  font-weight: 700;
+  padding: 0;
+  box-shadow:
+    0 2px 4px #071b21c4,
+    inset 0 0 0 1px #fff4cc30;
+  border: 1px solid #f9ddac;
+  border-radius: 45% 45% 40% 40%;
   font-size: 12px;
 }
 #atlas .seen {
   color: #142621;
   background: #f1d99c;
 }
+#atlas [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #421818,
+    0 0 0 4px #ffe4a8,
+    0 0 21px 4px #fff0a6;
+  z-index: 2;
+}
 #atlas i {
+  z-index: 3;
+  rotate: 45deg;
+  border-radius: 50% 50% 4% 50%;
+  transform-origin: center;
   width: 12px;
   height: 12px;
   background: #fa6c35;
@@ -246,26 +264,22 @@
     place-items: center;
     border-radius: 50%;
     border: 1px solid #fff7;
-    background: #0e202433;
     touch-action: none;
     pointer-events: auto;
   }
   #stick {
     width: 112px;
     height: 112px;
-    left: 28px;
   }
   #stick i {
     height: 46px;
     width: 46px;
     border-radius: 50%;
-    background: #ffeecf8a;
     pointer-events: none;
   }
   #leap {
     width: 62px;
     height: 62px;
-    right: 28px;
     bottom: calc(var(--bottom) + 48px);
   }
   #wRun {
@@ -278,9 +292,6 @@
 @media (max-width: 740px) {
   #bearing {
     top: calc(var(--top) + 56px);
-  }
-  .wHud {
-    background: linear-gradient(0deg, #080f1266, transparent 24%, transparent 75%, #070e12b0);
   }
   .wIntro {
     background: linear-gradient(
@@ -361,4 +372,275 @@
 }
 #atlas [data-site='3'] {
   margin-top: -9px;
+}
+
+.wHeading .crest {
+  width: 55px;
+  height: 49px;
+  filter: drop-shadow(0 2px 6px #00131c9c);
+}
+.wild .dialogBody p {
+  color: #ddd9cb;
+  font-weight: 500;
+}
+.wild .dialogBody small {
+  color: #e6d3ad;
+}
+.wild .paper {
+  box-shadow:
+    0 17px 62px #010b10ac,
+    inset 0 0 0 4px #102022,
+    inset 0 0 0 5px #fce7bb22;
+}
+.wild .dialogTop {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edd4a738;
+}
+.wild #place button {
+  margin-top: 5px;
+}
+.wild #place b {
+  color: #f6dfac;
+}
+@media (max-width: 740px) {
+  .wHeading .wTag {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wHeading .crest {
+    width: 50px;
+    height: 45px;
+  }
+  .wHeading {
+    padding-top: 7vh;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .wHeading .wTag {
+    flex-direction: row;
+  }
+  .wHeading .crest {
+    width: 38px;
+    height: 34px;
+  }
+  .wHeading {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 690px) and (orientation: portrait) {
+  .wHeading {
+    padding: 4.3vh 0 calc(var(--bottom) + 4.3vh);
+  }
+  .wHeading button {
+    padding: 13px 22px;
+  }
+  .wHeading a {
+    padding: 10px 0;
+  }
+  .wHeading .crest {
+    width: 41px;
+    height: 38px;
+  }
+  .wTag {
+    line-height: 1.23;
+  }
+}
+@media (min-width: 741px) and (max-aspect-ratio: 94/100) {
+  .wHeading {
+    top: 11%;
+    left: 6%;
+    transform: none;
+  }
+  .wHeading h1 {
+    font-size: 8vw;
+    margin-bottom: 2.5vh;
+  }
+  .wHeading button {
+    margin-bottom: 6px;
+  }
+}
+
+/* Keep the trail and the touch controls legible over snow and sun-glitter. */
+.wHud {
+  background: linear-gradient(
+    180deg,
+    #061519bb,
+    transparent min(32%, 184px),
+    transparent 75%,
+    #0c161e73
+  );
+}
+.wild .paper {
+  background: linear-gradient(148deg, #1c3133fa, #0d1a1ffb), url(/art/linen.webp);
+  background-blend-mode: multiply;
+}
+.wLinks > *,
+#place button {
+  border-radius: 3px;
+  background: linear-gradient(148deg, #3f625c35, #54706b14);
+}
+.wLinks > :hover,
+#place button:hover,
+.wild #wRun:hover {
+  background-color: #bf976129;
+}
+.wHud button {
+  color: #fff3d9;
+}
+.wHud #wMap svg,
+.wHud #wMenu svg {
+  color: #ffe5ae;
+  filter: drop-shadow(0 1px 4px #06131e);
+}
+.wHud #wMenu {
+  min-width: 44px;
+}
+.wHud #wRun {
+  padding: 9px 16px;
+  color: #f7e3b9;
+  border-radius: 3px;
+  background: linear-gradient(150deg, #102a30ee, #11262add);
+  box-shadow:
+    inset 0 0 0 3px #132526a6,
+    inset 0 0 0 4px #f6ddaa2e;
+}
+#bearing {
+  text-shadow:
+    0 1px 5px #061216,
+    0 1px 11px #071011;
+}
+#bearing i {
+  font-size: 14px;
+  text-shadow:
+    0 1px 3px #0e140c,
+    0 0 9px #e8b263ad;
+}
+#bearing span {
+  border: 0;
+  background: linear-gradient(90deg, transparent, #ffdf9a 28%, #ffefc8 50%, #edd5a0 68%, transparent) top
+    center / 100% 1px no-repeat;
+  color: #fff9e9;
+  padding: 6px 14px;
+}
+#wDiscover {
+  max-width: 92%;
+  text-align: center;
+}
+#wDiscover:not(:empty)::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 8px 0;
+  background: linear-gradient(90deg, transparent, #ffdfa2, transparent);
+}
+.wild #toast {
+  pointer-events: none;
+  font:
+    620 13px/1.52 'Manrope Variable',
+    sans-serif;
+  color: #f7e4b7;
+  top: calc(var(--top) + 77px);
+}
+@media (pointer: coarse), (max-width: 800px) {
+  #stick,
+  #leap {
+    border-color: #fbe8bc75;
+    background: radial-gradient(#10202817, #0b1c2766);
+    box-shadow:
+      0 3px 15px #09101742,
+      inset 0 0 17px #10242a29;
+    color: #fff3d9;
+  }
+  #stick {
+    border: 0;
+    left: max(22px, env(safe-area-inset-left));
+  }
+  #stick .bezel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    stroke-width: 0.86;
+    color: #ffefc2ba;
+    filter: drop-shadow(0 1px 1px #031217a3);
+  }
+  #stick i {
+    border: 1px solid #f8e5b4dd;
+    background: radial-gradient(ellipse at 32% 27%, #ffedc2c2, #f7de9b47);
+    box-shadow:
+      inset 0 0 0 3px #7d61333d,
+      0 2px 11px #0a161884;
+  }
+  #leap {
+    right: max(22px, env(safe-area-inset-right));
+    background: radial-gradient(#1a3438a6, #0d1e24b8);
+    box-shadow:
+      inset 0 0 0 3px #101f2482,
+      inset 0 0 0 4px #f5d79770,
+      0 2px 8px #13272969;
+  }
+  #leap:active {
+    background-color: #f2d596d9;
+  }
+  #leap svg {
+    width: 25px;
+    height: 25px;
+    color: #fff0c9;
+  }
+}
+@media (max-width: 740px) {
+  .wild #toast {
+    top: calc(var(--top) + 113px);
+  }
+  #wDiscover {
+    top: max(22%, 168px);
+  }
+  .wHud {
+    padding-inline: max(17px, env(safe-area-inset-left)) max(17px, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 370px) {
+  #stick {
+    width: 94px;
+    height: 94px;
+    left: 13px;
+    bottom: calc(var(--bottom) + 36px);
+  }
+  #leap {
+    right: 15px;
+  }
+  .wHud #wRun {
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #bearing {
+    top: calc(var(--top) + 5px);
+    font-size: 11px;
+  }
+  .wild #toast {
+    top: calc(var(--top) + 57px);
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  .wHud b {
+    font-size: 13px;
+  }
+  .wHud small {
+    font-size: 8px;
+  }
+  #stick {
+    width: 94px;
+    height: 94px;
+    bottom: calc(var(--bottom) + 6px);
+  }
+  #leap {
+    bottom: calc(var(--bottom) + 17px);
+  }
+  #wDiscover {
+    top: max(105px, 26%);
+    font-size: 16px;
+  }
 }

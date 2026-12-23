@@ -121,14 +121,15 @@ export class Scene {
     if (b === this.biome) return
     try {
       const suffix = b === 'Jungle' ? '' : '-' + b.toLowerCase()
-      const [texture, leaves, reef] = await Promise.all(
-        [b.toLowerCase(), 'leaves' + suffix, 'reef' + suffix].map((key) =>
-          Assets.load<Texture>('/art/' + key + '.webp'),
+      const [texture, leaves, reef, mirror] = await Promise.all(
+        [b.toLowerCase(), 'leaves' + suffix, 'reef' + suffix, 'reflection-' + b.toLowerCase()].map(
+          (key) => Assets.load<Texture>('/art/' + key + '.webp'),
         ),
       )
       if (this.requested !== b) return
       this.near.forEach((s) => (s.texture = leaves))
       this.far.forEach((s) => (s.texture = reef))
+      this.sea.reflected(mirror)
       this.island.texture = texture
       this.island.setSize(1200, 900)
       this.biome = b

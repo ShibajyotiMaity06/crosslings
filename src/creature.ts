@@ -54,13 +54,13 @@ export class Critter {
     this.coat = palette(g)
     const bake = (part: Parameters<typeof plush>[1], x: number, y: number, t = 0) =>
       plush(g, part, x, y, d, t)
-    this.face = bake('face', [62, 55, 61, 56][g.body], [53, 56, 50, 51][g.body], 0.105)
-    this.belly = bake('body', [45, 37, 43, 49][g.body], [34, 38, 31, 37][g.body], 0.13)
+    this.face = bake('face', [48, 43, 49, 44][g.body], [43, 46, 40, 41][g.body], 0.071)
+    this.belly = bake('body', [36, 29, 35, 42][g.body], [42, 46, 40, 43][g.body], 0.07)
     this.ear = bake(
       'ear',
-      [21, 17, 25, 17, 21, 31][g.ears],
-      [35, 45, 24, 37, 38, 29][g.ears],
-      [0.63, 0.13, 0, -0.28, -0.28, 0][g.ears],
+      [21, 15, 21, 14, 18, 24][g.ears],
+      [31, 39, 20, 30, 34, 24][g.ears],
+      [0.58, 0.17, 0.02, -0.28, -0.28, 0.03][g.ears],
     )
     this.tail = bake(
       'tail',
@@ -68,8 +68,8 @@ export class Critter {
       [43, 23, 47, 46][g.tail],
       [-0.21, 0, -0.32, 0.07][g.tail],
     )
-    this.paw = bake('paw', 11, 18, 0.15)
-    this.foot = bake('foot', 13, 9)
+    this.paw = bake('paw', 9.3, 24, 0.066)
+    this.foot = bake('foot', 12, 8.5)
     this.eye = glassEye(g, d)
     this.tuft = bake('fluff', 7, 14, 0.35)
   }
@@ -88,9 +88,9 @@ export class Critter {
     const lift = walk ? Math.abs(f) * 6 : happy ? Math.max(0, Math.sin(t * 9)) * 14 : 0
     const breathe = Math.sin(t * (asleep ? 1.6 : 2.72) + g.voice)
     const up = lift + breathe * 1.65
-    const bodyH = (asleep ? 26 : 48 + g.legs * 4) + up
+    const bodyH = (asleep ? 25 : 56 + g.legs * 3.45) + up
     const headH =
-      (asleep ? 52 : bodyH + 48) +
+      (asleep ? 51 : bodyH + 52) +
       (sad ? -12 : 0) +
       (eat ? 5 * Math.sin(13 * t) - 6 : 0) +
       breathe * 0.68
@@ -151,21 +151,23 @@ export class Critter {
     }
     // Tail socket pivots behind the hip.
     c.save()
-    c.translate(-31 + bx, by + 14)
-    c.rotate(-0.87 + wag * 0.19 - (asleep ? 0.6 : 0))
-    place(c, this.tail, 0, -27, 0, 1, asleep ? 0.72 : 1)
+    c.translate(-24 + bx, by + 16)
+    c.rotate(-1.06 + wag * 0.18 - (asleep ? 0.39 : 0))
+    place(c, this.tail, 0, -36, 0.166, 0.96, asleep ? 0.69 : 1.16)
     c.restore()
     for (const s of [-1, 1]) {
       const step = walk ? gait(stride, s) : { along: 0, lift: 0 }
-      const hip = { x: bx + 17 * s, y: by + 13 }
-      const foot = { x: 21 * s + step.along * dx, y: -9 + step.along * dy - step.lift }
-      const mid = knee(hip, foot, 16 + g.legs * 1.6, s)
+      const hip = { x: bx + 14 * s, y: by + 16 }
+      const foot = { x: 18 * s + step.along * dx, y: -9 + step.along * dy - step.lift }
+      const mid = knee(hip, foot, 17 + g.legs * 1.8, s)
       if (!asleep) {
         const grad = gradient(c, hip.x, hip.y, foot.x, foot.y, shade, base, cream)
         line(c, 16, grad, [hip.x, hip.y, mid.x, mid.y])
         line(c, 15, grad, [mid.x, mid.y, foot.x, foot.y])
       }
       place(c, this.foot, foot.x, foot.y, s * -0.09 - step.lift * dx * 0.02)
+      for (const u of [-3.4, 3.4])
+        line(c, 0.81, '#472c2099', [foot.x + u, foot.y + 7, foot.x + u * 0.86, foot.y + 2])
     }
     place(
       c,
@@ -178,10 +180,24 @@ export class Critter {
     )
     glow(c, bx + 6, by - 3, 44, 25, '#55223766')
     for (const s of [-1, 1]) {
-      const center = bx + s * (g.body === 1 ? 30 : 35)
-      const angle = s * (happy ? 1.86 : eat ? -0.83 : 0.3) + f * 0.33
+      const center = bx + s * (g.body === 1 ? 23 : 28)
+      const angle = s * (happy ? 1.86 : eat ? -0.83 : asleep ? -0.61 : -0.243) + f * 0.41
       glow(c, center + 2, by + 5, 16, 20, '#58243378')
-      place(c, this.paw, center, by + (eat ? -4 : happy ? -10 : 3) - s * f * 6, -angle)
+      const joint = by + (eat ? -4 : happy ? -10 : asleep ? -6 : 4) - s * f * 6
+      place(c, this.paw, center, joint, -angle)
+      const px = center + 18 * Math.sin(angle),
+        py = joint + 18 * Math.cos(angle)
+      place(c, this.foot, px, py, -angle, 0.69, 0.93)
+      for (const u of [-2, 2]) {
+        const x = px + u * Math.cos(angle),
+          y = py - u * Math.sin(angle)
+        line(c, 0.89, '#412e269c', [
+          x + 0.42 * Math.sin(angle),
+          y + 0.42 * Math.cos(angle),
+          x + 5.7 * Math.sin(angle),
+          y + 5.7 * Math.cos(angle),
+        ])
+      }
     }
     c.translate(bx + lookX * 5, hy + lookY * 3)
     c.rotate(0.033 * Math.sin(t * 2.5) + f * 0.058 + lookX * 0.075 + (sad ? 0.12 : 0))
@@ -190,23 +206,23 @@ export class Critter {
     for (const s of [-1, 1]) {
       const flop = g.ears === 4
       c.save()
-      c.translate(s * (flop ? 48 : 37), flop ? -25 : -27)
+      c.translate(s * (flop ? 39 : 28), flop ? -23 : -24)
       c.rotate(
         s *
-          ([0.54, 0.21, 0.62, 1.05, 2.74, 0.72][g.ears] +
+          ([0.334, 0.229, 0.64, 0.87, 2.74, 0.72][g.ears] +
             (asleep ? 0.54 : sad ? 0.38 : 0) +
             0.055 * Math.sin(t * 3.6) +
             f * 0.14 +
             (s < 0 ? twitch : 0)),
       )
-      const reach = [23, 34, 16, 24, 24, 19][g.ears]
+      const reach = [19, 28, 16, 22, 21, 19][g.ears]
       place(c, this.ear, 0, -reach, 0, 1, flop ? 1 : 1 + breathe * 0.022)
       if (g.ears === 3) {
         place(c, this.ear, 11 * s, 2, s * 1.13, 0.66, 0.6)
       }
       c.restore()
     }
-    if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -51, 0.68)
+    if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -41, 0.68)
     glow(c, 1, 39, 46, 26, '#47142195')
     place(c, this.face, 0, 0)
     if (change?.horns)
@@ -264,38 +280,58 @@ export class Critter {
     c.translate(lookX * 8, lookY * 6)
     const blinkPhase = (t * 1000 + g.voice * 280) % (3100 + g.voice * 41)
     const blink = p.time === -1 ? 1 : asleep || happy ? 0 : clamp((Math.abs(blinkPhase - 95) - 23) / 72)
-    const a = g.body === 1 ? 24 : 27
-    const ey = 2
+    const a = g.body === 1 ? 17.9 : 20.46
+    const ey = -3.28
     for (const s of [-1, 1]) {
       const x = s * a + lookX * 2
       const half = 1 - s * lookX * 0.12
-      glow(c, s * (a + 9), 17, 16, 9, '#ff786993')
-      for (let j = 0; j < 3; j++) oval(c, s * (a + 5 + j * 4), 16 + (j % 2) * 2, 1.25, 1.2, '#fff2d5c4')
+      glow(c, x, ey - 3, 16, 12, '#321c16a8')
+      line(c, 1.96, '#311c199b', [x - s * 6, ey + 5, x - s * 9, ey + 8, x - s * 12, ey + 14])
+      line(c, 1.49, '#f8ebd1b5', [x + s * 11, ey + 1, x + s * 3, ey + 9, x - s * 5, ey + 6])
       if (blink < 0.54) {
         const fold = happy ? -10 : 8
-        line(c, 4, '#392338', [x - 9, ey + 3, x, ey + fold, x + 9, ey + 3])
+        line(c, 2.61, '#2a1f1e', [x - 9, ey + 3, x, ey + fold, x + 9, ey + 3])
       } else {
         c.save()
         c.beginPath()
-        c.ellipse(x, ey, 20, 22 * blink, 0, 0, TAU)
+        c.translate(x, ey)
+        c.rotate(-s * 0.084)
+        c.moveTo(-11.8, 0.24)
+        c.bezierCurveTo(-7, -11.89 * blink, 6, -11.72 * blink, 11.8, 0.2)
+        c.bezierCurveTo(4.6, 10.6 * blink, -6, 9.2 * blink, -11.8, 0.24)
+        c.closePath()
         c.clip()
         const scale = mood === 'surprised' ? 1.14 : g.personality === 5 ? 0.9 : 1
-        place(c, this.eye, x, ey, 0, half * scale, scale)
+        place(c, this.eye, 0, 0, 0, 0.912 * half * scale, 0.922 * scale)
         c.restore()
       }
       if (!asleep) {
-        const y = -19 + (happy ? -3 : 0) + (sad ? s * lookX : 0)
-        line(c, 3.3, g.coat === 6 ? cream : shade, [
-          x - s * 5,
-          y + (sad ? -3 : 0),
+        const y = -18.8 + (happy ? -1 : 0) + (sad ? s * lookX : 0)
+        line(c, 2.94, cream + '54', [x - s * 6, y + (sad ? -3 : 0), x, y - 5, x + s * 10, y])
+        line(c, 0.93, shade + 'aa', [x - s * 6, y + 2, x, y - 1, x + s * 13, y + 3])
+      }
+    }
+    // The muzzle projects forward when the creature follows a fingertip.
+    c.translate(lookX * 3.57, lookY * 1.49)
+    glow(c, 0, 22, 21.4, 14.4, '#43211999')
+    for (const s of [-1, 1]) {
+      const pads = radial(c, 5 * s - 2, 14, 17, cream, cream + 'f6', cream + '00')
+      oval(c, 7.1 * s, 16, 16, 13, pads, -s * 0.35)
+      for (let j = 0; j < 3; j++) {
+        const x = s * (12 + (j % 2) * 3.7),
+          y = 15.4 + j * 3.2
+        oval(c, x, y, 0.97, 0.81, '#46342ac2')
+        line(c, 0.73, '#f7efd5cb', [
           x,
-          y - 2,
-          x + s * 5,
-          y + 1,
+          y,
+          s * 32,
+          y - 9 + j * 3.7,
+          s * (54 - j * 1.44),
+          y + j * 4.7 - 3.6,
         ])
       }
     }
-    c.translate(lookX * 2.5, 9 + lookY * 1.6)
+    c.translate(lookX * 2.5, 15 + lookY * 1.6)
     glow(c, 0, 3, 13, 8, '#99413555')
     const mouth = '#3d202c'
     if (happy || eat || mood === 'surprised') {
@@ -306,7 +342,14 @@ export class Critter {
       for (const s of [-1, 1]) line(c, 2.25, mouth, [0, 1, 2 * s, sad ? 5 : 10, 7 * s, sad ? 8 : 4])
     }
     if (g.pattern === 5 && g.coat === 6) oval(c, 0, -0.5, 6.6, 4.7, '#f9dbffd0')
-    oval(c, 0, -1, 5.3, 3.65, radial(c, -1, -3, 6, '#915657', '#40252a', '#2a1720'))
+    c.beginPath()
+    c.moveTo(0, 3.8)
+    c.bezierCurveTo(-4.2, 2.7, -11, -4.3, -4.6, -5.91)
+    c.quadraticCurveTo(0, -7.11, 4.6, -5.91)
+    c.bezierCurveTo(11, -4.3, 4.2, 2.7, 0, 3.8)
+    c.fillStyle = radial(c, -2.6, -4.3, 7.48, '#695751', '#2b2321', '#130f12')
+    c.fill()
+    for (const side of [-1, 1]) oval(c, side * 4.04, -1.1, 1.97, 1.23, '#09080a', -0.64 * side)
     oval(c, -1.5, -2.6, 1.55, 0.78, '#ffdace9c')
     c.restore()
   }

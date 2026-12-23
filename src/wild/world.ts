@@ -1,77 +1,139 @@
 import * as T from 'three'
+import { sightLine } from './sight'
 import type { Genes } from '../../shared/genes'
 import { companion } from './animal'
 import { ground, clamp } from './land'
 import { surfaces, terrain } from './terrain'
-import { atmosphere, water, birds } from './sky'
-import { forest, meadow } from './forest'
+import { water } from './sky'
+import { birds } from './flock'
+import { weatherVolume } from './weather'
+import { daylight } from './air'
+import { composer } from './finish'
+import type { Region } from './palette'
+import { forest } from './forest'
+import { meadow } from './meadow'
 import { range as R } from '../../shared/config'
-export async function landscape(root: HTMLElement, genes?: Genes) {
-  const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+export async function landscape(root: HTMLElement, genes?: Genes, biome: Region = 'Range') {
+  const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
   r.domElement.id = 'range'
   r.domElement.style.cssText =
     'position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block'
   root.prepend(r.domElement)
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(58, 1, 0.08, 2400)
+  camera.layers.enable(1)
+  r.info.autoReset = false
   r.shadowMap.enabled = true
   r.shadowMap.type = T.PCFShadowMap
-  let scale = 1
+  const compact = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 650
+  // Track sustained pressure only. Initial texture uploads, a tab switch and a
+  // single landscape cache miss should never lower image resolution.
+  let scale = 1,
+    auto = true,
+    frames = 0,
+    cost = 0,
+    cooldown = 2.5
+  function adjust(raw: number) {
+    if (!auto || raw > 0.3 || raw <= 0) return
+    if (cooldown > 0) {
+      cooldown -= raw
+      return
+    }
+    frames++
+    cost += raw
+    if (cost < 2.4) return
+    const ms = (1000 * cost) / frames
+    frames = cost = 0
+    const target =
+      ms > 36
+        ? Math.max(0.68, scale - (ms > 48 ? 0.19 : 0.1))
+        : ms < 23
+          ? Math.min(1, scale + 0.05)
+          : scale
+    if (target !== scale) {
+      scale = target
+      cooldown = ms > 36 ? 1.1 : 4
+      resize()
+    }
+  }
   const resize = () => {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    r.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(1900000 / innerWidth / innerHeight)) * scale)
+    r.setPixelRatio(
+      Math.min(devicePixelRatio, Math.sqrt((compact ? 910000 : 1900000) / innerWidth / innerHeight)) *
+        scale,
+    )
     r.setSize(innerWidth, innerHeight, false)
   }
   window.addEventListener('resize', resize)
   resize()
-  const maps = await surfaces()
-  const grass = meadow(scene)
-  const sky = atmosphere(scene, maps),
+  const maps = await surfaces(biome)
+  const grass = meadow(scene, maps)
+  const sky = daylight(scene, maps, compact),
+    airborne = weatherVolume(scene, maps, sky),
     mountains = terrain(scene, maps),
     woods = forest(scene, maps),
-    lake = water(scene, sky),
-    flock = birds(scene)
+    lake = water(scene, sky, maps),
+    finish = composer(r, sky, maps, camera, compact),
+    flock = birds(scene, biome)
   const player = new T.Vector3(R.spawn[0], ground(...R.spawn), R.spawn[1])
   const pet = companion(genes)
+  maps.paws.value = pet.contacts
+  pet.solar.value = sky.vector
   scene.add(pet.fox)
+  const structures: T.Object3D[] = [],
+    detail: Array<(eye: T.Vector3) => void> = []
+  const clear = sightLine(structures)
   const aim = new T.Vector3()
   let tx = -10000,
     tz = -10000
+  let treeX = -1e4,
+    treeZ = -1e4
   function refresh() {
-    if (Math.hypot(player.x - tx, player.z - tz) > 14) {
+    if ((player.x - treeX) ** 2 + (player.z - treeZ) ** 2 > 4.65 ** 2) {
+      treeX = player.x
+      treeZ = player.z
+      woods.canopy(treeX, treeZ)
+    }
+    if (Math.hypot(player.x - tx, player.z - tz) > 9) {
       tx = player.x
       tz = player.z
       mountains.update(tx, tz)
       woods.update(tx, tz)
     }
   }
+  let lastShadow = -1
+  r.shadowMap.autoUpdate = false
   let elapsed = 0,
     previous = 0
   const state = { title: true, yaw: 0, pitch: 0.21, zoom: 4.4, speed: 0, air: 0, rest: false }
   let onFrame = (_dt: number) => {}
   function tick(now: number) {
-    const dt = clamp((now - previous) * 0.001, 0, 0.1)
+    const raw = (now - previous) * 0.001
+    const dt = clamp(raw, 0, 0.1)
     previous = now
     if (document.hidden) return
+    adjust(raw)
+    r.info.reset()
     elapsed += dt
     onFrame(dt)
     refresh()
-    grass.wind.value = elapsed
-    grass.update(player.x, player.z)
-    sky.follow(player)
+    sky.follow(player, elapsed)
+    airborne.update(player.y)
+    maps.time.value = elapsed
+    maps.sunAngle.value = Math.asin(sky.vector.y)
+    maps.wetness.value = sky.uniforms.storm.value
     flock(elapsed, player.x, player.y, player.z)
     const { x, y, z } = player
-    pet.fox.position.copy(player)
-    pet.animate(elapsed, state.speed, state.air, state.rest)
+    maps.eyeTarget.value.set(x, y + 0.65, z)
+
     if (state.title) {
-      pet.fox.rotation.y = 0.54
-      pet.head.rotation.y = 0.79 + 0.09 * Math.sin(elapsed)
-      pet.tail.rotation.y = 0.24
+      pet.fox.rotation.y = 0.62
       const portrait = camera.aspect < 0.94
-      camera.fov = portrait ? 57 : 48
-      camera.position.set(x - 1.12, y + 1.28, z + (portrait ? 5.45 : 4.56))
-      aim.set(x - (portrait ? -1.13 : 2.03), y + 1.83, z - 8)
+      camera.fov = portrait ? 56 : 48
+      const lift = clamp((800 - innerHeight) / 240)
+      camera.position.set(x - 0.77, y + 1.19, z + (portrait ? 5.73 + 0.56 * lift : 4.83))
+      aim.set(x - (portrait ? -1.15 : 2.02), y + (portrait ? 1.38 - 1.22 * lift : 2.04), z - 8)
     } else {
       camera.fov = camera.aspect < 0.94 ? 67 : 59
       const d = state.zoom * Math.cos(state.pitch)
@@ -83,32 +145,36 @@ export async function landscape(root: HTMLElement, genes?: Genes) {
         Math.max(0.58, ground(cx, cz) + 0.54, y + 0.91 + state.zoom * Math.sin(state.pitch)),
         cz,
       )
+      clear(camera.position, aim, dt)
     }
-    const face = pet.fox.rotation.y,
-      dx = Math.sin(face) * 0.48,
-      dz = Math.cos(face) * 0.48
-    pet.fox.rotation.order = 'YXZ'
-    pet.fox.position.y -= 0.032
-    pet.fox.rotation.x = clamp(
-      Math.atan2(ground(x - dx, z - dz) - ground(x + dx, z + dz), 0.96),
-      -0.6,
-      0.6,
-    )
-    pet.fox.rotation.z = clamp(
-      Math.atan2(ground(x + dz, z - dx) - ground(x - dz, z + dx), 0.96),
-      -0.38,
-      0.38,
-    )
+    pet.place(x, z, state.air)
+    pet.animate(elapsed, state.speed, state.air, state.rest, maps.wind.value, maps.wetness.value)
+    if (state.title) {
+      pet.head.rotation.y = 1.48 + 0.135 * Math.sin(elapsed * 0.74)
+      pet.head.rotation.x += 0.072
+      pet.tail.rotation.y = 0.305 + 0.15 * Math.sin(elapsed * 1.56)
+    }
     camera.lookAt(aim)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    lake(r, camera, elapsed)
-    r.render(scene, camera)
+    grass.update(x, z, camera, state.title)
+    for (const update of detail) update(camera.position)
+    lake(r, camera, elapsed, scale < 0.85, player, state.speed)
+    if (elapsed - lastShadow > (state.speed > 0 ? (scale < 0.85 ? 0.042 : 0.022) : 0.084)) {
+      r.shadowMap.needsUpdate = true
+      lastShadow = elapsed
+    }
+    finish.render(scene)
   }
   refresh()
   r.setAnimationLoop(tick)
   return {
+    structures,
+    detail,
+    renderer: r,
+    biome,
     pet,
+    airborne,
     grass,
     state,
     scene,
@@ -123,6 +189,7 @@ export async function landscape(root: HTMLElement, genes?: Genes) {
       onFrame = f
     },
     quality: (value: number) => {
+      auto = false
       scale = value
       resize()
     },

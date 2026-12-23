@@ -38,32 +38,76 @@ function centered(tex: Texture, w: number, h = w) {
   return o
 }
 function wingArt() {
-  const c = canvas(80, 82)
-  const base = gradient(c, 6, 6, 72, 65, '#31f4fc', '#3785ff', '#3b1183')
-  for (const [x, y, w, h, r] of [
-    [35, 27, 33, 20, -0.51],
-    [33, 55, 23, 15, 0.58],
-  ]) {
-    oval(c, x, y, w + 4, h + 4, '#172849', r)
-    oval(c, x, y, w, h, base, r)
+  const c = canvas(160, 164)
+  c.scale(2, 2)
+  const fore = new Path2D('M2 42 C17 20 47 1 71 3 Q82 4 75 20 L71 30 Q73 37 63 40 L52 46 Q33 54 2 42Z')
+  const hind = new Path2D(
+    'M3 42 Q48 32 55 54 Q59 61 53 62 Q52 69 46 69 Q43 75 36 73 L27 80 L25 74 Q15 73 12 64Z',
+  )
+  const pigment = gradient(c, 5, 9, 56, 72, '#50c8bd', '#1ba5ba', '#4175be', '#27214a')
+  for (const contour of [hind, fore]) {
+    c.fillStyle = pigment
+    c.fill(contour)
+    c.strokeStyle = '#172538'
+    c.lineWidth = 4.3
+    c.stroke(contour)
+    c.save()
+    c.clip(contour)
+    for (let i = 0; i < 19; i++) {
+      const a = (i - 8) * 0.14
+      const x = 3 + 82 * Math.cos(a),
+        y = 41 + 68 * Math.sin(a)
+      line(c, i % 3 === 0 ? 1.61 : 0.81, '#132237ba', [3, 42, x * 0.67, y * 0.44 + 14, x, y])
+    }
+    c.restore()
   }
-  for (const [x, y, s] of [
-    [42, 49, 5],
-    [55, 15, 4],
-    [63, 24, 3],
-    [35, 62, 3],
-  ])
-    oval(c, x, y, s, s, '#f3ffce')
+  for (const [x, y, d] of [
+    [65, 11, 3.1],
+    [59, 15, 1.9],
+    [70, 17, 2.25],
+    [66, 23, 2.41],
+    [61, 32, 2.72],
+    [54, 38, 1.6],
+    [44, 62, 3.3],
+    [35, 68, 2.2],
+  ]) {
+    oval(c, x, y, d + 1.43, d + 1.7, '#182538')
+    oval(c, x, y, d, d * 0.86, '#f6f1cf')
+  }
+  line(c, 3.7, '#241e31', [1.4, 32, 1.6, 39, 1.1, 58])
+  line(c, 0.94, '#38243f', [1.5, 36, 3, 25, 11, 20])
   return Texture.from(c.canvas)
 }
+
 function fishArt() {
-  const c = canvas(146, 70)
-  const color = '#023650'
-  oval(c, 81, 35, 58, 21, color)
-  for (const s of [1, -1]) {
-    oval(c, 19, 35 + s * 9, 20, 7, color, -s * 0.73)
-    oval(c, 81, 35 + s * 20, 16, 6, color, -s * 0.63)
+  const c = canvas(292, 140)
+  c.scale(2, 2)
+  function fin(path: string) {
+    c.fillStyle = gradient(c, 18, 4, 31, 63, '#063349e5', '#126071e5', '#063645be')
+    c.fill(new Path2D(path))
   }
+  fin('M43 33 Q17 25 4 5 Q0 20 11 35 Q3 50 4 65 Q24 43 44 39 Z')
+  fin('M104 21 Q94 6 63 8 L52 14 L50 22 Z')
+  fin('M67 48 L51 62 Q80 65 96 47 Z')
+  const body = new Path2D('M24 35 C55 28 61 12 97 13 Q128 13 141 34 Q139 48 104 54 C69 61 51 43 24 39 Z')
+  c.fillStyle = gradient(c, 90, 11, 87, 58, '#042031', '#214a5f', '#1c657c', '#80b4b6', '#124d67')
+  c.fill(body)
+  c.save()
+  c.clip(body)
+  for (let j = 0; j < 11; j++)
+    for (let i = 0; i < 15; i++) {
+      const x = 31 + 5.5 * i + (j % 2) * 2.76,
+        y = 11 + j * 4
+      line(c, 0.71, '#85d3cd73', [x, y, x - 3.66, y + 2, x, y + 4])
+    }
+  c.restore()
+  line(c, 2.34, '#063042', [110, 18, 95, 38, 113, 52])
+  line(c, 1.94, '#baeee0a6', [103, 18, 80, 31, 53, 35])
+  fin('M103 31 Q78 28 64 47 Q85 48 102 41Z')
+  oval(c, 122, 28, 6.1, 5.3, '#bcaf61')
+  oval(c, 122, 28, 4.9, 4.7, '#051a28')
+  oval(c, 123, 26, 1.5, 1.3, '#ecffff')
+  line(c, 1.21, '#032d46', [131, 39, 138, 39, 142, 36])
   return Texture.from(c.canvas)
 }
 export class Atmosphere {
@@ -166,8 +210,8 @@ export class Atmosphere {
       const h = 60 + 27 * Math.cos(f * 2.9) + 6 * Math.sin(4.4 * t)
       const flap = 0.61 + 0.39 * Math.sin(t * 20 + i)
       m.node.position.set(x, y - h)
-      m.left.scale.x = -0.3 * flap
-      m.right.scale.x = 0.3 * flap
+      m.left.scale.x = -0.15 * flap
+      m.right.scale.x = 0.15 * flap
       m.node.rotation = 1.17 * Math.cos(f)
       m.node.scale.set(i ? 0.68 : 0.84)
       m.node.alpha = 1 - dark
@@ -188,7 +232,7 @@ export class Atmosphere {
       o.position.set(x, y)
       o.rotation =
         Math.atan2(0.65 * Math.cos(a), -Math.sin(a)) + (back ? 0 : Math.PI) + 0.15 * Math.sin(i + t * 7)
-      o.alpha = (0.15 + 0.05 * Math.sin(i * 7 + t * 0.5)) * (1 - dark * 0.57)
+      o.alpha = (0.32 + 0.11 * Math.sin(i * 7 + t * 0.5)) * (1 - dark * 0.57)
     }
   }
 }

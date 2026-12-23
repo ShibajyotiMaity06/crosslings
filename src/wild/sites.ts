@@ -1,84 +1,84 @@
 import * as T from 'three'
-import { ground, places } from './land'
-import { seedRandom } from '../../shared/genes'
+import { places } from './land'
+import { Mason } from './masonry'
+import { lanterns } from './beacons'
+import { stag } from './stag'
+import { belfry } from './eastwatch'
+import { cascade } from './whitewater'
+import { frostspire, redCliffs, winterDen } from './high-country'
+import { lastShelter } from './jetty'
+import { armillary } from './dial'
+import { plume } from './plume'
+import { ground } from './land'
 import type { World } from './world'
 
+// Camera bearings for the first view after fast travel. At Mistvale
+// the direction through the arch differs from the one at Wayfarer's.
+export const arrivalYaw = [
+  -0.23, -0.31, -0.235, 0.02, -0.28, -0.32, 0.94, -0.5, -0.26, -0.12, -0.414, -0.36,
+]
+
 export function sites(w: World) {
-  const r = seedRandom(377)
-  const blocks = new T.InstancedMesh(
-    new T.BoxGeometry(),
-    new T.MeshLambertMaterial({ map: w.maps.rock, color: 0xbab4a1 }),
-    2200,
-  )
-  const o = new T.Object3D()
-  let n = 0
-  function block(
-    x: number,
-    y: number,
-    z: number,
-    width: number,
-    height: number,
-    depth: number,
-    yaw = 0,
-    roll = 0,
-  ) {
-    o.position.set(x, y, z)
-    o.rotation.set(0, yaw, roll, 'YXZ')
-    o.scale.set(width, height, depth)
-    o.updateMatrix()
-    blocks.setMatrixAt(n++, o.matrix)
-  }
-  function tower(x: number, z: number, levels: number, radius: number) {
-    const y = ground(x, z)
-    for (let j = -3; j < levels; j++)
-      for (let i = 0; i < 12; i++) {
-        if ((j === levels - 1 && i % 2 === 0) || (j % 5 === 3 && i % 3 === 0)) continue
-        const a = (Math.PI * (i + (j % 2) * 0.5)) / 6
-        block(
-          x + Math.sin(a) * radius,
-          y + j * 1.61,
-          z + Math.cos(a) * radius,
-          radius * 0.532,
-          1.59,
-          1.3 + r() * 0.2,
-          a,
-        )
-      }
-  }
+  const sites: T.Object3D[] = []
   for (const p of places) {
     const { x, z, id } = p
-    const y = ground(x, z)
     if (id === 0) continue
-    if (id === 1) {
-      for (const side of [-1, 1]) {
-        for (let j = -4; j < 5; j++)
-          block(x + side * 3, y + j * 0.93, z, 1.35, 0.91, 1.74, 0, r() * 0.06 - 0.03)
-        for (let j = 0; j < 6; j++) {
-          const a = ((j + 0.5) * Math.PI) / 12
-          block(x + side * 3 * Math.cos(a), y + 4.2 + 3 * Math.sin(a), z, 1.38, 0.83, 1.74, 0, a * side)
-        }
-      }
-    } else if (id === 3) {
-      tower(x + 6, z, 19, 5)
-      tower(x - 7, z + 5, 11, 3.5)
-      tower(x + 4, z - 11, 14, 3.8)
-    } else if ([4, 5, 7, 10].includes(id)) tower(x + 6, z, 7 + (id % 4), 3.8)
-    else
-      for (let j = 0; j < 8; j++) {
-        const a = (j * Math.PI) / 4,
-          px = x + Math.cos(a) * 7,
-          pz = z + Math.sin(a) * 7
-        block(px, ground(px, pz) + 1, pz, 1 + r(), 4 + r() * 4, 1.4, a, r() * 0.32 - 0.16)
-      }
+    const s = new Mason(w.scene, w.maps, x, z, id)
+    if (id === 9) armillary(w, x, z)
+    if (id === 1) s.arch(0.31)
+    else if (id === 2) stag(w, x, z)
+    else if (id === 8) lastShelter(w, x, z)
+    else if (id === 3) {
+      s.tower(8, 0, 36, 5.74, true, true)
+      s.tower(-9, -4, 23, 4.33, true, false, (3 * Math.PI) / 8)
+      s.tower(0, -15, 28, 3.8, false, false, Math.PI / 8)
+      s.gallery()
+    } else if (id === 6) {
+      s.arch(-0.94)
+      s.votives(-0.94)
+      plume(w, new T.Vector3(x - 7, ground(x, z) - 0.65, z - 10.82), 'mist', 3.7, 44)
+      plume(w, new T.Vector3(x + 6, ground(x, z) - 2.42, z + 13.1), 'mist', 4.8, 51)
+    } else if ([4, 5, 7, 10].includes(id)) {
+      s.tower(8, -1, 14 + (id % 4) * 2, 3.86, id !== 7)
+      if (id === 4) cascade(w, x, z)
+      if (id === 5) frostspire(w, x, z)
+      if (id === 7) redCliffs(w, x, z)
+      if (id === 10) belfry(w, x, z)
+    } else if (id === 11) {
+      winterDen(w, x, z)
+    } else s.standing(id)
+    sites.push(...s.finish(w.detail))
   }
-  blocks.count = n
-  blocks.castShadow = true
-  blocks.receiveShadow = true
-  w.scene.add(blocks)
-  const ring = new T.Mesh(
-    new T.TorusGeometry(1.85, 0.046, 6, 56),
-    new T.MeshBasicMaterial({ color: 0xffdf94 }),
-  )
+  w.structures.push(...sites)
+  const lit = lanterns(w.scene, w.maps.lamps, w.sky.night, w.maps.time)
+  w.maps.lantern.value = lit.lamps
+  w.detail.push(() => lit.follow(w.player, w.maps.time.value))
+  // A fine double-beaded trail marker with a metallic outer rim.
+  const ring = new T.Group()
+  const glint = new T.MeshStandardMaterial({
+    color: 0xffd57a,
+    emissive: 0xf5ac36,
+    emissiveIntensity: 0.85,
+    metalness: 0.63,
+    roughness: 0.3,
+  })
+  for (const [r, width] of [
+    [1.85, 0.027],
+    [1.946, 0.013],
+  ]) {
+    ring.add(new T.Mesh(new T.TorusGeometry(r, width, 8, 96), glint))
+  }
+  const filigree = new T.InstancedMesh(new T.OctahedronGeometry(1), glint, 36)
+  const obj = new T.Object3D()
+  for (let j = 0; j < 36; j++) {
+    const a = (j * Math.PI) / 18
+    obj.position.set(Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0)
+    obj.rotation.z = a
+    obj.scale.set(j % 3 ? 0.047 : 0.115, 0.031, 0.028)
+    obj.updateMatrix()
+    filigree.setMatrixAt(j, obj.matrix)
+  }
+  ring.add(filigree)
   w.scene.add(ring)
   return ring
 }

@@ -4,14 +4,27 @@ import '../game.css'
 import '../story.css'
 import './style.css'
 import { landscape, type World } from './world'
-import { clamp, ground, distance, places, paths } from './land'
+import { clamp, ground, distance, places } from './land'
 import { range as R } from '../../shared/config'
 import { active, lighting, weather, type Save } from '../../shared/life'
 import { root, ui, byId, toast, modal, close, fail } from '../ui'
 import { resume, now, send } from '../store'
 import { icon } from '../icons'
 import { note, unlock } from '../audio'
-import { sites } from './sites'
+import { sites, arrivalYaw } from './sites'
+import { crest } from '../logo'
+
+// The engraved marks stay on the fixed bezel while the thumbpiece moves.
+function bezel() {
+  const ticks = Array.from({ length: 40 }, (_, i) => {
+    const major = i % 10 === 0
+    const path = major ? 'M0-39l3-7h-6Z' : i % 5 === 0 ? 'M0-46v5' : 'M0-46v2'
+    return `<path transform="rotate(${9 * i})" d="${path}" fill="${major ? 'currentColor' : 'none'}"/>`
+  }).join('')
+  return `<svg aria-hidden="true" class="bezel" viewBox="-50 -50 100 100" stroke="currentColor" fill="none">
+    <circle r="48.5" opacity=".63"/><circle r="36" opacity=".18"/>${ticks}
+ </svg>`
+}
 
 export async function start() {
   root.classList.add('wild')
@@ -27,7 +40,7 @@ export async function start() {
     location.replace('/?view=camp')
     return
   }
-  const world = await landscape(root, pet?.genes)
+  const world = await landscape(root, pet?.genes, save?.biome)
   const ring = sites(world)
   ring.visible = false
   if (save) {
@@ -36,7 +49,7 @@ export async function start() {
   }
   ui.innerHTML = `<section class="wIntro">
   <div class="wHeading">
-    <div class="wTag"><i></i> Pinewatch &nbsp; / &nbsp; The northern range</div>
+    <div class="wTag">${crest('range-gold')} Pinewatch &nbsp; / &nbsp; The northern range</div>
     <h1>Crosslings</h1>
     <button id="explore">Explore now ${icon('ArrowRight')}</button>
     <a href="/?view=camp&entry=create">Start a new island</a>
@@ -68,15 +81,16 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   let target = places.find((a) => !found.has(a.id)) || places[0]
   const companion = save && active(save)
   state.title = false
-  state.yaw = -0.23
+  state.yaw = arrivalYaw[0]
   state.pitch = 0.17
   pet.fox.rotation.y = 0.23
   function light() {
     if (!save) return
     const dark = lighting(new Date())
-    w.sky.light(dark, weather(save, now()) === 'Showers' ? 0.73 : 0)
+    const climate = weather(save, now())
+    w.sky.light(dark, climate === 'Showers' ? 0.73 : climate === 'Snowfall' ? 0.32 : 0)
+    w.airborne.set(climate)
     w.woods.light(dark)
-    w.mountains.snowline.value = save.biome === 'Snow' ? 15 : 147
   }
   light()
   window.setInterval(light, 60000)
@@ -86,7 +100,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
  <div id="bearing"><i>◆</i> <span></span></div>
  <div id="wControls">WASD &nbsp; Move &nbsp; / &nbsp; Drag &nbsp; Look &nbsp; / &nbsp; Shift &nbsp; Sprint &nbsp; / &nbsp; Space &nbsp; Jump &nbsp; / &nbsp; M &nbsp; Map</div>
  <button id="wRun"></button>
- <div id="stick"><i></i></div><button id="leap" aria-label="Jump">${icon('ArrowUpFromLine')}</button>
+ <div id="stick">${bezel()}<i></i></div><button id="leap" aria-label="Jump">${icon('ArrowUpFromLine')}</button>
  <div id="wDiscover"></div></div>`
   const held = new Set<string>()
   let dx = 0,
@@ -119,7 +133,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   function moveTo(id: number) {
     const place = places[id]
     p.set(place.x, ground(place.x, place.z), place.z)
-    state.yaw = id === 0 ? -0.23 : 0
+    state.yaw = arrivalYaw[id] ?? 0
     state.air = velocity = 0
     check = -1
     close()
@@ -128,37 +142,16 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     reset()
     modal(
       'Northern range',
-      `<div id="atlas"><canvas width="512" height="512"></canvas>
+      `<div id="atlas"><img src="/wild/atlas.webp" width="1280" height="1280" alt="" draggable="false">
   ${places.map((q) => `<button class="${found.has(q.id) ? 'seen' : ''}" title="${q.name}" aria-label="${q.name}" data-site="${q.id}" style="left:${50 + q.x / 20.48}%;top:${50 + q.z / 20.48}%">${q.id + 1}</button>`).join('')}
   <i style="left:${50 + p.x / 20.48}%;top:${50 + p.z / 20.48}%"></i></div>
   <div id="place"></div>`,
       'wAtlas',
     )
-    const ctx = byId('atlas').querySelector('canvas')!.getContext('2d')!
-    const img = ctx.createImageData(512, 512)
-    for (let j = 0; j < 512; j++)
-      for (let i = 0; i < 512; i++) {
-        const h = ground((i - 256) * 4, (j - 256) * 4),
-          k = clamp(h / 230)
-        const line = h % 18 < 1.4 ? 0.74 : 1
-        img.data.set(
-          h <= 0
-            ? [33, 66, 76, 255]
-            : [(84 + k * 149) * line, (108 + k * 109) * line, (90 + k * 110) * line, 255],
-          (j * 512 + i) * 4,
-        )
-      }
-    ctx.putImageData(img, 0, 0)
-    ctx.strokeStyle = '#f2d7948a'
-    ctx.lineWidth = 2
-    ctx.setLineDash([4, 5])
-    for (const a of paths) {
-      ctx.beginPath()
-      ctx.moveTo(256 + a.x / 4, 256 + a.z / 4)
-      ctx.lineTo(256 + (a.x + a.dx) / 4, 256 + (a.z + a.dz) / 4)
-      ctx.stroke()
-    }
     function select(id: number) {
+      const atlas = byId('atlas')
+      atlas.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false')
+      atlas.querySelector('[data-site="' + id + '"]')?.setAttribute('aria-pressed', 'true')
       const q = places[id]
       byId('place').innerHTML =
         `<b>${id + 1}. ${q.name}</b> &nbsp; ${Math.round(distance(p.x, p.z, q.x, q.z))} m<p>${q.story}</p>

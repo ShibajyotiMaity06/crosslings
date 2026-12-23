@@ -1,12 +1,12 @@
 # Crosslings
 
-**3D exploration checkpoint**. Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the northern range. Use WASD, Shift, Space and mouse drag, or the touch stick and jump button. Press M for the map. The field guide has a timed run. Discoveries and best times are local to this browser.
+Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the northern range. Use WASD, Shift, Space and mouse drag, or the touch stick and jump button. Press M for the map. The field guide has a timed run. Discoveries and best times are local to this browser.
 
 ![The northern range](docs/preview/range.png)
 
-**Start a new island** opens the original [camp](http://localhost:5173/?view=camp) for hatching, care, building, bridging and raids through Prompt 8. Return to the range from camp using Settings → Explore in 3D. Saved players enter the range directly unless a meeting, visit or hatch is in progress.
+**Start a new island** opens [island camp](http://localhost:5173/?view=camp) for hatching, care, building, bridging and raids through Prompt 8. Return to the range from camp using Settings → Explore in 3D. Saved players enter the range directly unless a meeting, visit or hatch is in progress.
 
-See [checkpoint notes](RANGE.md) for limitations and art credits.
+See the [landscape gallery and renderer notes](RANGE.md) for the nine visual treatments, material sources and physical phone checklist.
 
 ## Play on this PC
 
@@ -49,7 +49,9 @@ Repeated experiences gradually affect temperament and appearance. Feed often for
 
 ## Visual guide
 
-The [island gallery](ISLANDS.md) contains game captures with example saves, including nighttime. The art uses procedurally modeled meshes, offline lighting and shadow rendering, live WebGL water, articulated animated companions and local Web Audio. No Blender, paid assets, subscriptions or runtime AI are needed. It is a tilted miniature world with a fixed camera angle and zoom.
+The [northern range](RANGE.md) uses a freely moving 3D camera. All eight island types share its 12 landmarks. The ground material, vegetation, sky, weather effects and water change with your island. **Explore now** without a save uses the highland forest.
+
+The [island gallery](ISLANDS.md) shows the separate fixed-angle PixiJS camp. The light and shadows on its miniature scenery are rendered offline. Water, foliage, companions and the bridge move in real time. Neither view needs Blender, paid assets, a subscription or runtime AI.
 
 ## Development
 
@@ -57,7 +59,7 @@ Use PowerShell in this directory. On a clean checkout run `npm.cmd ci`. The inst
 
 | Command | Purpose |
 | --- | --- |
-| `npm.cmd test` | Rule, genetics, gait, bridge and stranding tests |
+| `npm.cmd test` | Rules, genetics, gait, bridge, stranding, saving, terrain, sky and canopy checks |
 | `npm.cmd run build` | Check TypeScript and bundle the client and Worker |
 | `npm.cmd run preview` | Start the last build at localhost port 4173 |
 | `npm.cmd run test:offline` | Test the offline reconnect screen against a running preview |
@@ -71,6 +73,11 @@ Use PowerShell in this directory. On a clean checkout run `npm.cmd ci`. The inst
 | `npm.cmd run test:meet` | Five authenticated clients and a mid-crossing disconnect |
 | `npm.cmd run test:visit` | Visit, interrupt signal, trade, strand, dress and return |
 | `npm.cmd run test:family` | Pair, hatch, switch and retire using dates adjusted only for two new local accounts |
+| `npm.cmd run test:range` | Check movement, map, travel and starting the timed trail |
+| `node --import tsx tests/fronts.mjs` | Inspect title, island creation and eggs at four screen sizes |
+| `node --import tsx tests/regions.mjs` | Load eight example saves through camp, check 3D material requests and rotation, then return to camp |
+| `node tests/visual.mjs` | Capture adjustable 3D viewpoints in the dev renderer |
+| `node tests/traverse.mjs` | Measure repeated moving routes, changing weather and rotation at phone sizes |
 | `npm.cmd run test:scenes` | Render all habitats, phone layouts and journal pages |
 | `npm.cmd run test:demo` | Exercise the paired launcher without opening visible windows |
 
@@ -78,17 +85,49 @@ Except for the rules, build, preview and launcher checks, the browser and integr
 
 ## Regenerate the art
 
-The committed renders work immediately. Optional Python tools were tested with 64-bit Python 3.14. From the project root run the following commands to rebuild assets. The icons and browser captures require the dev server.
+All game assets are in the repository. Rebuilding them is optional. The commands below run from the project folder in PowerShell. The two source downloaders need internet access. See the [asset credits](RANGE.md#credits) for the source data.
 
 ```powershell
 python -m pip install --target .cache/renderlib -r tools/requirements.txt
-python tools/island.py 2640 20 public/art/jungle.webp 0.75
-python tools/render.py
-python tools/props.py
+python tools/materials.py
+node tools/pack-materials.mjs
+node tools/sky-data.mjs
+node --import tsx tools/weather.mjs
+node --import tsx tools/relief.mjs
+node --import tsx tools/atlas.mjs
+node --import tsx tools/twilight.mjs
+node tools/linen.mjs
+```
+
+The offline lighting scripts use Python, Embree and the material files in `.cache/materials`. They can take hours on a laptop. For a small preview that preserves the shipped art, try `python tools/habitat.py --preview --width 768 --samples 8 Jungle`.
+
+```powershell
+python tools/canopy.py
+python tools/habitat.py
+python tools/treasures.py
 python tools/ocean.py
+python tools/lagoon.py --bed
+python tools/lagoon.py
 python tools/rim.py
-node tools/icons.mjs
-npm.cmd run photos
+```
+
+With the local development server open, `node tools/icons.mjs` renders the application icons from the companion geometry. `npm.cmd run photos` records the island gallery using browser fixtures. `node tools/landscapes.mjs` renders the day and night landscape galleries with the same game shaders.
+
+To recreate the short camera tour, leave the development server running and run `node tools/tour.mjs`. The script uses a free local FFmpeg with VP9 encoding. Set `$env:FFMPEG` to the executable path if it is outside your PATH. The silent video goes to `test-results/Crosslings.webm`. It uses the game's renderer and a fixed 30 fps clock so it can be reproduced independently of live frame rates.
+
+### Local visual review
+
+Open `test-results/Showcase.html` in a browser to watch the tour and select a saved island in daylight, at night or in camp. The page reads the captures directly from disk. Keep the folders together. The **Play on this PC** link requires the regular game server on port 5173.
+
+The capture files are local and excluded from Git. After recording the tour, regenerate the rest of the review page in a fresh PowerShell session with the development server running. For the night captures, install the matching Playwright WebKit engine with `node_modules\.bin\playwright.cmd install webkit`.
+
+```powershell
+node --import tsx tests/regions.mjs
+$env:ENGINE='webkit'
+$env:NIGHT='1'
+node --import tsx tests/regions.mjs
+Remove-Item Env:ENGINE, Env:NIGHT
+node --import tsx tools/showcase.mjs
 ```
 
 ## Current scope

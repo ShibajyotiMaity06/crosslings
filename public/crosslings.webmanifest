@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#08657c",
-  "background_color": "#075d78",
+  "theme_color": "#0d171a",
+  "background_color": "#0d171a",
   "icons": [
     {"src": "/crosslings-192.png","type":"image/png","sizes":"192x192"},
     {"src": "/crosslings-512.png","type":"image/png","sizes":"512x512"},

@@ -1,3 +1,4 @@
+import { garland, glimmer } from './pier'
 import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { type Save, active, weather } from '../shared/life'
 import { type Resource, resources, type Building, buildings, rules as R } from '../shared/config'
@@ -44,6 +45,8 @@ export class Field {
   playing = false
   ball?: { a: Point; b: Point; t: number; duration: number; arrived: boolean }
   private fetchToy = makeBall()
+  private garlands = [garland(0), garland(1)]
+  private highlights = new Map<Resource, Sprite>()
   private treat = freshBerry()
   private fedAt = -10
   private construction = new Map<Building, number>()
@@ -60,7 +63,16 @@ export class Field {
     this.save = s
     this.companion = scene.companion(active(s)!.genes, 360)
     scene.ground.addChild(this.marks)
-    scene.front.addChild(this.fetchToy, this.treat, this.view)
+    scene.front.addChild(...this.garlands, this.fetchToy, this.treat, this.view)
+    const light = glimmer()
+    for (const resource of resources) {
+      const flash = new Sprite(light)
+      flash.anchor.set(0.5)
+      flash.visible = false
+      flash.blendMode = 'add'
+      scene.front.addChild(flash)
+      this.highlights.set(resource, flash)
+    }
     scene.title = false
     void scene.setBiome(s.biome)
     this.camera = new Camera(
@@ -297,20 +309,9 @@ export class Field {
       ground = this.marks.clear()
     // The free, transferable garlands hang from the posts along the pier.
     const garlands = Math.min(2, this.save.decorations ?? Raid.initialDecor)
-    for (let row = 0; row < garlands; row++) {
-      const y = row ? 27 : -36
-      for (let j = 0; j <= 14; j++) {
-        const x = 350 + j * 13.15,
-          v = y + 15 * Math.abs(Math.sin((j * Math.PI) / 7))
-        g.ellipse(x, v, 8, 4.6).fill(j % 2 ? 0x4ea237 : 0x2c8739)
-        if (j % 2)
-          for (let p = 0; p < 6; p++) {
-            const a = (p * TAU) / 5
-            g.circle(x + (p === 5 ? 0 : Math.cos(a) * 5), v + (p === 5 ? 0 : Math.sin(a) * 5), 4).fill(
-              p === 5 ? 0xffd949 : j % 4 === 1 ? 0xff6773 : 0xfff4cc,
-            )
-          }
-      }
+    for (const [row, sprite] of this.garlands.entries()) {
+      sprite.visible = row < garlands
+      sprite.tint = [1 - scene.dark * 0.31, 1 - scene.dark * 0.24, 1 - scene.dark * 0.12]
     }
     this.prints = this.prints.filter((p) => t - p.at < 3)
     for (const p of this.prints) {
@@ -334,13 +335,17 @@ export class Field {
         continue
       }
       const timer = this.save.regrow[k as Resource] - now()
+      const corona = this.highlights.get(k as Resource)!
+      corona.visible = timer <= 0
       if (timer <= 0) {
         obj.alpha = 1
         obj.scale.set(1 + Math.sin(t * 2 + obj.x) * 0.026)
         const x = obj.x + 29,
           y = obj.y - 56 + Math.sin(t * 3 + obj.x) * 4
         const size = 10 + Math.sin(t * 4 + obj.x) * 3.7
-        g.circle(x, y, size * 1.24).fill({ color: 0xffdb44, alpha: 0.25 })
+        corona.position.set(x, y)
+        corona.setSize(size * 4.25)
+        corona.alpha = 0.84 - 0.18 * scene.dark
         flash(g, x, y, size)
         flash(g, x - 16, y + 5, 5.5)
       } else {

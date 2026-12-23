@@ -105,6 +105,13 @@ try {
   advance((s) => (s.eggs[0].ready -= inheritance.incubation))
   for (const [i, p] of pages.entries()) {
     await p.reload()
+    // The invitation URL loses its join code after pairing. Reloading that
+    // player's bare URL opens their 3D range. Use the field guide to return.
+    await p.waitForSelector('#wMenu, #journal')
+    if (await p.locator('#wMenu').isVisible()) {
+      await p.click('#wMenu')
+      await p.locator('.wLinks a[href="/?view=camp"]').click()
+    }
     await p.click('#journal')
     await p.click('[data-friend="1"]')
     await p.click('#selectFriend')

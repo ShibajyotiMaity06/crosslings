@@ -1,4 +1,4 @@
-// Only the disconnected view is cached. No sessions, invite URLs or game state.
+// Offline artwork v2. Only the disconnected view and its local portrait are cached.
 const name = 'crosslings-reconnect-v1'
 const resources = ['/away.html', '/crosslings-192.png']
 self.addEventListener('install', (event) => {

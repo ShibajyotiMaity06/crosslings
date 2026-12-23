@@ -1,5 +1,5 @@
-import '@fontsource-variable/nunito'
-import '@fontsource/lilita-one/latin-400.css'
+import '@fontsource-variable/manrope/index.css'
+import '@fontsource/marcellus/latin-400.css'
 import './game.css'
 import './story.css'
 import { byId, ui, root, scene, modal, close, copy, tapLink, fail, errorLine } from './ui'
@@ -10,6 +10,8 @@ import { island } from './isle'
 import { wordmark } from './logo'
 import { icon } from './icons'
 import { mute, isMuted, note, unlock } from './audio'
+import './camp.css'
+
 export function soundToggle() {
   const b = byId('sound')
   const refresh = () => {
@@ -107,6 +109,6 @@ export async function start() {
   }
   tapLink(byId('play'), () => account(false))
   tapLink(byId('return'), () => account(true))
-  const entry=new URLSearchParams(location.search).get('entry')
-  if (entry==='create'||entry==='recover') account(entry==='recover')
+  const entry = new URLSearchParams(location.search).get('entry')
+  if (entry === 'create' || entry === 'recover') account(entry === 'recover')
 }

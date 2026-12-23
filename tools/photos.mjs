@@ -30,7 +30,7 @@ function testIsland(index, egg, seed) {
 }
 try {
   const p = await phone(b, 1390, 858)
-  await p.addInitScript(()=>performance.setResourceTimingBufferSize(4096))
+  await p.addInitScript(() => performance.setResourceTimingBufferSize(4096))
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   await p.clock.setFixedTime(new Date(t))
@@ -40,7 +40,7 @@ try {
     await p.waitForTimeout(900)
     await p.screenshot({ path: dir + '/' + key + '.jpg', type: 'jpeg', quality: 94 })
   }
-  await p.goto(base)
+  await p.goto(base + '/?view=camp')
   await p.waitForSelector('#play', { timeout: 30000 })
   await capture('start')
   await p.setViewportSize({ width: 1100, height: 800 })
