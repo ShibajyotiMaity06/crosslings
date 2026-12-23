@@ -57,7 +57,7 @@ function toes() {
   }
   return shape.geometry()
 }
-export function companion(g: Genes = mascot, maps?: DrapeMaps) {
+export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = false) {
   const rand = seedRandom(4545 + g.coat)
   const fox = new T.Group(),
     body = new T.Group(),
@@ -194,14 +194,18 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps) {
         .multiplyScalar(0.83 + rand() * 0.28)
       return { p, right, forward, n, c }
     }
-    for (let j = 0; j <= 32; j++)
-      for (let i = 0; i <= 32; i++) {
-        const { p, n, c, forward } = surface(j / 32, (i * Math.PI) / 16)
+    // A personal-best replay keeps the joint, paw and tail motion while
+    // using only the underlying surface of the coat.
+    const steps = silhouette ? 12 : 32
+    for (let j = 0; j <= steps; j++)
+      for (let i = 0; i <= steps; i++) {
+        const { p, n, c, forward } = surface(j / steps, (i * 2 * Math.PI) / steps)
         direction.copy(forward)
         const a = add(p, n, c.multiplyScalar(0.86))
-        if (i && j) idx.push(a - 34, a - 33, a, a - 34, a, a - 1)
+        const previous = a - steps - 1
+        if (i && j) idx.push(previous - 1, previous, a, previous - 1, a, a - 1)
       }
-    for (let i = 0; i < density; i++) {
+    for (let i = 0; !silhouette && i < density; i++) {
       const k = rand(),
         a = rand() * Math.PI * 2,
         { p, right, forward, n, c } = surface(k, a)
@@ -602,7 +606,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps) {
       breath = Math.sin(clock * 2.4),
       leap = clamp(air * 3.3)
     const weightShift = Math.cos(phase * Math.PI * 2)
-    drape.step(clock, f, run, wind, wet.value, weightShift, leap, rest)
+    if (!silhouette) drape.step(clock, f, run, wind, wet.value, weightShift, leap, rest)
     const blink = 1 - 0.96 * Math.max(0, Math.sin(clock * 1.783 - 0.59)) ** 134
     for (const eye of eyes) eye.scale.y = rest ? 0.04 : blink
     body.position.y = rest

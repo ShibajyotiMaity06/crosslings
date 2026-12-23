@@ -37,6 +37,16 @@ Tap **Keep** to store a smaller JPEG in this browser. The main trail and island 
 
 Use `npm.cmd run test:landscapes` with the local server running to check controls, camera resolution, downloaded image content, reloads, separate albums, all eight maps, time of day and the absence of account requests.
 
+## Race a previous run
+
+From free roam, a landscape or your island's 3D view, choose **Trail run**. Start at Pinewatch and follow the compass through the six gold gates. Reach the last gate at Stag Point in 85 seconds. Tap the race timer to stop. The clock keeps running while you look at the map or switch apps.
+
+On your next run, a translucent blue fox follows the fastest route you recorded in this browser. It fades close to your companion and when far away. The label beneath the compass compares your time at each gate. Open **Field guide → Personal best** to compare individual sections, turn the replay off, or clear this trail's time and path. Other trail records, photos and map progress remain intact. Older times without a path get a replay the next time you set a record.
+
+![The six-gate results, the path toward the arch, and the replay fox before Stag Point](docs/preview/pace.jpg)
+
+Use `npm.cmd run test:pace` for two runs through the browser controls. It checks all six gates, the lead or gap, storage, replay and removal. The route uses points in the game world and no device location access.
+
 ## Where to look
 
 | Location | Details |

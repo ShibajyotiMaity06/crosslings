@@ -1,3 +1,6 @@
+import { runBook } from './run-book'
+import { newRun, validRun, raceTime, record as sampleRun, type TrailRecord } from './pace'
+import { pacer } from './pacer'
 import { pinHere, showAlbum } from './album'
 import { photoMode } from './lens'
 import { design } from '../../shared/membership'
@@ -83,21 +86,30 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
   dress()
   const owner = trail ? journeyBook(trail) : save?.id || 'roam'
   const key = 'crosslings-range-1-' + owner
+  let replay: TrailRecord | undefined,
+    current = newRun()
+  let challenge = true,
+    untilSplit = 0
   let found = new Set<number>([0]),
     best = 0
   try {
     const record = JSON.parse(localStorage.getItem(key) || '{}')
     if (Array.isArray(record.found))
       found = new Set([0, ...record.found.filter((n: number) => !!places[n])])
-    best = Number(record.best) || 0
+    best =
+      Number.isFinite(record.best) && record.best > 0 && record.best <= R.trailTime ? record.best : 0
+    if (validRun(record.replay, best)) replay = record.replay
+    challenge = record.challenge !== false
   } catch {
     /* Missing local trail records do not affect the island. */
   }
   function persist() {
     try {
-      localStorage.setItem(key, JSON.stringify({ found: [...found], best }))
+      localStorage.setItem(key, JSON.stringify({ found: [...found], best, replay, challenge }))
+      return true
     } catch {
       /* Explore even when browser storage is disabled. */
+      return false
     }
   }
   const aim = trail ? R.overlooks[trail].aim : undefined
@@ -106,6 +118,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
       ? places[aim]
       : places.find((a) => !found.has(a.id)) || places[0]
   const companion = save && active(save)
+  const pace = pacer(w, companion?.genes)
   state.title = false
   state.yaw = arrivalYaw[0]
   state.pitch = 0.17
@@ -174,7 +187,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
  </div>`
      : ''
  }
- <div id="bearing"><i>◆</i> <span></span></div>
+ <div id="bearing"><i>◆</i> <span></span><strong id="wSplit" role="status" hidden></strong></div>
  <div id="wControls">WASD &nbsp; Move &nbsp; / &nbsp; Drag &nbsp; Look &nbsp; / &nbsp; Shift &nbsp; Sprint &nbsp; / &nbsp; Space &nbsp; Jump &nbsp; / &nbsp; M &nbsp; Map</div>
  <button id="wRun"></button>
  <div id="stick">${bezel()}<i></i></div><button id="leap" aria-label="Jump">${icon('ArrowUpFromLine')}</button>
@@ -193,6 +206,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
     check = -1,
     started = 0,
     notice = 0
+  const split = byId('wSplit')
   const run = byId('wRun'),
     bearing = byId('bearing'),
     area = byId('wArea'),
@@ -303,9 +317,10 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
       `
    <p>Find all ${places.length} landmarks. Follow the diamond or choose a destination on the map. Discovered places unlock fast travel.</p>
    <p>Walk with WASD or the left stick. Drag the view to turn. Hold Shift or push the stick to the edge to sprint. Press Space to jump. Swim across the lake to reach the keep.</p>
-   <p>Race through the six gold rings from Pinewatch to Stag Point. ${best ? 'Best time ' + best.toFixed(1) + ' s.' : ''}</p>
+   <p>Race through the six gold rings from Pinewatch to Stag Point. ${best ? 'Best time ' + raceTime(best * 1000) + '.' : ''}</p>
    <div class="wLinks"><button id="home">Return to Pinewatch</button>
    <button id="race">Start trail run</button>
+   <button id="bestTrail">${best ? 'Personal best · ' + raceTime(best * 1000) : 'Race your best'}</button>
    <button id="rangeShot">Take a snapshot</button>
    <button id="openLens">Photo mode · C</button>
    ${trail ? '<button id="restartView">Return to ' + atmosphere!.name + '</button>' : ''}
@@ -348,13 +363,45 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
     }
     byId('home').onclick = () => moveTo(0)
     byId('race').onclick = startRun
+    byId('bestTrail').onclick = () =>
+      runBook(
+        best,
+        replay,
+        challenge,
+        (enabled) => {
+          challenge = enabled
+          if (enabled && replay && check >= 0) pace.prime()
+          else pace.hide()
+          persist()
+        },
+        () => {
+          const backup = { best, replay }
+          best = 0
+          replay = undefined
+          if (!persist()) {
+            ;({ best, replay } = backup)
+            return false
+          }
+          pace.hide()
+          untilSplit = 0
+          return true
+        },
+        startRun,
+      )
   }
   function startRun() {
     hints.stop()
     moveTo(0)
+    if (challenge && replay) pace.prime()
+    current = newRun()
+    untilSplit = 0
     check = 0
     started = performance.now()
-    toast('Pass through all six gold rings')
+    toast(
+      challenge && replay
+        ? 'Beat your best · ' + raceTime(best * 1000)
+        : 'Pass through all six gold rings',
+    )
   }
   byId('wMenu').onclick = guide
   byId('wMap').onclick = () => map()
@@ -500,17 +547,39 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
       ring.position.set(x, ground(x, z) + 1.28, z)
       ring.rotation.y = check === 0 ? 0 : 0.75
       name = 'Gate ' + (check + 1)
+      if (challenge && replay) pace.follow(replay, elapsed)
+      const gate = distance(p.x, p.z, x, z) < R.trailWidth
+      sampleRun(current, elapsed, p.x, p.z, pet.fox.rotation.y, state.speed, state.air, gate)
       caption(run, check + 1 + ' / 6   ·   ' + elapsed.toFixed(1) + ' s   ×')
       if (elapsed > R.trailTime) {
         check = -1
         toast('Time up. Try the trail again.')
-      } else if (distance(p.x, p.z, x, z) < R.trailWidth) {
+      } else if (gate) {
+        if (replay && challenge) {
+          const delta = Math.round(elapsed * 1000) - replay.gates[check]
+          const text =
+            Math.abs(delta) < 5
+              ? 'Level'
+              : raceTime(Math.abs(delta)) + ' ' + (delta > 0 ? 'behind' : 'ahead')
+          split.textContent = 'Gate ' + (check + 1) + ' · ' + text
+          split.dataset.late = String(delta > 0)
+          untilSplit = clock + R.pace.splitSeconds
+        }
         note(330 + check * 60, 440 + check * 60)
         if (++check === R.run.length) {
           check = -1
-          best = best ? Math.min(best, elapsed) : elapsed
-          persist()
-          toast('Trail complete · ' + elapsed.toFixed(1) + ' s', 3600)
+          const improved = !best || Math.round(elapsed * 1000) < Math.round(best * 1000)
+          if (improved) {
+            best = Math.round(elapsed * 1000) / 1000
+            replay = validRun(current, elapsed) ? current : undefined
+          }
+          const local = persist()
+          toast(
+            (improved ? 'Personal best · ' : 'Trail complete · ') +
+              raceTime(elapsed * 1000) +
+              (local ? '' : ' · This session only'),
+            3600,
+          )
           if (save)
             void send(save, { type: 'play' })
               .then((s) => {
@@ -520,7 +589,9 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Bio
               .catch(fail)
         }
       }
-    } else caption(run, 'Trail run' + (best ? '  ·  ' + best.toFixed(1) + ' s' : ''))
+    } else caption(run, 'Trail run' + (best ? '  ·  ' + raceTime(best * 1000) : ''))
+    if (check < 0) pace.hide()
+    split.hidden = check < 0 || clock > untilSplit || !challenge || !replay
     const angle = Math.atan2(x - p.x, p.z - z) - state.yaw
     const diff = Math.atan2(Math.sin(angle), Math.cos(angle))
     caption(

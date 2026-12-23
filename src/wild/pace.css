@@ -1,0 +1,94 @@
+#wSplit {
+  display: block;
+  width: max-content;
+  max-width: 96vw;
+  margin: 4px auto 0;
+  padding: 6px 11px;
+  border-radius: 3px;
+  background: #0b2329db;
+  color: #b6f6ee;
+  font:
+    690 12px/1.35 'Manrope Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+#wSplit[data-late='true'] {
+  color: #ffe6b3;
+}
+#wSplit[hidden] {
+  display: none;
+}
+#game .paceBook table {
+  font:
+    550 14px/1.5 'Manrope Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  color: #e8eddf;
+  text-align: right;
+  width: 100%;
+}
+#game .paceBook th,
+#game .paceBook td {
+  border-bottom: 1px solid #f1d68933;
+  padding: 6px 0;
+}
+#game .paceBook th:first-child {
+  text-align: left;
+}
+#game .paceBook thead {
+  color: #dac18e;
+  font-size: 12px;
+}
+#game .paceBook tr:last-child td:last-child {
+  color: #ffe29d;
+  font-weight: 750;
+}
+.paceBook .firstRun {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 15px 0;
+}
+#game .paceBook .firstRun span {
+  font:
+    400 16px Marcellus,
+    serif;
+}
+.paceBook .firstRun i {
+  color: #f3d48d;
+  font-style: normal;
+}
+#game .paceBook .firstRun b {
+  color: #fcdea0;
+  font:
+    400 25px Marcellus,
+    serif;
+  white-space: nowrap;
+}
+#game #paceRun {
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(130deg, #d7b47f, #fff2c4);
+  color: #142328;
+}
+#game #paceSwitch[aria-pressed='true'] {
+  color: #beede7;
+}
+@media (max-width: 359px) {
+  #game .paceBook .firstRun b {
+    font-size: 21px;
+  }
+  #game .paceBook .firstRun span {
+    font-size: 14px;
+  }
+}
+@media (max-height: 430px) {
+  #wSplit {
+    font-size: 11px;
+    margin-top: 0;
+    padding-block: 4px;
+  }
+}

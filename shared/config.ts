@@ -248,6 +248,13 @@ export const range = {
   trailWidth: 2.1,
   bodyRadius: 0.372,
   trailTime: 85,
+  pace: {
+    sampleMs: 80,
+    clearance: 0.47,
+    fadeAt: 28,
+    hiddenAt: 43,
+    splitSeconds: 3.5,
+  },
   places: [
     ['Pinewatch', 0, 300, 'Your camp overlooks the lake.'],
     ['Wayfarer’s Arch', -13, 250, 'Follow the old road through the arch.'],

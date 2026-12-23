@@ -2,7 +2,7 @@
 
 [Watch the 30-second gameplay preview](http://localhost:5173/about) or [open the local video](public/visit/journey.mp4). The crossing between Sky and Snow is from two separate game clients. The gallery uses frames from all eight climates.
 
-Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the northern range. Use WASD, Shift, Space and mouse drag, or the touch stick and jump button. Press M for the map. The field guide has a timed run. Discoveries and best times are local to this browser.
+Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the northern range. Use WASD, Shift, Space and mouse drag, or the touch stick and jump button. Press M for the map. **Trail run** starts a race through six rings. Beat your own blue replay fox, then check **Field guide → Personal best** for your times at each gate. Discoveries, routes and best times are local to this browser.
 
 ![The northern range](docs/preview/range.png)
 
@@ -57,6 +57,8 @@ You can also open one ordinary and one private browser window on the local game.
 The server listens only on this computer. A localhost QR code points back to the scanning phone. Testing on real phones requires the same trusted HTTPS origin for both devices, with the Worker, Durable Objects and D1 configured. No account, hosted database, domain or public deployment was created for this build. The all-zero D1 ID in `wrangler.jsonc` is only a local placeholder. Do not expose Vite or its local database inspector to the public internet.
 
 Use different accounts in Android Chrome and iPhone Safari. Scan the invitation with the second phone’s camera or enter the bridge code. Place both phones flat, swipe out on one and in on the other, or tap the two touching edge buttons. Try 20 crossings, rotations, a phone call, locking, loss of signal, lifting and lowering, denied motion permission and manual raising. Check that only one creature returns. See [checkpoint notes and phone steps](CHECKPOINTS.md).
+
+For the automated local counterpart, install Chrome and Playwright WebKit, then run `npm.cmd run test:mixed` with the local server running. The test creates two fresh game islands. After the hatch timers, it uses real camp controls, alternates 20 visits and returns across separate engines, rotates the views, disconnects each side and checks a stranded guest's return. On this PC the Playwright installation is under `.cache\browsers`. Set `$env:PLAYWRIGHT_BROWSERS_PATH="$PWD\.cache\browsers"` if the default browser path is empty.
 
 ## Try a raid
 
