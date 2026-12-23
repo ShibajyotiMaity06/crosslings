@@ -175,8 +175,7 @@ export class FirstSteps {
   }
 }
 
-export function trailHints() {
-  const key = 'path'
+export function trailHints(key = 'path') {
   let index = 0,
     finished = readHint(key) === 'off'
   let draw: ReturnType<typeof prompt> | undefined

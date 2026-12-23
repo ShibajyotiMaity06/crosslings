@@ -10,6 +10,33 @@ The 2,048 m by 2,048 m range has one trail network with 12 named destinations. T
 
 The rows show the free-roam highlands, Jungle and Snow, followed by Desert, Ocean and Volcano, then Mushroom, Sky and Swamp. The gallery uses the developer camera to show the environments without touch controls. See the [island gallery](ISLANDS.md) for the fixed-angle camp, family and bridge artwork.
 
+## Take a walk in any climate
+
+Choose **Landscapes** on the title screen or **Choose a landscape** in the Field guide. Each entry opens a playable walk with the trail fox. The link works even with no island. These walks do not request account data, send game actions or change which native traits an island can pass on. Use the palm tree to change landscapes, the weather button to change light or precipitation and the book button to return to the opening view.
+
+| Landscape | Start |
+| --- | --- |
+| [Sky](http://localhost:5173/?trail=sky) | Hanging gardens, looking through the blossoms toward the keep |
+| [Mushroom](http://localhost:5173/?trail=mushroom) | Luminous lagoon, with a close view of the gills and waterfalls |
+| [Ocean](http://localhost:5173/?trail=ocean) | Anchorage, swimming beside the sails |
+| [Volcano](http://localhost:5173/?trail=volcano) | Cinder ridge, beside the bronze stag |
+| [Jungle](http://localhost:5173/?trail=jungle) | Whitewater, in the spray from the falls |
+| [Snow](http://localhost:5173/?trail=snow) | Glacier pass, looking toward the aurora |
+| [Desert](http://localhost:5173/?trail=desert) | Sandstone arch, above the valley |
+| [Swamp](http://localhost:5173/?trail=swamp) | Mangrove shallows, among lily pads and roots |
+
+### Camera and album
+
+Tap the camera or press C while standing or swimming. Drag to turn. Try a short focal length for architecture or a longer one for a portrait. Use **Distance**, **Lens**, **Height** and **Frame** with the slider or the step buttons. The grid helps line up the horizon. The footprints button hides the fox. **Hide** clears the controls until you tap the settings icon. Reset restores the initial camera. Leaving photo mode also restores play.
+
+Use the shutter, P or Space. Save downloads a PNG. Turn off **Postcard** for a clean image. The game renders the requested frame once at a higher pixel budget, then restores the normal buffer. The limit depends on screen shape, battery settings and device class. UI, grid and account information stay outside the image.
+
+Tap **Keep** to store a smaller JPEG in this browser. The main trail and island albums each have twelve landmark pages. Landscape walks also have an **Off the path** page for a view taken outside the landmark circles. Replacing a photo takes two taps. The landscape chooser uses the most recent picture from each walk as its cover. **My travel print** assembles those pictures into a single sheet, with a compass in each space left to fill.
+
+![An eight-landscape collection captured in play](docs/preview/print.jpg)
+
+Use `npm.cmd run test:landscapes` with the local server running to check controls, camera resolution, downloaded image content, reloads, separate albums, all eight maps, time of day and the absence of account requests.
+
 ## Where to look
 
 | Location | Details |

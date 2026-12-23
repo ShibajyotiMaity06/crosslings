@@ -6,6 +6,12 @@ Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the
 
 ![The northern range](docs/preview/range.png)
 
+Choose **Landscapes** on the title screen or in the Field guide. Try [Sky](http://localhost:5173/?trail=sky), [Snow](http://localhost:5173/?trail=snow) or [Mushroom](http://localhost:5173/?trail=mushroom). These free walks use a separate trail fox and leave your island alone. Use the weather icon to change the light. The palm tree opens the other routes.
+
+Tap the camera or press **C** to enter photo mode. Drag to compose, adjust the lens and press the shutter. Tap **Keep** in each landscape. Open **Landscapes → My travel print** to download a sheet with your latest picture from each climate.
+
+![Eight photos taken and arranged by the game](docs/preview/print.jpg)
+
 **Start a new island** opens [island camp](http://localhost:5173/?view=camp) for hatching, care, building, bridging, raids and the [island games](FESTIVAL.md). Return to the range from camp using Settings → Explore in 3D. Saved players enter the range directly unless a meeting, visit or hatch is in progress.
 
 See the [landscape gallery and renderer notes](RANGE.md) for the nine visual treatments, material sources and physical phone checklist.

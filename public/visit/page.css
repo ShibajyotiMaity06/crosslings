@@ -297,6 +297,32 @@ h2 {
   margin: 12px 0 20px;
 }
 .story p,
+.coasts figcaption a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+.coasts figcaption a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.coasts figcaption a:hover::after,
+.coasts figcaption a:focus-visible::after {
+  border: 1px solid #ffe8b2;
+  inset: 6px;
+}
+.coasts figcaption a span {
+  border: 1px solid #ffefc470;
+  padding: 6px 9px;
+  font-size: 18px;
+  background: #14242d89;
+  border-radius: 50%;
+}
 #world p {
   font-size: clamp(15px, 1.17vw, 19px);
   opacity: 0.91;

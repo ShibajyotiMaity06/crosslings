@@ -1,0 +1,304 @@
+#sightsee {
+  position: absolute;
+  left: 7%;
+  top: max(4.8%, var(--top));
+  gap: 9px;
+  min-height: 44px;
+  text-shadow: 0 1px 5px #06262a;
+  color: #fff3cf;
+  font:
+    670 14px/1.3 'Manrope Variable',
+    sans-serif;
+}
+#sightsee svg {
+  color: #f1daa5;
+  filter: drop-shadow(0 1px 3px #103131);
+}
+#game .countries {
+  width: min(810px, 97vw);
+  max-height: min(93dvh, 900px);
+}
+#game .countries .paper {
+  padding: 20px 23px 15px;
+}
+#game .countries .dialogBody p,
+#game .skyControls .dialogBody p {
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 530;
+  color: #c9d4d5;
+}
+#game #travelPrint:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #f4d6a179;
+  border-radius: 3px;
+  color: #ffe2aa;
+  background: linear-gradient(120deg, #3d595644, #a7955c36);
+  font:
+    660 13px 'Manrope Variable',
+    sans-serif;
+  padding-inline: 12px;
+}
+#travelPrint span {
+  margin-right: auto;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#travelPrint b {
+  font-variant-numeric: tabular-nums;
+}
+.destinations {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.country {
+  position: relative;
+  isolation: isolate;
+  min-height: 165px;
+  display: flex;
+  align-items: end;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #263138;
+  border: 1px solid #e7d1a154;
+}
+.country img,
+.country::after,
+.country::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.country::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(transparent 29%, #1021313a 44%, #0c1a24f5);
+}
+.country img {
+  z-index: -2;
+}
+.country::after {
+  content: '';
+  width: auto;
+  height: auto;
+  inset: 4px;
+  border: 1px solid #fff4c92a;
+  border-radius: 2px;
+}
+.country:hover,
+.country[aria-current] {
+  border-color: #fff2bc;
+}
+.country[aria-current] i {
+  background: #faf1cb;
+  color: #12332c;
+}
+.country i,
+.country em {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  padding: 4px;
+  background: #10282db9;
+  border: 1px solid #fae4aa80;
+  border-radius: 99px;
+  color: #fff5ce;
+}
+.country em {
+  left: 8px;
+  right: auto;
+  font:
+    680 11px/1.4 'Manrope Variable',
+    sans-serif;
+  gap: 4px;
+  padding: 5px 7px;
+}
+.country b {
+  font:
+    400 clamp(18px, 2.4vw, 22px)/1.2 Marcellus,
+    serif;
+  color: #fff3cf;
+}
+.country span {
+  display: flex;
+  gap: 2px;
+  flex-direction: column;
+  padding: 14px 12px;
+  filter: drop-shadow(0px 1px 4px #14282d);
+}
+#game .country small {
+  color: #edeee3;
+  font-size: 11px;
+  font-weight: 620;
+}
+.returnLinks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.returnLinks a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #edd5ae;
+  font:
+    680 13px/1.3 'Manrope Variable',
+    sans-serif;
+}
+#scenicTools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  top: calc(var(--top) + 61px);
+}
+#scenicTools button,
+#lensStart {
+  background: #061a22ba;
+  backdrop-filter: blur(5px);
+  border: 1px solid #edd9a970;
+  color: #ffedbe;
+  border-radius: 4px;
+  min-width: 43px;
+  font:
+    650 12px 'Manrope Variable',
+    sans-serif;
+  gap: 8px;
+  padding: 8px;
+}
+#game .lightingRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 16px;
+}
+#game .lightingRow.weatherRow {
+  grid-template-columns: repeat(2, 1fr);
+}
+#game .lightingRow button,
+#game #applyLight {
+  min-height: 45px;
+  gap: 8px;
+  border: 1px solid #cfb98c63;
+  border-radius: 4px;
+  font:
+    640 14px 'Manrope Variable',
+    sans-serif;
+  color: #fff4da;
+}
+#game .lightingRow button[aria-pressed='true'],
+#game #applyLight {
+  background: linear-gradient(150deg, #f8dd97, #fff1cc);
+  color: #1e3636;
+}
+#game #applyLight {
+  width: 100%;
+}
+@media (max-width: 740px) {
+  #game #wArea {
+    font-size: clamp(11px, 3.35vw, 15px);
+    white-space: nowrap;
+  }
+  #game #wMap {
+    letter-spacing: 0;
+  }
+  #game #wMap svg {
+    min-width: 19px;
+  }
+  #sightsee {
+    left: calc(15px + env(safe-area-inset-left));
+    top: calc(8px + env(safe-area-inset-top));
+    font-size: 12px;
+    gap: 6px;
+  }
+  .destinations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .country {
+    min-height: clamp(115px, 16dvh, 161px);
+  }
+  .country span {
+    padding: 9px 10px;
+  }
+  #game .countries .paper {
+    padding: 16px 13px 9px;
+  }
+  #game .countries .dialogBody p {
+    font-size: 12px;
+  }
+  .returnLinks a {
+    font-size: 11px;
+    gap: 6px;
+  }
+  #game .country small {
+    font-size: 10px;
+  }
+  #scenicTools {
+    right: var(--right, 16px);
+    top: calc(var(--top) + 55px);
+    flex-direction: column;
+    gap: 6px;
+  }
+  #scenicTools span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #game #wArea {
+    font-size: 12px;
+  }
+  #sightsee {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    left: auto;
+    right: calc(env(safe-area-inset-right) + 16px);
+  }
+  .destinations {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .country {
+    min-height: 117px;
+  }
+  #game .country small {
+    display: none;
+  }
+  .country b {
+    font-size: 16px;
+  }
+  #scenicTools {
+    right: calc(16px + env(safe-area-inset-right));
+    top: calc(var(--top) + 45px);
+    flex-direction: row;
+  }
+  #scenicTools span {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .country b {
+    font-size: 16px;
+  }
+  #game .lightingRow button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 5px;
+    padding-block: 8px;
+  }
+}

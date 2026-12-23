@@ -127,9 +127,43 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
   r.shadowMap.autoUpdate = false
   let elapsed = 0,
     previous = 0
-  const state = { title: true, yaw: 0, pitch: 0.21, zoom: 4.4, speed: 0, air: 0, rest: false }
+  const state = {
+    title: true,
+    yaw: 0,
+    pitch: 0.21,
+    zoom: 4.4,
+    speed: 0,
+    air: 0,
+    rest: false,
+    lens: 1,
+    shift: 0,
+    rise: 0,
+  }
   let onFrame = (_dt: number) => {}
   let snap: ((frame: HTMLCanvasElement) => void) | undefined
+  let highResolution = false,
+    restoreSize = false
+  // A shutter press can briefly render at a higher resolution. The long
+  // edge and pixel budget are bounded independently. Restore normal
+  // resolution on the next draw to avoid presenting an empty WebGL frame.
+  function prepareFrame() {
+    if (restoreSize) {
+      restoreSize = false
+      resize()
+    }
+    if (!snap || !highResolution) return
+    const limit = saving() ? R.photo.lowPixels : compact ? R.photo.mobilePixels : R.photo.desktopPixels
+    const ratio = Math.min(
+      Math.sqrt(limit / innerWidth / innerHeight),
+      R.photo.longEdge / Math.max(innerWidth, innerHeight),
+      3.5,
+    )
+    if (ratio > r.getPixelRatio() * 1.025) {
+      r.setPixelRatio(ratio)
+      restoreSize = true
+      r.shadowMap.needsUpdate = true
+    }
+  }
   function tick(now: number) {
     if (document.hidden) return
     const covered = !!document.getElementById('dialog')
@@ -138,7 +172,8 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     const raw = (now - previous) * 0.001
     const dt = clamp(raw, 0, 0.1)
     previous = now
-    if (!covered) adjust(raw)
+    if (!covered && !snap && !restoreSize) adjust(raw)
+    prepareFrame()
     r.info.reset()
     elapsed += dt
     onFrame(dt)
@@ -175,7 +210,13 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       eyeOffset.copy(camera.position).sub(player)
       lookOffset.copy(aim).sub(player)
     } else {
-      camera.fov = camera.aspect < 0.94 ? 67 : 59
+      const normalFov = camera.aspect < 0.94 ? 67 : 59
+      camera.fov =
+        state.lens === 1
+          ? normalFov
+          : T.MathUtils.radToDeg(
+              2 * Math.atan(Math.tan(T.MathUtils.degToRad(normalFov) * 0.5) / state.lens),
+            )
       const length = boomLength(state.zoom, state.pitch, state.yaw + pet.fox.rotation.y)
       const d = length * Math.cos(state.pitch)
       aim.set(x, y + 0.91, z)
@@ -188,6 +229,12 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       )
       clear(camera.position, aim, dt)
       frameSummit(camera.position, aim, state.pitch, camera.fov)
+      if (state.rise || state.shift) {
+        aim.y += state.rise
+        const side = state.shift * length
+        aim.x += Math.cos(state.yaw) * side
+        aim.z += Math.sin(state.yaw) * side
+      }
       if (transition < 1) {
         transition = Math.min(1, transition + dt / 0.79)
         const f = 1 - T.MathUtils.smootherstep(transition, 0, 1)
@@ -239,9 +286,10 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     barriers,
     detail,
     renderer: r,
-    capture: () =>
+    capture: (detailed = false) =>
       new Promise<HTMLCanvasElement>((resolve) => {
         snap = resolve
+        highResolution = detailed
       }),
     biome,
     pet,

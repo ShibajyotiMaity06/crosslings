@@ -26,6 +26,7 @@
     "photos": "tsx tools/photos.mjs",
     "test:festival": "node tests/festival.mjs",
     "test:range": "node tests/range.mjs",
+    "test:landscapes": "tsx tests/lens.mjs && tsx tests/sightseeing.mjs",
     "test:polish": "node tests/album.mjs && node tests/audio.mjs && node tests/power.mjs && node tests/postcards.mjs && node tests/trail-visit.mjs",
     "test:navigation": "node tests/navigation.mjs",
     "test:safety": "tsx tests/guardrails.mjs && tsx tests/safety-ui.mjs && tsx tests/early.mjs && tsx tests/presence.mjs",

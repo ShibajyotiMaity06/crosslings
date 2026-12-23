@@ -61,6 +61,15 @@ try {
     })
     assert(metrics[0] <= width + 1 && metrics[1] >= -7 && metrics[2] > 0 && metrics[3] > 0)
   }
+  const links = await p
+    .locator('.coasts a')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('href')))
+  assert.deepEqual(
+    links,
+    ['sky', 'mushroom', 'ocean', 'volcano', 'jungle', 'snow', 'desert', 'swamp'].map(
+      (k) => '/?trail=' + k,
+    ),
+  )
   const n = p.locator('#next'),
     prev = p.locator('#previous')
   assert(await prev.isDisabled())

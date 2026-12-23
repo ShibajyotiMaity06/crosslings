@@ -1,5 +1,8 @@
 import { pinHere, showAlbum } from './album'
+import { photoMode } from './lens'
 import { design } from '../../shared/membership'
+import { arrive, conditions, landscapes, trailParameter, journeyBook } from './sightseeing'
+import type { Biome } from '../../shared/config'
 import { connectPower, powerButton } from '../power'
 import { installButton, connectInstall } from '../install'
 import { snapshot } from '../snapshot'
@@ -37,20 +40,23 @@ export async function start() {
   ui.id = 'ui'
   root.append(ui)
   ui.innerHTML = '<div class="loading">C R O S S L I N G S</div>'
-  const save = await resume().catch((e) => {
-    fail(e)
-    return undefined
-  })
+  const trail = trailParameter(location.search)
+  const save = trail
+    ? undefined
+    : await resume().catch((e) => {
+        fail(e)
+        return undefined
+      })
   const pet = save && active(save)
   if (save && (!pet || save.meeting || save.travelling || pet.location !== save.id)) {
     location.replace('/?view=camp')
     return
   }
-  const world = await landscape(root, pet?.genes, save?.biome)
+  const world = await landscape(root, pet?.genes, trail ?? save?.biome)
   const ring = sites(world)
   ring.visible = false
-  if (save) {
-    play(world, ring, save)
+  if (save || trail) {
+    play(world, ring, save, trail)
     return
   }
   ui.innerHTML = `<section class="wIntro">
@@ -63,17 +69,20 @@ export async function start() {
   </div>
   <div class="wTag wBottom">${icon('Footprints', 17)} Free roam &nbsp; · &nbsp; No account needed</div>
   <a class="aboutTrail" href="/about">About the game ${icon('ArrowRight', 15)}</a>
+  <button id="sightsee">${icon('Map', 17)} Landscapes</button>
  </section>`
+  byId('sightsee').onclick = () => landscapes()
   byId('explore').onclick = () => {
     unlock()
     play(world, ring)
   }
 }
-function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
+function play(w: World, ring: ReturnType<typeof sites>, save?: Save, trail?: Biome) {
   const { state, player: p, canvas, pet } = w
   const dress = () => void pet.wear(save ? design(save, now()) : undefined)
   dress()
-  const key = 'crosslings-range-1-' + (save?.id || 'roam')
+  const owner = trail ? journeyBook(trail) : save?.id || 'roam'
+  const key = 'crosslings-range-1-' + owner
   let found = new Set<number>([0]),
     best = 0
   try {
@@ -91,12 +100,17 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       /* Explore even when browser storage is disabled. */
     }
   }
-  let target = places.find((a) => !found.has(a.id)) || places[0]
+  const aim = trail ? R.overlooks[trail].aim : undefined
+  let target =
+    aim !== undefined && !found.has(aim)
+      ? places[aim]
+      : places.find((a) => !found.has(a.id)) || places[0]
   const companion = save && active(save)
   state.title = false
   state.yaw = arrivalYaw[0]
   state.pitch = 0.17
   pet.fox.rotation.y = -state.yaw
+  if (trail) arrive(w, trail)
   function light() {
     if (!save) {
       environmentSound(w.biome, 'Clear', false)
@@ -109,8 +123,10 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     w.airborne.set(climate)
     w.woods.light(dark)
   }
-  light()
-  window.setInterval(light, 60000)
+  if (!trail) {
+    light()
+    window.setInterval(light, 60000)
+  }
   // An invitation can be accepted while its sender is in the 3D view.
   // Only pending visits need recurring checks. Trail inputs remain local.
   let requesting = false
@@ -148,13 +164,23 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   }
   ui.innerHTML = `<div class="wHud">
  <button id="wMap" aria-label="Trail map">${icon('Map', 24)}<span><b id="wArea">Pinewatch</b><small id="wCount"></small></span></button>
- <button id="wMenu" aria-label="Field guide">${icon('BookOpen', 21)} <span>Field guide</span></button>
+ <div class="trailUtility"><button id="lensStart" aria-label="Photo mode">${icon('Camera', 21)}</button>
+ <button id="wMenu" aria-label="Field guide">${icon('BookOpen', 21)} <span>Field guide</span></button></div>
+ ${
+   trail
+     ? `<div id="scenicTools">
+ <button id="chooseTrail" aria-label="Choose landscape">${icon('TreePalm', 20)} <span>${trail}</span></button>
+ <button id="climateControl" aria-label="Light and weather">${icon('CloudSun', 21)}</button>
+ </div>`
+     : ''
+ }
  <div id="bearing"><i>◆</i> <span></span></div>
  <div id="wControls">WASD &nbsp; Move &nbsp; / &nbsp; Drag &nbsp; Look &nbsp; / &nbsp; Shift &nbsp; Sprint &nbsp; / &nbsp; Space &nbsp; Jump &nbsp; / &nbsp; M &nbsp; Map</div>
  <button id="wRun"></button>
  <div id="stick">${bezel()}<i></i></div><button id="leap" aria-label="Jump">${icon('ArrowUpFromLine')}</button>
  <div id="wDiscover"></div></div>`
-  const hints = trailHints()
+  const atmosphere = trail ? conditions(w, trail) : undefined
+  const hints = trailHints(trail ? 'sightseeing-help' : 'path')
   const held = new Set<string>()
   let dx = 0,
     dz = 0,
@@ -207,20 +233,39 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     check = -1
     close()
   }
-  const owner = save?.id || 'roam'
+  function overlook() {
+    if (!trail || !atmosphere) return
+    const v = R.overlooks[trail]
+    if (distance(p.x, p.z, v.x, v.z) < R.discover) return atmosphere.name
+  }
   function picture() {
     const place = places.find((v) => distance(v.x, v.z, p.x, p.z) < R.discover)
+    const seen = overlook()
     void snapshot(
-      w.capture,
-      place?.name || area.textContent || 'Northern range',
-      place ? pinHere(owner, place.id) : undefined,
+      () => w.capture(lens.active()),
+      (trail ? trail + ' · ' : '') + (seen || place?.name || area.textContent || 'Northern range'),
+      place
+        ? pinHere(owner, place.id)
+        : trail
+          ? pinHere(owner, R.photo.trailPrint, seen || 'Off the path')
+          : undefined,
     )
   }
+  const lens = photoMode(w, picture, reset)
+  const openLens = () => {
+    if (check >= 0) {
+      close()
+      toast('Finish or stop the run to take a photo.')
+      return
+    }
+    lens.enter()
+  }
+  byId('lensStart').onclick = openLens
   function map(site = target.id) {
     hints.act(3)
     reset()
     modal(
-      'Northern range',
+      trail ? trail + ' · Trails' : 'Northern range',
       `<div id="atlas"><img src="/wild/${w.biome === 'Range' ? 'atlas' : 'charts/' + w.biome.toLowerCase()}.webp" width="1280" height="1280" alt="" draggable="false">
   ${places.map((q) => `<button class="${found.has(q.id) ? 'seen' : ''}" title="${q.name}" aria-label="${q.name}" data-site="${q.id}" style="left:${50 + q.x / 20.48}%;top:${50 + q.z / 20.48}%">${q.id + 1}</button>`).join('')}
   <i style="left:${50 + p.x / 20.48}%;top:${50 + p.z / 20.48}%"></i></div>
@@ -250,7 +295,11 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   function guide() {
     reset()
     modal(
-      companion ? companion.name + ' · ' + save!.biome : 'Field guide',
+      companion
+        ? companion.name + ' · ' + save!.biome
+        : trail
+          ? trail + ' · Field guide'
+          : 'Field guide',
       `
    <p>Find all ${places.length} landmarks. Follow the diamond or choose a destination on the map. Discovered places unlock fast travel.</p>
    <p>Walk with WASD or the left stick. Drag the view to turn. Hold Shift or push the stick to the edge to sprint. Press Space to jump. Swim across the lake to reach the keep.</p>
@@ -258,14 +307,18 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
    <div class="wLinks"><button id="home">Return to Pinewatch</button>
    <button id="race">Start trail run</button>
    <button id="rangeShot">Take a snapshot</button>
+   <button id="openLens">Photo mode · C</button>
+   ${trail ? '<button id="restartView">Return to ' + atmosphere!.name + '</button>' : ''}
    <button id="viewsBook">Photo album</button>
+   <button id="otherTrails">Choose a landscape</button>
+   ${trail ? '<button id="guideWeather">Light and weather</button>' : ''}
    <button id="wTips">Show movement tips</button>
    <button id="trailSound" aria-pressed="${!isMuted()}">Sound ${isMuted() ? 'off' : 'on'}</button>
    ${powerButton()}
       ${installButton()}
    <a href="${save ? '/?view=camp&support=show' : '/about#support'}">Support Crosslings</a>
    <a href="/about">About the game</a>
-   ${save ? `<a href="/?view=camp">Camp · Care, build & bridge</a>` : '<a href="/?view=camp&entry=create">Start an island</a><a href="/">Main menu</a>'}
+   ${save ? `<a href="/?view=camp">Camp · Care, build & bridge</a>` : trail ? '<a href="/?view=camp">Island camp</a><a href="/">Back to the range</a>' : '<a href="/?view=camp&entry=create">Start an island</a><a href="/">Main menu</a>'}
    </div>`,
     )
     connectInstall()
@@ -277,7 +330,18 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       note(540, 760)
     }
     byId('rangeShot').onclick = picture
-    byId('viewsBook').onclick = () => void showAlbum(owner, map)
+    byId('openLens').onclick = openLens
+    byId('otherTrails').onclick = () => landscapes(trail)
+    if (trail && atmosphere) {
+      byId('guideWeather').onclick = atmosphere.picker
+      byId('restartView').onclick = () => {
+        check = -1
+        state.air = velocity = 0
+        arrive(w, trail)
+        close()
+      }
+    }
+    byId('viewsBook').onclick = () => void showAlbum(owner, map, !!trail)
     byId('wTips').onclick = () => {
       close()
       hints.again()
@@ -300,6 +364,11 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   }
   window.addEventListener('keydown', (e) => {
     if (byId('dialog')) return
+    if (lens.handleKey(e)) return
+    if (e.code === 'KeyC') {
+      if (!e.repeat) openLens()
+      return
+    }
     if (!e.repeat) unlock()
     held.add(e.code)
     if (e.repeat) return
@@ -326,15 +395,16 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   }
   canvas.onpointermove = (e) => {
     if (e.pointerId !== look) return
-    if (Math.abs(e.clientX - ox) + Math.abs(e.clientY - oy) > 1) hints.act(1)
+    if (!lens.active() && Math.abs(e.clientX - ox) + Math.abs(e.clientY - oy) > 1) hints.act(1)
     state.yaw += (e.clientX - ox) * 0.005
-    state.pitch = clamp(state.pitch + (e.clientY - oy) * 0.004, -0.44, 0.92)
+    state.pitch = clamp(state.pitch + (e.clientY - oy) * 0.004, R.photo.minTilt, R.photo.maxTilt)
     ox = e.clientX
     oy = e.clientY
   }
   canvas.onlostpointercapture = () => (look = -1)
   canvas.onwheel = (e) => {
-    state.zoom = clamp(state.zoom + e.deltaY * 0.004, 2.3, 9)
+    state.zoom = clamp(state.zoom + e.deltaY * 0.004, R.photo.minDistance, R.photo.maxDistance)
+    lens.zoomChanged()
   }
   const steer = (e: PointerEvent) => {
     if (e.pointerId !== stick) return
@@ -361,7 +431,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   byId('leap').onpointerdown = jump
   const down = (k: string) => Number(held.has(k))
   w.update((dt) => {
-    if (byId('dialog')) return
+    if (byId('dialog') || lens.active()) return
     clock += dt
     state.yaw += (down('ArrowRight') - down('ArrowLeft')) * dt * 1.84
     const a = dx + down('KeyD') - down('KeyA'),
@@ -418,7 +488,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       }
     }
     if (noticeLabel.hidden !== clock > notice) noticeLabel.hidden = clock > notice
-    caption(area, nearest.name)
+    caption(area, overlook() ?? nearest.name)
     caption(discovered, found.size + ' / ' + places.length + ' discovered')
     let x: number = target.x,
       z: number = target.z,
