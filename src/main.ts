@@ -1,3 +1,4 @@
+import './install'
 import { crest } from './logo'
 const curtain = document.getElementById('arrival')!
 curtain.querySelector('i')!.innerHTML = crest('dawn')

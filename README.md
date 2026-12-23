@@ -19,6 +19,23 @@ See the [landscape gallery and renderer notes](RANGE.md) for the nine visual tre
 
 A first run on another PC needs Node.js 24 and a network connection to install the free packages. Once installed, the local game can run without an external art service or AI. Keep the launcher window open if it started the server. Press Ctrl+C there to stop. Local saves are under `.wrangler/state`. Keep that directory private and preserve it between sessions.
 
+## First visit, photo album and sound
+
+The first hatch starts a short series of prompts. Replay unfinished steps from **Settings → How to play → Show tips**. Use **Field guide → Show movement tips** in 3D. The sound switch is shared. Sound starts with interaction. Wind and surf follow the region and weather, and footsteps track the paws. Battery saver limits rendering to 30 frames per second and lowers the pixel count. It starts enabled on touch devices reporting at most 2 GB of memory. You can change it anytime.
+
+Choose **Take a snapshot** in Settings or the Field guide, or press P in 3D. Turn the frame on or off, save the PNG, or choose Share when the device supports [native file sharing](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share). The image comes directly from the game scene. Sharing uses the device sheet and sends only the selected image. A guest's details also offer **Share a postcard**.
+
+At any of the 12 landmarks choose **Keep** beside the snapshot title. The photo album in the Field guide holds one smaller copy per destination. Tap an empty slot to find a landmark on the map. Tap a picture to view or remove it. The album, trail discoveries and best time stay on this browser. Save full-size PNGs before clearing site data.
+
+## Install on a phone
+
+Open the shared HTTPS address and keep the recovery code. In camp Settings or the Field guide, choose **Add to Home Screen**. Where the [browser offers a deferred installation prompt](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent/prompt), the button opens it on a tap. Otherwise it displays steps for the browser menu.
+
+- In [iPhone Safari](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27), open Share, choose Add to Home Screen, turn on Open as Web App if shown, then tap Add.
+- In [Chrome for Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en), check the three-dot menu for the install or home-screen option and follow the prompt.
+
+Use the same server after installation. If the new window has no island, use **Recover island**. The installed app still needs a connection. The offline page contains only the reconnect artwork.
+
 ## See a crossing with one computer
 
 Double-click **Bridge demo.cmd** on Windows. Chrome or Edge opens two temporary windows. Leave them open for the 30-second warmup while the demo creates fresh local test accounts, hatches two companions and pairs the touching edges. It leaves the regular player profile alone. Both windows must be visible.

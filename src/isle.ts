@@ -1,3 +1,7 @@
+import { connectPower, powerButton } from './power'
+import { installButton, connectInstall } from './install'
+import { campFrame, snapshot } from './snapshot'
+import { FirstSteps } from './guide'
 import { almanac } from './almanac'
 import { day } from '../shared/config'
 import { lessons } from './lessons'
@@ -26,7 +30,7 @@ import { icon, type Icon } from './icons'
 import { clickSound, ui, scene, toast, modal, close, byId, art, tapLink, label, fail } from './ui'
 import { now, send, rotate, Conflict } from './store'
 import { copy, errorLine } from './ui'
-import { isMuted, mute, note, chirp, unlock } from './audio'
+import { environmentSound, isMuted, mute, note, chirp, unlock } from './audio'
 import './hud.css'
 
 const meters: Icon[] = ['Utensils', 'Moon', 'Gamepad2', 'Heart']
@@ -47,6 +51,7 @@ export class Island {
   visits: Visits
   journal: Journal
   games: Games
+  guide: FirstSteps
   busy = false
   private lastClock = ''
   constructor(public save: Save) {
@@ -64,6 +69,7 @@ export class Island {
     this.visits = new Visits(this)
     this.journal = new Journal(this)
     this.games = new Games(this)
+    this.guide = new FirstSteps(this)
     // Reconcile interrupted saves after a signal drop or a long app switch.
     let leftAt = 0
     const refresh = () => {
@@ -135,6 +141,7 @@ export class Island {
   }
   clock() {
     this.journal?.check()
+    this.guide?.frame()
     const s = this.save,
       t = now(),
       p = this.petData
@@ -147,6 +154,7 @@ export class Island {
     this.field.weather = weather(s, t)
     byId('weather').classList.toggle('harvest', s.yearbook?.last !== Math.floor(t / day))
     scene.dark = lighting(new Date())
+    environmentSound(s.biome, this.field.weather, scene.dark > 0.7)
     nightReplay(p)
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
     const id = [
@@ -226,6 +234,7 @@ export class Island {
     this.busy = true
     try {
       this.update(await send(this.save, a))
+      this.guide.action(a)
       return true
     } catch (e) {
       if (e instanceof Conflict) this.update(e.save)
@@ -387,13 +396,19 @@ export class Island {
       'Island settings',
       `<div class="stack">
       <a href="/" class="soft">${icon('Map')} Explore in 3D</a>
+      <button id="islandShot" class="soft">${icon('Camera')} Take a snapshot</button>
       <button class="soft" id="sound">${icon(isMuted() ? 'VolumeX' : 'Volume2')} Sound ${isMuted() ? 'off' : 'on'}</button>
       <button class="soft" id="how">${icon('CircleHelp')} How to play</button>
       <button class="soft" id="forecast">${icon('CloudSun')} Island weather</button>
+      ${powerButton()}
+      ${installButton()}
       <button class="soft" id="resetCode">${icon('KeyRound')} Recovery code</button>
       <a href="/?lab=gallery" class="soft">${icon('Sparkles')} Creature study</a>
       </div>`,
     )
+    connectInstall()
+    connectPower()
+    tapLink(byId('islandShot'), () => void snapshot(campFrame, this.save.biome + ' island'))
     byId('forecast').onclick = () => this.weather()
     byId('resetCode').onclick = () => {
       modal(
@@ -421,13 +436,16 @@ export class Island {
       note(540, 760)
       this.options()
     }
-    byId('how').onclick = () =>
+    byId('how').onclick = () => {
       modal(
         'Living together',
         `<p>Use the magnifier, pinch or scroll to zoom. Drag to look around and tap open ground to walk. Tap your friend for a cuddle or their picture to check their needs.</p>
       <p>Tap sparkling resources to collect them. Feed berries, play ball and take naps. Spend materials in Build.</p>
+      <button id="replayHints" class="soft full">${icon('Hand')} Show tips</button>
       <p>A neglected creature hides. Offer berries and give them time to come out.</p>`,
       )
+      tapLink(byId('replayHints'), () => this.guide.start())
+    }
   }
   bridge() {
     this.visits.open()

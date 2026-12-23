@@ -1,3 +1,4 @@
+import { campFrame, snapshot } from './snapshot'
 import { Faraway } from './away'
 import { wonderKeys } from '../shared/config'
 import { revealWonder } from './secrets'
@@ -630,6 +631,7 @@ export class Visits {
       `<div class="petBio"><div id="portrait"></div><div><b>${v.nick}’s friend</b><small>${timeLeft(v.pet.visit!.guestAt!)}</small></div></div>
       <div class="stack"><button class="soft" id="guestFeed">${art('berries', 'Berry', 'miniArt')} Feed a berry</button>
         <label>Outfit<select id="outfit">${outfits.map((o) => `<option ${o === v.pet.visit?.outfit ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+        <button class="soft" id="visitorCard">${icon('Send')} Share a postcard</button>
         <button class="soft" id="photo">${icon('Camera')} Save snapshot</button>
         <small>${v.pet.visit?.faraway ? 'Faraway guests return home after 24 hours. No raids or eggs.' : 'Guests return home when you reconnect or after 24 hours.'}</small>
       </div><div id="error"></div>`,
@@ -643,6 +645,7 @@ export class Visits {
         kind: 'dress',
         outfit: byId<HTMLSelectElement>('outfit').value as Outfit,
       })
+    tapLink(byId('visitorCard'), () => void snapshot(campFrame, this.s.biome + ' island'))
     byId('photo').onclick = () => {
       const img = scene.app.renderer.extract.canvas({
         target: scene.app.stage,

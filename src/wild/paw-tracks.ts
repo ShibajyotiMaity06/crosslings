@@ -1,3 +1,4 @@
+import { footfall as soundPaw } from '../audio'
 import * as T from 'three'
 import type { Surfaces } from './terrain'
 import { groundSampler, path, smooth, clamp } from './land'
@@ -258,6 +259,9 @@ export function pawTracks(scene: T.Scene, maps: Surfaces) {
       lastPrint = lastDust = -40
       held.fill(false)
     }
+    // Swimming paws never touch the terrain. Trigger a softer, slower
+    // splash from the paddle stroke instead.
+    if (position.y < -0.12 && !jumped && !rest && speed > 0.48 && air < 0.032) soundPaw(true)
     for (let i = 0; i < planted.length; i++) {
       const set = planted[i] && !rest && speed > 0.48 && air < 0.032 && !jumped
       const footfall = set && !held[i]
@@ -267,6 +271,7 @@ export function pawTracks(scene: T.Scene, maps: Surfaces) {
       const x = paw.x - 0.034 * Math.sin(angle),
         z = paw.z - 0.034 * Math.cos(angle)
       const y = sample(x, z)
+      soundPaw(y < 0.095)
       if (y < 0.095 || Math.abs(y + 0.039 - paw.y) > 0.132) continue
       const beach = 1 - smooth(1.85, 3.64, y)
       const road = 1 - smooth(1.14, 2.05, path(x, z))

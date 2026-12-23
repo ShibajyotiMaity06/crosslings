@@ -1,3 +1,4 @@
+import { saving, onPowerChange, campResolution } from './power'
 import { Application, Assets, Container, Sprite, Texture, Graphics } from 'pixi.js'
 import { type Genes, mascot, seedRandom } from '../shared/genes'
 import { Actor, gait, type Pose } from './creature'
@@ -62,11 +63,7 @@ export class Scene {
     await this.app.init({
       background: '#137e95',
       autoDensity: true,
-      resolution: Math.min(
-        devicePixelRatio,
-        2,
-        Math.max(1, Math.sqrt(2_750_000 / (innerWidth * innerHeight))),
-      ),
+      resolution: campResolution(),
       resizeTo: window,
       preference: 'webgl',
       powerPreference: 'low-power',
@@ -105,13 +102,28 @@ export class Scene {
       this.cursor = this.coords(e)
       this.lastMove = this.t
     })
-    app.ticker.maxFPS = 60
+    const resize = () => {
+      const resolution = campResolution()
+      if (Math.abs(app.renderer.resolution - resolution) > 0.001)
+        app.renderer.resize(innerWidth, innerHeight, resolution)
+    }
+    onPowerChange(resize)
+    window.addEventListener('resize', resize)
+    let limit = 0
+    function budget() {
+      // Pixi keeps the island animated behind the dialogue while the UI
+      // and multiplayer events continue on their own clocks.
+      const target = document.getElementById('dialog') ? 15 : saving() ? 30 : 60
+      if (limit !== target) app.ticker.maxFPS = limit = target
+    }
+    budget()
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) app.stop()
       else app.start()
     })
     app.ticker.add(() => {
       if (document.hidden) return
+      budget()
       const dt = Math.min(app.ticker.deltaMS * 0.001, 0.08)
       this.t += dt
       this.layout()

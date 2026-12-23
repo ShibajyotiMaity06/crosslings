@@ -12,7 +12,7 @@ import { growth } from '../shared/memory'
 import { Household } from './household'
 import { Camera } from './camera'
 import { freshBerry, makeBall } from './playthings'
-import { note, chirp } from './audio'
+import { note, chirp, footfall } from './audio'
 
 const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const loc = (a: readonly number[]) => ({ x: a[0], y: a[1] })
@@ -371,6 +371,7 @@ export class Field {
         walk = true
         if (this.step > this.lastFoot + 29) {
           this.lastFoot = this.step
+          footfall()
           this.prints.push({ ...this.pos, at: t, side: this.prints.at(-1)?.side === 1 ? -1 : 1 })
         }
       }

@@ -1,3 +1,4 @@
+import { saveHint } from './guide'
 import { rules as R } from '../shared/config'
 import { type Save, active } from '../shared/life'
 import { personalities } from '../shared/genes'
@@ -38,8 +39,19 @@ export function welcomeEgg(s: Save, enter: (next: Save) => void) {
 }
 function warm(s: Save, enter: (next: Save) => void) {
   const key = 'warm-' + s.id
+  let previous = 0
+  try {
+    previous = Number(localStorage.getItem(key)) || 0
+  } catch {}
+  function storeProgress() {
+    try {
+      localStorage.setItem(key, String(elapsed))
+    } catch {
+      /* Still hatch in memory. */
+    }
+  }
   let held = false,
-    elapsed = Math.min(R.warm, Math.max(0, Number(localStorage.getItem(key)) || 0)),
+    elapsed = Math.min(R.warm, Math.max(0, previous)),
     last = 0
   let hatching = false,
     saveSecond = -1
@@ -65,7 +77,7 @@ function warm(s: Save, enter: (next: Save) => void) {
     if (saveSecond !== sec) {
       if (sec % 4 === 0 && held) note(545 + progress * 625, 700 + progress * 625, 0, 0.32, 0.11)
       saveSecond = sec
-      localStorage.setItem(key, String(elapsed))
+      storeProgress()
     }
   }
   const start = () => {
@@ -81,7 +93,7 @@ function warm(s: Save, enter: (next: Save) => void) {
     held = false
     egg.classList.remove('warming')
     if (byId('warmhint')) byId('warmhint').textContent = 'Hold again to keep warming'
-    localStorage.setItem(key, String(elapsed))
+    storeProgress()
   }
   const pauseWhenHidden = () => {
     if (document.hidden && held) stop()
@@ -101,7 +113,9 @@ function warm(s: Save, enter: (next: Save) => void) {
         throw e
       })
       document.removeEventListener('visibilitychange', pauseWhenHidden)
-      localStorage.removeItem(key)
+      try {
+        localStorage.removeItem(key)
+      } catch {}
       const pet = active(next)!
       chirp(pet.genes)
       ;[523, 659, 784, 1047, 1319].forEach((hz, i) => note(hz, hz, i * 0.109, 0.66, 0.138))
@@ -127,6 +141,7 @@ function warm(s: Save, enter: (next: Save) => void) {
       tapLink(byId('enter'), () => {
         scene.advance = undefined
         little.destroy()
+        saveHint('island-' + next.id, 'on')
         enter(next)
       })
     } catch (e) {

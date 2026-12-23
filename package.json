@@ -25,7 +25,9 @@
     "duo": "node tools/play.mjs --pair",
     "photos": "tsx tools/photos.mjs",
     "test:festival": "node tests/festival.mjs",
-    "test:range": "node tests/range.mjs"
+    "test:range": "node tests/range.mjs",
+    "test:polish": "node tests/album.mjs && node tests/audio.mjs && node tests/power.mjs && node tests/postcards.mjs && node tests/trail-visit.mjs",
+    "test:navigation": "node tests/navigation.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

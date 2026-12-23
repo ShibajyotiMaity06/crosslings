@@ -55,6 +55,7 @@ export class Games {
     )
   }
   hub() {
+    this.game.guide?.games()
     const live = weekend(now())
     const d = modal(
       'Island games',

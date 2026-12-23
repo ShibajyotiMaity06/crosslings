@@ -1,6 +1,7 @@
 // Export the precise UV charts and triangle soup of the runtime village.
 import { Scene, Texture, Vector3 } from 'three'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { Barriers } from '../src/wild/barriers.ts'
 import { harbour } from '../src/wild/harbour.ts'
 import { pageSize, sheetHeight } from '../src/wild/lightcharts.ts'
 import { palettes } from '../src/wild/palette.ts'
@@ -10,6 +11,7 @@ export function geometry(biome) {
   const world = {
     biome,
     scene: new Scene(),
+    barriers: new Barriers(),
     structures: [],
     detail: [],
     maps: {

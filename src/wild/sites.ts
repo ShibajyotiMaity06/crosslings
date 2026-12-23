@@ -30,7 +30,7 @@ export function sites(w: World) {
   for (const p of places) {
     const { x, z, id } = p
     if (id === 0) continue
-    const s = new Mason(w.scene, w.maps, x, z, id)
+    const s = new Mason(w.scene, w.maps, x, z, id, w.barriers)
     if (id === 9) armillary(w, x, z)
     if (id === 1) s.arch(0.31)
     else if (id === 2) stag(w, x, z)

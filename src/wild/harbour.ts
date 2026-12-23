@@ -67,6 +67,8 @@ function workshop(w: World, work: Timber, fine: Timber, lot: Lot, index: number)
     for (let k = -1; k <= 1; k++) {
       const u = side * (half - 0.37),
         v = k * (depth - 0.44)
+      const support = point(u, 0, v)
+      w.barriers.post(support.x, support.z, 0.38)
       work.beam(point(u, -1.29, v), point(u, base, v), 0.366, timber, 6, 0.86, 5)
       fine.beam(point(u, 0.16, v), point(u, 0.37, v), 0.404, 0x809694, 13, 1, 6)
       if (k !== 0) {
@@ -367,6 +369,7 @@ function saltMill(w: World, work: Timber, fine: Timber, m: T.Material) {
   const stone = w.biome === 'Desert' ? 0xffdbaa : 0xffedde
   const roof = palette[w.biome][0][0]
   const pay = 0xdbcfc1
+  w.barriers.post(at.x, at.z, 6.83)
   // Tapered masonry mill and the projecting wooden gallery.
   work.profile(
     at,

@@ -197,6 +197,7 @@ export const range = {
   discover: 10,
   reach: 5.5,
   trailWidth: 2.1,
+  bodyRadius: 0.372,
   trailTime: 85,
   places: [
     ['Pinewatch', 0, 300, 'Your camp overlooks the lake.'],

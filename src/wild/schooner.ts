@@ -1,3 +1,4 @@
+import { beam } from './barriers'
 import * as T from 'three'
 import { Timber, harbourMaterial } from './joinery'
 import { vec } from './artisan'
@@ -34,7 +35,6 @@ function hull(wood: Timber, rig: Timber, detailed: boolean) {
     [1.86, 1.098],
     [2.31, 1.023],
   ]
-  const beam = (x: number) => 3.38 * (1 - 0.61 * Math.abs(x) ** 2.33 - 0.39 * Math.max(0, x) ** 2.8)
   const sheer = (x: number) => 1.33 * Math.abs(x) ** 3 + 0.59 * Math.max(0.0, -x) ** 3
   const at = (i: number, j: number, side: number) => {
     const [y, r] = rails[j]
@@ -365,6 +365,7 @@ export function anchorage(w: World, material: T.Material) {
       boat.add(m)
     }
     w.scene.add(boat)
+    w.barriers.schooner(boat)
     w.structures.push(hull)
     const phase = id * 1.619
     const anchor = vec(x, 0, z)

@@ -249,6 +249,11 @@ export function arcade() {
 
 export function aqueduct(w: World) {
   const masonry = arcade()
+  for (let i = 2; i <= 8; i++) {
+    const base = archFoot(i),
+      edge = archFoot(i + 1).sub(archFoot(i - 1))
+    w.barriers.pier(base.x, base.z, 10.8, 14.5, Math.atan2(-edge.z, edge.x))
+  }
   const stone = channelStone(w)
   clearSight(stone, w.maps)
   const building = new T.Mesh(masonry.geometry(), stone)

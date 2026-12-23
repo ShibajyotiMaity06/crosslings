@@ -1,3 +1,5 @@
+import { Barriers } from './barriers'
+import { saving, onPowerChange } from '../power'
 import * as T from 'three'
 import { headlands } from './horizon'
 import { sightLine, frameSummit, boomLength } from './sight'
@@ -63,10 +65,17 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     camera.updateProjectionMatrix()
     r.setPixelRatio(
       Math.min(devicePixelRatio, Math.sqrt((compact ? 910000 : 1900000) / innerWidth / innerHeight)) *
-        scale,
+        scale *
+        (saving() ? 0.78 : 1),
     )
     r.setSize(innerWidth, innerHeight, false)
   }
+  onPowerChange(() => {
+    if (auto) scale = 1
+    cooldown = 1
+    frames = cost = 0
+    resize()
+  })
   window.addEventListener('resize', resize)
   resize()
   const maps = await surfaces(biome)
@@ -85,6 +94,7 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
   const prints = pawTracks(scene, maps)
   pet.solar.value = sky.vector
   scene.add(pet.fox)
+  const barriers = new Barriers()
   const structures: T.Object3D[] = [],
     detail: Array<(eye: T.Vector3) => void> = []
   const clear = sightLine(structures)
@@ -106,18 +116,29 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       woods.update(tx, tz)
     }
   }
+  // Ease from the portrait lens to the following camera without rendering
+  // another scene. Use offsets from the fox so movement works at once.
+  const eyeOffset = new T.Vector3(),
+    lookOffset = new T.Vector3()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let transition = 1,
+    titleFov = 48
   let lastShadow = -1
   r.shadowMap.autoUpdate = false
   let elapsed = 0,
     previous = 0
   const state = { title: true, yaw: 0, pitch: 0.21, zoom: 4.4, speed: 0, air: 0, rest: false }
   let onFrame = (_dt: number) => {}
+  let snap: ((frame: HTMLCanvasElement) => void) | undefined
   function tick(now: number) {
+    if (document.hidden) return
+    const covered = !!document.getElementById('dialog')
+    const interval = covered ? 1000 / 12 : saving() ? 1000 / 30 : 0
+    if (!snap && now - previous < interval - 1) return
     const raw = (now - previous) * 0.001
     const dt = clamp(raw, 0, 0.1)
     previous = now
-    if (document.hidden) return
-    adjust(raw)
+    if (!covered) adjust(raw)
     r.info.reset()
     elapsed += dt
     onFrame(dt)
@@ -149,6 +170,10 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       const inset = portrait ? 1.15 + 0.198 * tight : -2.02 + 2.09 * tight
       camera.position.set(x - 0.77, y + 1.19, z + distance)
       aim.set(x + inset, y + (portrait ? 1.38 - 1.22 * lift : 2.04), z - 8)
+      transition = reduced.matches ? 1 : 0
+      titleFov = camera.fov
+      eyeOffset.copy(camera.position).sub(player)
+      lookOffset.copy(aim).sub(player)
     } else {
       camera.fov = camera.aspect < 0.94 ? 67 : 59
       const length = boomLength(state.zoom, state.pitch, state.yaw + pet.fox.rotation.y)
@@ -163,6 +188,13 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       )
       clear(camera.position, aim, dt)
       frameSummit(camera.position, aim, state.pitch, camera.fov)
+      if (transition < 1) {
+        transition = Math.min(1, transition + dt / 0.79)
+        const f = 1 - T.MathUtils.smootherstep(transition, 0, 1)
+        camera.fov += (titleFov - camera.fov) * f
+        camera.position.sub(player).lerp(eyeOffset, f).add(player)
+        aim.sub(player).lerp(lookOffset, f).add(player)
+      }
     }
     pet.place(x, z, state.air)
     pet.animate(elapsed, state.speed, state.air, state.rest, maps.wind.value, maps.wetness.value)
@@ -179,19 +211,38 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     woods.visible(camera)
     mountains.visible(camera)
     for (const update of detail) update(camera.position)
-    lake(r, camera, elapsed, scale < 0.85, player, state.speed)
-    if (elapsed - lastShadow > (state.speed > 0 ? (scale < 0.85 ? 0.042 : 0.022) : 0.084)) {
+    const lightMode = saving() || scale < 0.85
+    lake(r, camera, elapsed, lightMode, player, state.speed)
+    if (
+      elapsed - lastShadow >
+      (state.speed > 0 ? (lightMode ? 0.042 : 0.022) : lightMode ? 0.14 : 0.084)
+    ) {
       r.shadowMap.needsUpdate = true
       lastShadow = elapsed
     }
     finish.render(scene)
+    if (snap) {
+      // Read synchronously after the final pass without keeping the
+      // drawing buffer alive during ordinary play.
+      const frame = document.createElement('canvas')
+      frame.width = r.domElement.width
+      frame.height = r.domElement.height
+      frame.getContext('2d')!.drawImage(r.domElement, 0, 0)
+      snap(frame)
+      snap = undefined
+    }
   }
   refresh()
   r.setAnimationLoop(tick)
   return {
     structures,
+    barriers,
     detail,
     renderer: r,
+    capture: () =>
+      new Promise<HTMLCanvasElement>((resolve) => {
+        snap = resolve
+      }),
     biome,
     pet,
     airborne,

@@ -1,3 +1,4 @@
+import type { Barriers } from './barriers'
 import * as T from 'three'
 import { lampGlass, cloth as woven, climber } from './glass'
 import { clearSight } from './sight'
@@ -94,6 +95,7 @@ export class Mason {
     x: number,
     z: number,
     id: number,
+    private barriers: Barriers,
   ) {
     this.origin = at(x, ground(x, z), z)
     this.random = seedRandom(6134 + id * 319)
@@ -563,6 +565,7 @@ export class Mason {
   ) {
     const o = this.origin.clone().add(at(dx, 0, dz))
     o.y = ground(o.x, o.z)
+    this.barriers.post(o.x, o.z, r + 0.34)
     let bottom = 0
     for (let n = 0; n < 14; n++) {
       const q = o.clone().add(point((n * tau) / 14, r + 1))
@@ -675,6 +678,8 @@ export class Mason {
         const left = Math.sqrt(Math.max(0, (r + 0.311) ** 2 - (y - h) ** 2))
         this.block(local(sign * (left + 4.9) * 0.5, y), 4.97 - left, 0.751, 2.31, yaw, 0, 0xb1a595)
       }
+      const base = local(sign * r, 0)
+      this.barriers.pier(base.x, base.z, 0.84, 2.38, yaw)
       const height = ground(local(sign * r, 0).x, local(sign * r, 0).z) - c.y
       for (let k = Math.floor(height) - 1; k < h; k++) {
         this.block(local(sign * r, k + 0.477), 0.84, 1.022, 2.38, yaw, 0, 0xcfc3ab, true)
@@ -801,6 +806,7 @@ export class Mason {
     const normal = point(yaw, 1)
     for (const side of [-1, 1]) {
       const base = c.clone().addScaledVector(right, 3.2 * side)
+      this.barriers.pier(base.x, base.z, 1.59, 2.15, yaw)
       const first = Math.min(-1, Math.floor(ground(base.x, base.z) - c.y) - 2)
       for (let j = first; j < 5; j++) {
         this.block(base.clone().add(at(0, j + 0.5, 0)), 1.52, 1.013, 1.66, yaw)

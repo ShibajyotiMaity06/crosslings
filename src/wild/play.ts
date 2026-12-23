@@ -1,3 +1,8 @@
+import { pinHere, showAlbum } from './album'
+import { connectPower, powerButton } from '../power'
+import { installButton, connectInstall } from '../install'
+import { snapshot } from '../snapshot'
+import { trailHints } from '../guide'
 import '@fontsource/marcellus/latin-400.css'
 import '@fontsource-variable/manrope/index.css'
 import '../game.css'
@@ -5,12 +10,12 @@ import '../story.css'
 import './style.css'
 import { landscape, type World } from './world'
 import { clamp, ground, distance, places } from './land'
-import { range as R } from '../../shared/config'
+import { range as R, meetup as M } from '../../shared/config'
 import { active, lighting, weather, type Save } from '../../shared/life'
 import { root, ui, byId, toast, modal, close, fail } from '../ui'
 import { resume, now, send } from '../store'
 import { icon } from '../icons'
-import { note, unlock } from '../audio'
+import { note, unlock, mute, isMuted, environmentSound } from '../audio'
 import { sites, arrivalYaw } from './sites'
 import { crest } from '../logo'
 
@@ -76,7 +81,11 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     /* Missing local trail records do not affect the island. */
   }
   function persist() {
-    localStorage.setItem(key, JSON.stringify({ found: [...found], best }))
+    try {
+      localStorage.setItem(key, JSON.stringify({ found: [...found], best }))
+    } catch {
+      /* Explore even when browser storage is disabled. */
+    }
   }
   let target = places.find((a) => !found.has(a.id)) || places[0]
   const companion = save && active(save)
@@ -85,15 +94,52 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   state.pitch = 0.17
   pet.fox.rotation.y = -state.yaw
   function light() {
-    if (!save) return
+    if (!save) {
+      environmentSound(w.biome, 'Clear', false)
+      return
+    }
     const dark = lighting(new Date())
     const climate = weather(save, now())
+    environmentSound(w.biome, climate, dark > 0.7)
     w.sky.light(dark, climate === 'Showers' ? 0.73 : climate === 'Snowfall' ? 0.32 : 0)
     w.airborne.set(climate)
     w.woods.light(dark)
   }
   light()
   window.setInterval(light, 60000)
+  // An invitation can be accepted while its sender is in the 3D view.
+  // Only pending visits need recurring checks. Trail inputs remain local.
+  let requesting = false
+  async function reconcile() {
+    if (!save || requesting || document.hidden || !navigator.onLine) return
+    requesting = true
+    try {
+      const next = await resume()
+      if (
+        !next ||
+        next.id !== save.id ||
+        next.active !== save.active ||
+        next.meeting ||
+        next.travelling ||
+        active(next)?.location !== next.id
+      ) {
+        location.replace('/?view=camp')
+        return
+      }
+      if (next.revision >= save.revision) save = next
+    } catch {
+      /* The next foreground check retries. */
+    } finally {
+      requesting = false
+    }
+  }
+  if (save) {
+    document.addEventListener('visibilitychange', () => void reconcile())
+    window.addEventListener('online', () => void reconcile())
+    window.setInterval(() => {
+      if (save?.trip) void reconcile()
+    }, M.pollMs)
+  }
   ui.innerHTML = `<div class="wHud">
  <button id="wMap" aria-label="Trail map">${icon('Map', 24)}<span><b id="wArea">Pinewatch</b><small id="wCount"></small></span></button>
  <button id="wMenu" aria-label="Field guide">${icon('BookOpen', 21)} <span>Field guide</span></button>
@@ -102,6 +148,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
  <button id="wRun"></button>
  <div id="stick">${bezel()}<i></i></div><button id="leap" aria-label="Jump">${icon('ArrowUpFromLine')}</button>
  <div id="wDiscover"></div></div>`
+  const hints = trailHints()
   const held = new Set<string>()
   let dx = 0,
     dz = 0,
@@ -118,27 +165,53 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     bearing = byId('bearing'),
     area = byId('wArea'),
     joy = byId('stick')
+  const discovered = byId('wCount'),
+    noticeLabel = byId('wDiscover')
+  const pointer = bearing.querySelector('i')!,
+    direction = bearing.querySelector('span')!
+  const caption = (el: HTMLElement, text: string) => {
+    if (el.textContent !== text) el.textContent = text
+  }
   function reset() {
+    state.speed = 0
     held.clear()
     dx = dz = 0
     look = stick = -1
     joy.querySelector('i')!.style.transform = ''
   }
   function jump() {
+    unlock()
     if (!state.air && p.y > 0.05 && !state.rest) {
+      hints.act(2)
       velocity = R.jump
       state.air = 0.02
     }
   }
   function moveTo(id: number) {
     const place = places[id]
+    if (
+      distance(p.x, p.z, place.x, place.z) > R.discover &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      canvas.animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 480, easing: 'ease-out' })
+    }
     p.set(place.x, ground(place.x, place.z), place.z)
     state.yaw = arrivalYaw[id] ?? 0
     state.air = velocity = 0
     check = -1
     close()
   }
-  function map() {
+  const owner = save?.id || 'roam'
+  function picture() {
+    const place = places.find((v) => distance(v.x, v.z, p.x, p.z) < R.discover)
+    void snapshot(
+      w.capture,
+      place?.name || area.textContent || 'Northern range',
+      place ? pinHere(owner, place.id) : undefined,
+    )
+  }
+  function map(site = target.id) {
+    hints.act(3)
     reset()
     modal(
       'Northern range',
@@ -163,7 +236,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       }
       if (found.has(id)) byId('travel').onclick = () => moveTo(id)
     }
-    select(target.id)
+    select(site)
     document
       .querySelectorAll<HTMLButtonElement>('[data-site]')
       .forEach((b) => (b.onclick = () => select(Number(b.dataset.site))))
@@ -178,26 +251,48 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
    <p>Race through the six gold rings from Pinewatch to Stag Point. ${best ? 'Best time ' + best.toFixed(1) + ' s.' : ''}</p>
    <div class="wLinks"><button id="home">Return to Pinewatch</button>
    <button id="race">Start trail run</button>
+   <button id="rangeShot">Take a snapshot</button>
+   <button id="viewsBook">Photo album</button>
+   <button id="wTips">Show movement tips</button>
+   <button id="trailSound" aria-pressed="${!isMuted()}">Sound ${isMuted() ? 'off' : 'on'}</button>
+   ${powerButton()}
+      ${installButton()}
    ${save ? `<a href="/?view=camp">Camp · Care, build & bridge</a>` : '<a href="/?view=camp&entry=create">Start an island</a><a href="/">Main menu</a>'}
    </div>`,
     )
+    connectInstall()
+    connectPower()
+    byId('trailSound').onclick = () => {
+      mute(!isMuted())
+      byId('trailSound').textContent = 'Sound ' + (isMuted() ? 'off' : 'on')
+      byId('trailSound').setAttribute('aria-pressed', String(!isMuted()))
+      note(540, 760)
+    }
+    byId('rangeShot').onclick = picture
+    byId('viewsBook').onclick = () => void showAlbum(owner, map)
+    byId('wTips').onclick = () => {
+      close()
+      hints.again()
+    }
     byId('home').onclick = () => moveTo(0)
     byId('race').onclick = startRun
   }
   function startRun() {
+    hints.stop()
     moveTo(0)
     check = 0
     started = performance.now()
     toast('Pass through all six gold rings')
   }
   byId('wMenu').onclick = guide
-  byId('wMap').onclick = map
+  byId('wMap').onclick = () => map()
   run.onclick = () => {
     if (check < 0) startRun()
     else check = -1
   }
   window.addEventListener('keydown', (e) => {
     if (byId('dialog')) return
+    if (!e.repeat) unlock()
     held.add(e.code)
     if (e.repeat) return
     if (e.code === 'Space') {
@@ -205,6 +300,10 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       jump()
     }
     if (e.code === 'KeyM') map()
+    if (e.code === 'KeyP') {
+      reset()
+      picture()
+    }
     if (e.code === 'Escape') guide()
   })
   window.addEventListener('keyup', (e) => held.delete(e.code))
@@ -219,6 +318,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   }
   canvas.onpointermove = (e) => {
     if (e.pointerId !== look) return
+    if (Math.abs(e.clientX - ox) + Math.abs(e.clientY - oy) > 1) hints.act(1)
     state.yaw += (e.clientX - ox) * 0.005
     state.pitch = clamp(state.pitch + (e.clientY - oy) * 0.004, -0.44, 0.92)
     ox = e.clientX
@@ -270,14 +370,23 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
               ? R.sprint
               : R.walk)
     if (state.speed > 0) {
+      hints.act(0)
       const yaw = state.yaw + Math.atan2(a, b)
       const delta = -yaw - pet.fox.rotation.y
       pet.fox.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 12)
       const step = dt * state.speed
-      p.x = clamp(p.x + Math.sin(yaw) * step, -R.edge + 3, R.edge - 3)
-      p.z = clamp(p.z - Math.cos(yaw) * step, -R.edge + 3, R.edge - 3)
-      if (state.air < 0.43) w.woods.collide(p)
-    }
+      const oldX = p.x,
+        oldZ = p.z
+      w.barriers.move(p, Math.sin(yaw) * step, -Math.cos(yaw) * step)
+      p.x = clamp(p.x, -R.edge + 3, R.edge - 3)
+      p.z = clamp(p.z, -R.edge + 3, R.edge - 3)
+      if (state.air < 0.43) {
+        w.woods.collide(p)
+        w.barriers.resolve(p)
+      }
+      // Shorten the stride when a wall arrests movement.
+      if (dt > 0) state.speed = Math.min(state.speed, Math.hypot(p.x - oldX, p.z - oldZ) / dt)
+    } else w.barriers.resolve(p, false)
     velocity -= R.gravity * dt
     state.air = Math.max(0, state.air + velocity * dt)
     if (!state.air) velocity = 0
@@ -294,15 +403,15 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
         found.add(q.id)
         persist()
         notice = clock + 3.5
-        byId('wDiscover').textContent = q.name
+        noticeLabel.textContent = q.name
         note(392, 440)
         note(659, 659, 0.12, 0.67)
         if (target === q) target = places.find((v) => !found.has(v.id)) || places[0]
       }
     }
-    byId('wDiscover').hidden = clock > notice
-    area.textContent = nearest.name
-    byId('wCount').textContent = found.size + ' / ' + places.length + ' discovered'
+    if (noticeLabel.hidden !== clock > notice) noticeLabel.hidden = clock > notice
+    caption(area, nearest.name)
+    caption(discovered, found.size + ' / ' + places.length + ' discovered')
     let x: number = target.x,
       z: number = target.z,
       name: string = target.name
@@ -313,11 +422,11 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
       ring.position.set(x, ground(x, z) + 1.28, z)
       ring.rotation.y = check === 0 ? 0 : 0.75
       name = 'Gate ' + (check + 1)
-      run.textContent = check + 1 + ' / 6   ·   ' + elapsed.toFixed(1) + ' s   ×'
+      caption(run, check + 1 + ' / 6   ·   ' + elapsed.toFixed(1) + ' s   ×')
       if (elapsed > R.trailTime) {
         check = -1
         toast('Time up. Try the trail again.')
-      } else if (distance(p.x, p.z, x, z) < 2.1) {
+      } else if (distance(p.x, p.z, x, z) < R.trailWidth) {
         note(330 + check * 60, 440 + check * 60)
         if (++check === R.run.length) {
           check = -1
@@ -332,16 +441,19 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
               .catch(fail)
         }
       }
-    } else run.textContent = 'Trail run' + (best ? '  ·  ' + best.toFixed(1) + ' s' : '')
+    } else caption(run, 'Trail run' + (best ? '  ·  ' + best.toFixed(1) + ' s' : ''))
     const angle = Math.atan2(x - p.x, p.z - z) - state.yaw
     const diff = Math.atan2(Math.sin(angle), Math.cos(angle))
-    bearing.querySelector('span')!.textContent =
+    caption(
+      direction,
       (diff < -0.5 ? '‹  ' : '') +
-      name +
-      '  ·  ' +
-      Math.round(distance(x, z, p.x, p.z)) +
-      ' m' +
-      (diff > 0.5 ? '  ›' : '')
-    bearing.querySelector('i')!.style.transform = 'translateX(' + clamp(diff * 80, -72, 72) + 'px)'
+        name +
+        '  ·  ' +
+        Math.round(distance(x, z, p.x, p.z)) +
+        ' m' +
+        (diff > 0.5 ? '  ›' : ''),
+    )
+    const offset = 'translateX(' + Number(clamp(diff * 80, -72, 72).toFixed(1)) + 'px)'
+    if (pointer.style.transform !== offset) pointer.style.transform = offset
   })
 }

@@ -1,0 +1,109 @@
+#game #firstSteps {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 84vw;
+  padding: 4px 4px 4px 14px;
+  gap: 9px;
+  border: 1px solid #f2d1999c;
+  border-radius: 5px;
+  color: #ffedbe;
+  background: linear-gradient(110deg, #122b33ec, #14222af0);
+  font:
+    620 13px/1.3 'Manrope Variable',
+    system-ui,
+    sans-serif;
+  box-shadow: 0 3px 16px #0b17234a;
+  pointer-events: none;
+  z-index: 2;
+}
+#game #firstSteps[hidden] {
+  display: none;
+}
+#firstSteps span {
+  display: flex;
+  color: #ffdf9c;
+}
+#firstSteps b {
+  font-weight: 630;
+}
+#game #firstSteps button {
+  width: 34px;
+  height: 34px;
+  pointer-events: auto;
+  color: #dcc69b;
+}
+#game .campGuide {
+  bottom: max(171px, 21vh);
+}
+#game .trailGuide {
+  top: calc(var(--top) + 79px);
+}
+#game .tipMarker,
+#game .guided,
+#game .guided.tool > span {
+  outline: 2px solid #ffdc83;
+  outline-offset: 3px;
+  box-shadow: 0 0 17px #ffc555b3;
+  animation: hintGlow 1.8s ease-in-out infinite;
+}
+#game .guided.tool {
+  box-shadow: none;
+  animation: none;
+  outline: none;
+}
+#game .tipMarker {
+  position: absolute;
+  translate: -50% -50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@keyframes hintGlow {
+  50% {
+    outline-offset: 7px;
+    outline-color: #fff8d9;
+    box-shadow: 0 0 21px #ffc56060;
+  }
+}
+@media (max-width: 690px) and (orientation: portrait) {
+  #game .campGuide {
+    bottom: max(135px, 22vh);
+  }
+  #game .trailGuide {
+    top: calc(var(--top) + 119px);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #game .campGuide {
+    bottom: calc(var(--bottom) + 24px);
+    left: 2%;
+    translate: 0;
+    font-size: 11px;
+    gap: 5px;
+    padding-left: 9px;
+  }
+  #game .trailGuide {
+    top: calc(var(--top) + 56px);
+  }
+}
+@media (max-width: 710px) and (orientation: landscape) {
+  #game .campGuide {
+    bottom: unset;
+    top: 70px;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game .tipMarker,
+  #game .guided,
+  #game .guided.tool > span {
+    animation: none;
+  }
+}

@@ -170,6 +170,22 @@
   font-size: 10px;
   color: #ebe8df;
 }
+@keyframes takeTrail {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wHud {
+    animation: takeTrail 0.48s ease-out;
+  }
+  #place {
+    animation: takeTrail 0.23s ease-out;
+  }
+}
 .wHud {
   display: flex;
   justify-content: space-between;
