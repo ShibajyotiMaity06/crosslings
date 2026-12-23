@@ -2,7 +2,7 @@ import { garland, glimmer } from './pier'
 import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { type Save, active, weather } from '../shared/life'
 import { type Resource, resources, type Building, buildings, rules as R } from '../shared/config'
-import { raid as Raid } from '../shared/config'
+import { almanac, raid as Raid, festival as F, training as T } from '../shared/config'
 import { type Mood } from './creature'
 import { scene, toast } from './ui'
 import { now } from './store'
@@ -48,7 +48,10 @@ export class Field {
   private garlands = [garland(0), garland(1)]
   private highlights = new Map<Resource, Sprite>()
   private treat = freshBerry()
+  private berry = this.treat.texture
   private fedAt = -10
+  private relic?: Sprite
+  private circle?: { start: number; center: Point; id: string }
   private construction = new Map<Building, number>()
   lock = false
   onGather?: (kind: Resource) => void
@@ -147,6 +150,19 @@ export class Field {
     scene.atmosphere.buildings(s.built)
     this.household.refresh(s)
     this.stockpile()
+    if (s.relics && !this.relic) {
+      this.relic = new Sprite()
+      this.relic.anchor.set(0.5)
+      this.relic.position.set(...F.relic)
+      scene.front.addChild(this.relic)
+      const jewel = this.relic
+      void Assets.load<Texture>('/art/moonstone.webp')
+        .then((texture) => {
+          jewel.texture = texture
+          jewel.setSize(79, 79)
+        })
+        .catch(() => (jewel.visible = false))
+    }
     this.weather = weather(s, now())
     const p = active(s)!
     if (
@@ -182,11 +198,41 @@ export class Field {
     this.mood = mood
     this.until = scene.t + seconds
   }
+  spin() {
+    const p = active(this.save)!
+    const done = () => {
+      this.react('happy', 1.1)
+      this.burst({ x: this.pos.x, y: this.pos.y - 50 }, 'heart')
+      chirp(p.genes)
+    }
+    if (scene.reduced) {
+      done()
+      return
+    }
+    this.playing = false
+    const center = { x: clamp(this.pos.x, -125, 125), y: clamp(this.pos.y - 28, -12, 48) }
+    this.walk({ x: center.x, y: center.y + T.radius * 0.6 }, () => {
+      this.circle = { start: scene.t, center, id: p.id }
+      this.after = done
+      this.burst(center, 'ring')
+    })
+  }
+  come() {
+    this.playing = false
+    const destination = { x: 0, y: 122 }
+    this.burst(destination, 'ring')
+    this.walk(destination, () => {
+      this.react('happy', 1.3)
+      this.burst({ x: this.pos.x, y: this.pos.y - 59 }, 'heart')
+      chirp(active(this.save)!.genes)
+    })
+  }
   walk(p: Point, done?: () => void) {
+    this.circle = undefined
     this.target = bounded(p)
     this.after = done
   }
-  feed() {
+  feed(asset?: string) {
     const p = active(this.save)!
     if (p.hidden) {
       toast('Give it a moment. Your friend is feeling shy.')
@@ -194,6 +240,15 @@ export class Field {
     }
     this.react('eat', 1.65)
     this.fedAt = scene.t
+    this.treat.texture = this.berry
+    if (asset) {
+      const key = this.fedAt
+      void Assets.load<Texture>('/art/' + asset + '.webp')
+        .then((tex) => {
+          if (this.fedAt === key) this.treat.texture = tex
+        })
+        .catch(() => {})
+    }
     chirp(p.genes)
   }
   toss(p?: Point) {
@@ -265,10 +320,40 @@ export class Field {
   frame(dt: number) {
     const t = scene.t,
       pet = active(this.save)!
+    if (this.relic) this.relic.y = F.relic[1] + (scene.reduced ? 0 : Math.sin(t * 1.56) * 6)
     let dx = 0,
       dy = 0,
       walk = false
     const scale = this.companionScale
+    if (this.circle) {
+      const { start, center, id } = this.circle
+      if (
+        pet.id !== id ||
+        pet.sleeping ||
+        pet.hidden ||
+        pet.location !== this.save.id ||
+        this.save.travelling
+      ) {
+        this.circle = undefined
+        this.after = undefined
+      } else {
+        const f = clamp((t - start) / T.spinTime)
+        const a = TAU * f
+        const x = center.x + T.radius * Math.sin(a),
+          y = center.y + T.radius * 0.6 * Math.cos(a)
+        dx = Math.cos(a)
+        dy = -Math.sin(a)
+        this.step += Math.hypot(x - this.pos.x, y - this.pos.y) / scale
+        this.pos = { x, y }
+        walk = true
+        if (f >= 1) {
+          this.circle = undefined
+          const done = this.after
+          this.after = undefined
+          done?.()
+        }
+      }
+    }
     if (this.target) {
       const dist = d(this.target, this.pos)
       const step = Math.min(274 * dt, dist)
@@ -436,6 +521,41 @@ export class Field {
           } else flash(g, x, y, 12 * (1 - u))
         }
     }
+    const year = almanac.colors.findIndex((v) => v.climate === this.weather)
+    if (year >= 0) {
+      const tint = almanac.colors[year].tint
+      const clock = scene.reduced ? 0 : t
+      for (let i = 0; i < (year === 0 ? 108 : 60); i++) {
+        const w = clock * (0.63 + (i % 7) * 0.084)
+        const x =
+          ((i * 461 + 2000 + w * (year === 3 ? 196 : year === 1 ? 66 : 23)) % 1580) -
+          790 +
+          32 * Math.sin(w + i)
+        const y =
+          ((((i * 277 + w * (year === 2 ? -42 : year === 3 ? 104 : 57)) % 1160) + 1160) % 1160) - 580
+        const a = i * 5 + w * 2.25,
+          alpha = 0.48 + 0.26 * Math.sin(3 * w + i)
+        const size = 1.6 + (i % 6) * 0.812
+        if (year === 0 || year === 2) {
+          flash(g, x, y, size * (1 + alpha) * 0.66, tint, alpha)
+          if (year === 2) g.circle(x, y, size * 1.8).fill({ color: tint, alpha: 0.13 })
+        } else {
+          const dx = size * Math.cos(a) * 1.82,
+            dy = size * Math.sin(a) * 1.82
+          const b = 0.14 + 0.39 * Math.abs(Math.cos(a * 1.3))
+          g.moveTo(x - dx, y - dy)
+            .quadraticCurveTo(x + dy * b * 2, y - dx * b * 2, x + dx, y + dy)
+            .quadraticCurveTo(x - dy * b * 1.44, y + dx * b * 1.44, x - dx, y - dy)
+            .fill({
+              color: i % 4 === 1 ? (year === 1 ? 0xffdedd : 0xffbe49) : tint,
+              alpha: alpha + 0.19,
+            })
+          g.moveTo(x - dx, y - dy)
+            .lineTo(x + dx, y + dy)
+            .stroke({ color: 0xffefce, alpha: 0.32, width: 1 })
+        }
+      }
+    }
     if (['Showers', 'Snowfall', 'Breezy'].includes(this.weather)) {
       const snow = this.weather === 'Snowfall',
         breeze = this.weather === 'Breezy'
@@ -452,7 +572,7 @@ export class Field {
     }
   }
 }
-function flash(g: Graphics, x: number, y: number, k: number) {
+function flash(g: Graphics, x: number, y: number, k: number, color = 0xfff5ae, alpha = 1) {
   g.poly([
     x - k,
     y,
@@ -470,6 +590,6 @@ function flash(g: Graphics, x: number, y: number, k: number) {
     y + k * 1.27,
     x - 2,
     y + 2,
-  ]).fill(0xfff5ae)
-  g.circle(x, y, k * 0.32).fill(0xffffff)
+  ]).fill({ color, alpha })
+  g.circle(x, y, k * 0.32).fill({ color: 0xffffff, alpha })
 }

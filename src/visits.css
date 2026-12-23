@@ -226,3 +226,29 @@
     right: auto;
   }
 }
+
+#game .passage #itinerary canvas {
+  width: 84px;
+  height: 84px;
+  position: static;
+}
+#game .passage #visitLink {
+  width: 100%;
+  max-width: 100%;
+  font-size: 16px;
+  user-select: all;
+}
+#game .passage .travelCard {
+  display: grid;
+  place-items: center;
+  height: min(240px, 28vh);
+  background: radial-gradient(ellipse, #2c9a97, #1b495e);
+  border-radius: 5px;
+  overflow: hidden;
+}
+#game .passage .travelCard img {
+  height: 100%;
+  max-height: min(240px, 28vh);
+  width: 100%;
+  object-fit: contain;
+}

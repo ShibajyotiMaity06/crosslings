@@ -1,3 +1,6 @@
+import { almanac, pageButton } from './almanac'
+import { rescues, drawRescues } from './rescue'
+import { journalSecrets, bindSecrets } from './secrets'
 import { disposition, growth } from '../shared/memory'
 import { biomes, nativeTrait, rules as R, inheritance as I } from '../shared/config'
 import { coats, forms, ears, markings, personalities, eyeColors, tails } from '../shared/genes'
@@ -180,10 +183,13 @@ export class Journal {
       const got = new Set(seen.map((x) => x[key]))
       return `<h3>${title}<small>${got.size} / ${items.length}</small></h3><div class="traits">${items.map((v, i) => `<span class="${got.has(i) ? '' : 'unknown'}">${key === 'coat' && got.has(i) ? `<i style="background:${palette({ ...active(s)!.genes, coat: i })[0]}"></i>` : ''}${v}</span>`).join('')}</div>`
     }
-    box.innerHTML = `<h3>Native traits <small>${traits.size} / 8</small></h3><div class="biomes">
+    box.innerHTML = `${pageButton(s)}${journalSecrets(s)}${rescues(s)}<h3>Native traits <small>${traits.size} / 8</small></h3><div class="biomes">
       ${biomes.map((b) => `<div class="biome ${traits.has(b) ? '' : 'unknown'}">${art(b.toLowerCase(), b)}<b>${b}</b><small>${traits.has(b) ? nativeTrait[b] : 'Undiscovered'}</small></div>`).join('')}</div>
       <p>Meet friends to spot new traits. Only family eggs bring a different island’s native trait into your line.</p>
       ${rows('Forms', forms, 'form')}${rows('Coats', coats, 'coat')}${rows('Markings', markings, 'pattern')}
       <h3>Souvenirs</h3><p>${s.souvenirs?.length ? s.souvenirs.join(' · ') : 'Reunite a stranded friend over a bridge to bring one home.'}</p>`
+    tapLink(byId('yearbook'), () => almanac(this.game))
+    drawRescues(s, box)
+    bindSecrets(box, () => this.open('Discoveries'))
   }
 }

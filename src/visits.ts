@@ -1,3 +1,6 @@
+import { Faraway } from './away'
+import { wonderKeys } from '../shared/config'
+import { revealWonder } from './secrets'
 import QRCode from 'qrcode'
 import {
   type PublicRoom,
@@ -58,8 +61,10 @@ export class Visits {
   auto = false
   lastHint = ''
   lastQuery = 0
+  away: Faraway
   raid: Raids
   constructor(readonly game: Island) {
+    this.away = new Faraway(game)
     this.raid = new Raids(this)
     this.stage = new Crossing(game)
     game.field.onVisitFrame = () => this.frame()
@@ -124,7 +129,7 @@ export class Visits {
             byId('toast').remove()
           return
         }
-        if (byId('dialog')?.classList.contains('meetDialog')) errorLine(Error(e))
+        if (byId('dialog')?.matches('.meetDialog,.gamesDialog')) errorLine(Error(e))
         else toast(e)
         if (['Cannot join', 'Left bridge', 'Opened on another screen', 'Session expired'].includes(e)) {
           this.reset()
@@ -134,6 +139,12 @@ export class Visits {
         }
       },
       (frame) => this.receive(frame),
+      (party, sequence) => {
+        if (!this.room || sequence <= this.room.sequence) return
+        this.room.party = party
+        this.room.sequence = sequence
+        this.game.games?.sync()
+      },
     )
     this.socket = c
     this.stopWake = wakeDuringVisit()
@@ -148,6 +159,7 @@ export class Visits {
     this.socket?.close()
     this.socket = undefined
     this.room = undefined
+    this.game.games?.sync()
     this.pairing = false
     this.stage.update(undefined, this.visitors)
     this.controls()
@@ -159,7 +171,11 @@ export class Visits {
   receive(frame: MeetFrame) {
     const { room, save, event } = frame,
       prev = this.room
+    const found = wonderKeys.find(
+      (k) => this.s.secrets?.[k] === undefined && save.secrets?.[k] !== undefined,
+    )
     if (save.revision >= this.s.revision) this.game.update(save)
+    if (found) revealWonder(found, () => this.game.journal.open('Discoveries'))
     const changed = this.s.guests || []
     this.visitors = this.visitors.filter((p) => changed.includes(p.id))
     if (changed.length !== this.visitors.length) void this.guests()
@@ -178,7 +194,7 @@ export class Visits {
       this.auto = false
       note(523, 523)
       note(784, 784, 0.11, 0.32)
-      toast('Bridge joined! Tap Visit to cross.')
+      toast('Bridge joined! Tap Visit to cross or the star to rescue a lost egg.')
     } else if (mine.length < wasMine.length) {
       toast(
         this.game.petData.visit?.guestAt
@@ -193,6 +209,7 @@ export class Visits {
     if (room.swipe && room.swipe.id !== this.s.id && !this.pairing && !mine.length) this.pair()
     this.badge()
     this.controls()
+    this.game.games?.sync()
     if (event && [event.from, event.to].includes(this.s.id)) {
       if (['ball', 'greet', 'share'].includes(event.type)) {
         this.stage.gesture = { type: event.type, start: scene.t }
@@ -233,6 +250,7 @@ export class Visits {
   frame() {
     const room = this.room,
       t = this.socket?.now() ?? now()
+    this.away.tick(t)
     this.stage.frame(t)
     this.raid.frame(t)
     if (room) {
@@ -381,7 +399,8 @@ export class Visits {
         <div><b>${p.pet.name}</b><small>${peerName(p)}</small><small>${p.pet.visit?.guestAt ? 'Guest · ' + timeLeft(p.pet.visit.guestAt) : this.linked(p) ? this.hearts(p) + ' / 5 hearts' : 'Waiting for bridge'}</small></div>${icon('ChevronRight')}</button>`,
         )
         .join('')}
-      <button class="gold" id="inviteFriends">${icon('QrCode')} Invite friends</button>
+      ${!connected ? '<button class="soft" id="faraway">' + icon('Send', 18) + ' Faraway visit</button>' : ''}
+      <button class="gold" id="inviteFriends" ${this.game.petData.visit?.faraway ? 'disabled' : ''}>${icon('QrCode')} Invite friends</button>
       ${
         !connected
           ? `<button id="join" class="soft">Enter a bridge code</button>`
@@ -401,6 +420,7 @@ export class Visits {
       )
       tapLink(b, () => this.details(v))
     })
+    if (byId('faraway')) tapLink(byId('faraway'), () => this.away.open())
     tapLink(byId('inviteFriends'), () => {
       if (this.socket && this.room) void this.invite()
       else {
@@ -611,7 +631,7 @@ export class Visits {
       <div class="stack"><button class="soft" id="guestFeed">${art('berries', 'Berry', 'miniArt')} Feed a berry</button>
         <label>Outfit<select id="outfit">${outfits.map((o) => `<option ${o === v.pet.visit?.outfit ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
         <button class="soft" id="photo">${icon('Camera')} Save snapshot</button>
-        <small>Guests return home when you reconnect or after 24 hours.</small>
+        <small>${v.pet.visit?.faraway ? 'Faraway guests return home after 24 hours. No raids or eggs.' : 'Guests return home when you reconnect or after 24 hours.'}</small>
       </div><div id="error"></div>`,
       'meetDialog',
     )

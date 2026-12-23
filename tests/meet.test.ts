@@ -48,6 +48,8 @@ test('multi-hop path supports five, public view omits private inventory', () => 
 })
 test('a split island keeps a single guest, postcards accrue and return is automatic after 24h', () => {
   const { r, all, t, cmd } = fixture()
+  // Some pairs have already sent discovery postcards during setup.
+  const before = all.a.postcards?.length ?? 0
   cmd('a', { type: 'go', to: 'e' })
   cmd('c', { type: 'raise' })
   advanceMeet(r, all, t + B.warningMs + 10)
@@ -63,7 +65,11 @@ test('a split island keeps a single guest, postcards accrue and return is automa
   assert.equal(host.stock.berries, 1)
   const at = t + B.warningMs
   settle(owner, at + M.postcardMs * 2)
-  assert.equal(owner.postcards?.length, 3)
+  assert.equal(owner.postcards?.length, before + 3)
+  assert.deepEqual(
+    owner.postcards?.slice(0, 3).map((card) => card.at),
+    [at + 2 * M.postcardMs, at + M.postcardMs, at],
+  )
   settle(owner, at + M.returnMs - 1)
   assert.equal(pet.location, 'c')
   settle(owner, at + M.returnMs)

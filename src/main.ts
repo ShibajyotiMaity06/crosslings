@@ -13,7 +13,7 @@ const lab = new URLSearchParams(location.search).get('lab')
 const query = new URLSearchParams(location.search)
 if (lab === 'gallery') void import('./gallery').then((m) => m.gallery()).finally(reveal)
 else if (lab === 'bridge') void import('./lab').then((m) => m.bridgeLab()).finally(reveal)
-else if (query.has('join') || query.get('view') === 'camp')
+else if (location.hash.startsWith('#visit=') || query.has('join') || query.get('view') === 'camp')
   void import('./game')
     .then((m) => m.start())
     .catch((e) => {

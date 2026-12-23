@@ -1,3 +1,4 @@
+import { passage } from './passages'
 import {
   type Save,
   type Action,
@@ -139,6 +140,7 @@ async function endpoint(req: Request, db: D1Database) {
   const row = await auth(db, req)
   if (!row)
     return reply({ error: 'Session expired. Reload and use your recovery code.' }, 401, session(req, ''))
+  if (route === '/api/passage') return passage(db, row, body)
   if (route === '/api/guests') return guestApi(db, row, body)
   if (route === '/api/rotate') {
     const secret = code()

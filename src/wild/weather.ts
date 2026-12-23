@@ -1,3 +1,4 @@
+import { almanac } from '../../shared/config'
 import * as T from 'three'
 import { seedRandom } from '../../shared/genes'
 import type { Daylight } from './air'
@@ -151,12 +152,19 @@ export function weatherVolume(scene: T.Scene, t: Surfaces, sky: Daylight) {
           : t.region === 'Swamp' || t.region === 'Jungle'
             ? layer('GLOW', 0xffed56, 156, true)
             : layer('POLLEN', 0xffecb2, 248, true)
+  const seasons = almanac.colors.map(({ tint }, i) =>
+    layer(['SNOW', 'BLOSSOM', 'GLOW', 'BLOSSOM'][i], tint, [735, 685, 380, 625][i], i === 0 || i === 2),
+  )
+  for (const effect of seasons) effect(0)
   let snowfall = 0,
     wind = 1
   return {
     set: (climate: string) => {
+      const index = almanac.colors.findIndex((c) => c.climate === climate)
+      for (const [i, effect] of seasons.entries())
+        effect(i === index ? (i === 0 ? 0.91 : i === 2 ? 0.76 : 1) : 0)
       snowfall = climate === 'Snowfall' ? 1 : 0
-      wind = climate === 'Breezy' ? 1.85 : climate === 'Showers' ? 1.52 : 1
+      wind = index === 3 ? 2.25 : climate === 'Breezy' ? 1.85 : climate === 'Showers' ? 1.52 : 1
     },
     update: (elevation: number) => {
       const r = sky.uniforms.storm.value

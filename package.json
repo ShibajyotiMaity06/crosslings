@@ -24,6 +24,7 @@
     "play": "node tools/play.mjs",
     "duo": "node tools/play.mjs --pair",
     "photos": "tsx tools/photos.mjs",
+    "test:festival": "node tests/festival.mjs",
     "test:range": "node tests/range.mjs"
   },
   "dependencies": {

@@ -1,3 +1,7 @@
+import { almanac } from './almanac'
+import { day } from '../shared/config'
+import { lessons } from './lessons'
+import { Games } from './games'
 import {
   type Save,
   type Action,
@@ -42,6 +46,7 @@ export class Island {
   field: Field
   visits: Visits
   journal: Journal
+  games: Games
   busy = false
   private lastClock = ''
   constructor(public save: Save) {
@@ -58,6 +63,7 @@ export class Island {
     this.clock()
     this.visits = new Visits(this)
     this.journal = new Journal(this)
+    this.games = new Games(this)
     // Reconcile interrupted saves after a signal drop or a long app switch.
     let leftAt = 0
     const refresh = () => {
@@ -139,6 +145,7 @@ export class Island {
     }
     const m = readMeters(p, t, s.built)
     this.field.weather = weather(s, t)
+    byId('weather').classList.toggle('harvest', s.yearbook?.last !== Math.floor(t / day))
     scene.dark = lighting(new Date())
     nightReplay(p)
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
@@ -159,7 +166,7 @@ export class Island {
         byId('bar' + i).style.width = m[n] + '%'
       })
       byId('weather').innerHTML = icon(
-        this.field.weather === 'Snowfall'
+        this.field.weather === 'Diamond dust' || this.field.weather === 'Snowfall'
           ? 'Snowflake'
           : this.field.weather === 'Showers'
             ? 'CloudRain'
@@ -204,6 +211,7 @@ export class Island {
       this.visits.badge()
     }
     this.journal?.attach()
+    this.games?.attach()
     for (const k of resources) byId('stock-' + k).textContent = String(s.stock[k])
     byId('sleep').innerHTML = this.petData.sleeping
       ? `<span>${icon('Sun', 28)}</span><b>Wake</b>`
@@ -323,8 +331,9 @@ export class Island {
       `<div class="petBio"><div id="portrait"></div>
       <div><b>${personalities[disposition(p)]} · ${stage(p, now())}</b><small>Day ${age(p, now())} on ${this.save.biome} island</small></div></div>
       <div class="needs">${needs.map((n, i) => `<div class="meter m${i}">${icon(meters[i])}<b>${n}</b><i><u id="longBar${i}"></u></i><strong id="value${i}"></strong></div>`).join('')}</div>
-      <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small><button class="soft full" id="readDiary">${icon('BookHeart')} Open diary</button>`,
+      <small>Tap your friend for a cuddle. Feed them berries and play ball to keep them happy.</small><button class="soft full" id="petTricks">${icon('Sparkles')} Teach tricks</button><button class="soft full" id="readDiary">${icon('BookHeart')} Open diary</button>`,
     )
+    byId('petTricks').onclick = () => lessons(this)
     byId('readDiary').onclick = () => diary(p)
     byId('portrait').appendChild(
       portrait(p.genes, 252, { time: -1, native: p.native, changes: growth(p.memory) }),
@@ -332,11 +341,7 @@ export class Island {
     this.clock()
   }
   weather() {
-    modal(
-      this.save.biome + ' island',
-      `<p>${this.field.weather} · ${scene.dark > 0.7 ? 'Night' : 'Day'}</p><p>Weather changes daily. Your island follows the clock on this device.</p>
-    <small>Tap the sparkling resources, visit the Build menu and tap open ground to walk.</small>`,
-    )
+    almanac(this)
   }
   build() {
     const s = this.save

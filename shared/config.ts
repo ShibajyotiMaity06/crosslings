@@ -55,6 +55,9 @@ export const meetup = {
   maxCards: 24,
   guestFeedCooldown: 2000,
   maxGuests: 8,
+  farawayMs: day,
+  linkBytes: 24,
+  pollMs: 16000,
 } as const
 export const outfits = ['None', 'Sun hat', 'Flower crown', 'Blue bow'] as const
 export type Outfit = (typeof outfits)[number]
@@ -232,5 +235,138 @@ export const range = {
     [-34, 231],
     [-58, 212],
     [-86, 192],
+  ],
+} as const
+
+export const festival = {
+  inviteMs: 60000,
+  introMs: 2500,
+  nextPulseMs: 1350,
+  weakSpotMs: 2000,
+  openMs: 6500,
+  pulses: 3,
+  teams: { hollow: [3, 4], football: [2, 2], race: [2, 5], hide: [2, 5], rescue: [2, 2] },
+  rescue: {
+    duration: 55000,
+    warm: 5000,
+    pulse: 9500,
+    names: ['Kelp', 'Finch', 'Noodle', 'Teak', 'Kite', 'River', 'Ripple', 'Marble'],
+    recent: 6,
+  },
+  hide: {
+    spots: ['nest', 'garden', 'watchtower'],
+    chooseMs: 40000,
+    seekMs: 48000,
+    pauseMs: 750,
+    extraTries: 1,
+  },
+  race: { margin: 0.21, screenMs: 4650, beatMs: 1560, window: 0.245, bonusMs: 670, burstMs: 480 },
+  football: {
+    goals: 3,
+    lanes: 3,
+    serveMs: 8600,
+    flightMs: 2450,
+    minFlightMs: 1530,
+    fasterMs: 155,
+    tackleMs: 850,
+    returnDelayMs: 290,
+    goalMs: 2080,
+  },
+  weekend: [6, 0],
+  weekendFirst: 6,
+  relic: [109, -104],
+} as const
+
+export const wonders = {
+  spring: {
+    name: 'Hot spring',
+    pair: ['Volcano', 'Snow'],
+    story:
+      'A stream of melted snow slips beneath the lava shelf. It bubbles up warm enough to bathe in.',
+  },
+  oasis: {
+    name: 'Oasis',
+    pair: ['Ocean', 'Desert'],
+    story:
+      'Salt wind shakes the palms. Between their roots, a pool of clear water breaks through the sand.',
+  },
+  spores: {
+    name: 'Floating spores',
+    pair: ['Mushroom', 'Sky'],
+    story:
+      'The smallest caps open first. Their blue spores drift upwards until the night has twice as many stars.',
+  },
+  frog: {
+    name: 'Giant frog',
+    pair: ['Jungle', 'Swamp'],
+    story:
+      'The lily pads tremble. A pair of amber eyes blink open, and a deep croak rolls across both shores.',
+  },
+} as const satisfies Record<string, { name: string; pair: readonly [Biome, Biome]; story: string }>
+export type Wonder = keyof typeof wonders
+export const wonderKeys = Object.keys(wonders) as Wonder[]
+
+export const training = {
+  repeats: 3,
+  pauseMs: 1200,
+  price: 1,
+  spinTime: 1.35,
+  radius: 55,
+  points: 52,
+  minimum: 12,
+  grid: 255,
+  minSpan: 0.34,
+  roundness: 0.62,
+  maxDrift: 0.27,
+  coverage: 0.84,
+  minHz: 740,
+  maxHz: 3300,
+  peak: 137,
+  contrast: 26,
+  holdMs: 210,
+  listenMs: 5800,
+  fft: 2048,
+} as const
+
+export const almanac = {
+  epoch: Date.UTC(2026, 11, 23),
+  length: 28 * day,
+  supply: 1,
+  feeds: 22,
+  friendship: 4,
+  specialEvery: 3,
+  colors: [
+    {
+      name: 'Frostwake',
+      climate: 'Diamond dust',
+      crop: 'Frost pear',
+      asset: 'pear',
+      tint: 0xc8edff,
+      text: 'Overnight frost leaves tiny stars on the skin of the pears.',
+    },
+    {
+      name: 'First bloom',
+      climate: 'Petal showers',
+      crop: 'Bloom cherries',
+      asset: 'cherry',
+      tint: 0xffb7b9,
+      text: 'Wild cherries ripen just before the last of the petals fall.',
+    },
+    {
+      name: 'High sun',
+      climate: 'Golden haze',
+      crop: 'Sunfruit',
+      asset: 'sunfruit',
+      tint: 0xffd869,
+      text: 'The golden dust on the wind is pollen from the sunfruit trees.',
+    },
+    {
+      name: 'Emberleaf',
+      climate: 'Copper gusts',
+      crop: 'Copper squash',
+      asset: 'squash',
+      tint: 0xe67930,
+      text: 'A copper wind blows through the vines and uncovers the first ripe squash.',
+    },
   ],
 } as const

@@ -479,9 +479,14 @@
   }
 }
 @media (max-width: 590px) and (orientation: landscape) {
-  .identity span,
-  .utils #weather {
+  .identity span {
     display: none;
+  }
+  .head {
+    column-gap: 4px;
+  }
+  .utils {
+    gap: 4px;
   }
   .item {
     min-width: 39px;
@@ -496,8 +501,23 @@
   }
 }
 @media (max-width: 355px) {
-  .utils #weather {
-    display: none;
+  .head {
+    column-gap: 4px;
+  }
+  .utils {
+    gap: 4px;
+  }
+  .utils .round {
+    width: 40px;
+    height: 40px;
+  }
+  #profile {
+    padding-right: 6px;
+    gap: 2px;
+    max-width: calc(100% - 90px);
+  }
+  .miniNeeds .meter i {
+    width: 12px;
   }
   .paper {
     padding: 14px;

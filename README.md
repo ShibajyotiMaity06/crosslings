@@ -4,7 +4,7 @@ Open [Crosslings](http://localhost:5173/) and choose **Explore now** to roam the
 
 ![The northern range](docs/preview/range.png)
 
-**Start a new island** opens [island camp](http://localhost:5173/?view=camp) for hatching, care, building, bridging and raids through Prompt 8. Return to the range from camp using Settings → Explore in 3D. Saved players enter the range directly unless a meeting, visit or hatch is in progress.
+**Start a new island** opens [island camp](http://localhost:5173/?view=camp) for hatching, care, building, bridging, raids and the [island games](FESTIVAL.md). Return to the range from camp using Settings → Explore in 3D. Saved players enter the range directly unless a meeting, visit or hatch is in progress.
 
 See the [landscape gallery and renderer notes](RANGE.md) for the nine visual treatments, material sources and physical phone checklist.
 
@@ -41,6 +41,10 @@ Grab one berry, up to ten shells, or one free flower garland. The thief automati
 
 Try raising the bridge during the chase. After five seconds a trapped thief can be shaken for the item. Tap **Shake** or opt into **Tilt**. A trapped visitor follows the regular guest rules. Three attempts per pair are shared across both directions each UTC day. Raids are off by default.
 
+## Games and discoveries
+
+Tap the star at camp to play The Hollow, table football, Windrush sprint or hide and seek. Rescue a lost egg on a bridge. The companion portrait opens trick lessons and the weather button opens seasonal harvests. Use Bridge to send a faraway visit link. The [play guide](FESTIVAL.md) lists the controls, secrets and phone checks.
+
 ## Memories and growth
 
 Tap the portrait, then **Open diary**. Feeding, cuddles, visits, playing together, helping and raids produce short entries. A stolen item can leave a seven-day grudge. The specific thief can clear it by sharing food. At night, sleeping companions replay recent moments as illustrated thought bubbles.
@@ -64,6 +68,7 @@ Use PowerShell in this directory. On a clean checkout run `npm.cmd ci`. The inst
 | `npm.cmd run preview` | Start the last build at localhost port 4173 |
 | `npm.cmd run test:offline` | Test the offline reconnect screen against a running preview |
 | `node_modules\\.bin\\tsx.cmd tests/diary.mjs` | Check visible growth, the diary and night memories |
+| `npm.cmd run test:festival` | Play the giant, games, rescue, visits, tricks, island secrets and seasons on fresh test accounts |
 | `npm.cmd run test:raid` | Exercise a successful defense and escape on two local test accounts |
 | `npm.cmd run test:camera` | Check ten sizes, zoom, rotation and pan |
 | `npm.cmd run test:solo` | Hatch, gather, build and recover after erasing browser data |

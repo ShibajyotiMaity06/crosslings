@@ -1,3 +1,6 @@
+import { harvest, seasonalWeather, type SeasonAction, type Yearbook } from './seasons'
+import { train, type Learned, type Teach } from './tricks'
+import { awaken, strike, type Hollow, type Strike } from './hollow'
 import {
   biomes,
   buildings,
@@ -17,6 +20,7 @@ import { record, forgiveOld, type Memory } from './memory'
 export type Meters = Record<Need, number>
 export type Stock = Record<Resource, number>
 export type Pet = {
+  tricks?: Learned
   memory?: Memory
   id: string
   name: string
@@ -40,6 +44,7 @@ export type Pet = {
     host: string
     nick: string
     biome: Biome
+    faraway?: boolean
     guestAt?: number
     outfit?: import('./config').Outfit
     fedAt?: number
@@ -66,11 +71,17 @@ export type Save = {
   travelling?: boolean
   // A bridge transaction receipt survives intervening solo saves and code changes.
   bridgeReceipt?: string
+  secrets?: Partial<Record<import('./config').Wonder, number>>
+  rescues?: import('./rescue').RescueLog
+  yearbook?: Yearbook
+  relics?: number
+  hollow?: Hollow
   decorations?: number
   raidCounts?: Record<string, { day: number; count: number }>
   lastCoconut?: number
   bonds?: Record<string, Bond>
   guests?: string[]
+  trip?: { ticket: string; pet: string; expires: number }
   postcards?: { at: number; message: string }[]
   souvenirs?: Biome[]
   eggs?: Egg[]
@@ -78,6 +89,10 @@ export type Save = {
   family?: Record<string, Relative>
 }
 export type Action =
+  | SeasonAction
+  | Teach
+  | { type: 'awaken' }
+  | Strike
   | { type: 'choose'; egg: number }
   | { type: 'hatch' | 'feed' | 'play' | 'pet' | 'sleep' }
   | { type: 'gather'; kind: Resource }
@@ -133,7 +148,7 @@ export function stage(p: Pet, t: number) {
 }
 export function weather(s: Save, t: number) {
   const choices = ['Clear', 'Breezy', 'Showers', s.biome === 'Snow' ? 'Snowfall' : 'Sunny']
-  return choices[(hash(s.id) + Math.floor(t / day)) % choices.length]
+  return seasonalWeather(t) ?? choices[(hash(s.id) + Math.floor(t / day)) % choices.length]
 }
 export function lighting(local: Date) {
   const hours = local.getHours() + local.getMinutes() / 60,
@@ -156,7 +171,9 @@ export function readMeters(p: Pet, t: number, built: Building[]): Meters {
   return m
 }
 export function settle(s: Save, t: number) {
+  if (s.trip && t >= s.trip.expires) delete s.trip
   hatchReady(s, t)
+  if (s.hollow?.phase === 'playing' && s.hollow.until <= t) s.hollow.phase = 'lost'
   if (s.meeting && s.meeting.until <= t) {
     const p = active(s)
     if (p?.visit) p.visit.guestAt ??= s.meeting.until
@@ -274,14 +291,39 @@ export function transition(prev: Save, a: Action, t: number, rng = Math.random) 
         'Bring everyone home and leave the meetup first.',
       )
       if (a.type === 'select') {
+        delete s.trip
         s.active = companion.id
         break
       }
       requireRule(s.pets.length > 1, 'Keep at least one companion.')
       s.family![companion.id].wild = true
       s.pets = s.pets.filter((k) => k !== companion)
-      if (p === companion) s.active = s.pets[0].id
+      if (p === companion) {
+        delete s.trip
+        s.active = s.pets[0].id
+      }
       hatchReady(s, t, true)
+      break
+    }
+    case 'pickFruit':
+    case 'giveFruit':
+      harvest(s, p, a, t)
+      break
+    case 'teach':
+      train(s, p, a, t)
+      break
+    case 'awaken':
+    case 'strike': {
+      requireRule(
+        p && p.location === s.id && !s.meeting && !s.travelling,
+        'Play alone after leaving the bridge.',
+      )
+      if (a.type === 'awaken') {
+        s.hollow = awaken(String(t), t, true)
+      } else {
+        requireRule(s.hollow, 'Start the encounter first.')
+        strike(s.hollow, [s], s, a, t)
+      }
       break
     }
     case 'gather': {

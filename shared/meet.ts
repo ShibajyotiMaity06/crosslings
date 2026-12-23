@@ -1,8 +1,21 @@
+import { washAshore, cool, type Stray } from './rescue'
+import {
+  partyView,
+  breakParty,
+  expireGame,
+  gameDeadline,
+  gameAction,
+  underway,
+  type GameAction,
+  type Party,
+} from './games'
 import { record } from './memory'
 import { raidMove, startRaid, resolveRaid, type Chase, type RaidAction } from './raid'
 import { type Edge, type Link, type Peer, edges, deadline } from './bridge'
 import {
   day,
+  wonders,
+  wonderKeys,
   raid as Raid,
   inheritance as I,
   meetup as M,
@@ -33,10 +46,13 @@ export type GatheringState = {
   expires: number
   sequence: number
   seen: string[]
+  strays?: Stray[]
+  party?: Party
   raiders?: string[]
   raids?: Chase[]
 }
 export type MeetAction =
+  | GameAction
   | RaidAction
   | { type: 'exit' | 'enter'; edge: Edge }
   | { type: 'go'; to: string }
@@ -79,9 +95,13 @@ export function profile(s: Save): Profile {
     pet: { id, name, location, genes, born, visit, sleeping, hidden, native, generation },
   }
 }
-export function view(room: GatheringState, people: Company): PublicRoom {
+export function view(room: GatheringState, people: Company, viewer?: string): PublicRoom {
   const { seen, ...state } = room
-  return { ...state, members: room.peers.map((p) => profile(people[p.id])) }
+  return {
+    ...state,
+    party: partyView(room.party, viewer),
+    members: room.peers.map((p) => profile(people[p.id])),
+  }
 }
 export function path(links: Link[], from: string, to: string) {
   const lines = [[from]],
@@ -98,11 +118,33 @@ export function path(links: Link[], from: string, to: string) {
   }
   return []
 }
+// The two climates must physically share an edge. Anyone who can walk
+// to it can witness the discovery, including a friend joining later.
+function discover(room: GatheringState, all: Company, t: number) {
+  for (const link of room.links) {
+    const first = all[link.a].biome,
+      second = all[link.b].biome
+    const key = wonderKeys.find((k) => {
+      const [a, b] = wonders[k].pair
+      return (first === a && second === b) || (first === b && second === a)
+    })
+    if (!key) continue
+    for (const { id } of room.peers) {
+      const save = all[id]
+      if (save.secrets?.[key] !== undefined || !path(room.links, id, link.a).length) continue
+      save.secrets ??= {}
+      save.secrets[key] = t
+      postcard(save, t, 'Discovered ' + wonders[key].name + ' where ' + first + ' meets ' + second + '.')
+    }
+  }
+}
 export function edgeOf(l: Link, id: string): Edge | undefined {
   return l.a === id ? l.out : l.b === id ? l.into : undefined
 }
 export function join(room: GatheringState, s: Save, code: string) {
   requireRule(active(s), 'Hatch your first egg to visit islands.')
+  requireRule(!active(s)?.visit?.faraway, 'Your companion is on a faraway visit for a day.')
+  delete s.trip
   requireRule(!s.meeting || s.meeting.code === code, 'Leave your current bridge before joining another.')
   const p = room.peers.find((p) => p.id === s.id)
   if (!p) {
@@ -117,6 +159,7 @@ export function join(room: GatheringState, s: Save, code: string) {
 export function nextDeadline(room: GatheringState) {
   return Math.min(
     room.expires,
+    gameDeadline(room.party),
     ...(room.raids ?? []).map((c) => c.trapped ?? Infinity),
     ...room.peers.map(deadline),
     ...room.walks.map((w) => w.start + w.duration),
@@ -146,7 +189,7 @@ function checkGuests(r: GatheringState, all: Company, t: number) {
   for (const s of Object.values(all)) {
     const p = active(s)!
     const v = p.visit
-    if (!v || p.location === s.id) continue
+    if (!v || p.visit?.faraway || p.location === s.id) continue
     const host = all[v.host]
     const linked = host && path(r.links, s.id, v.host).length > 0
     if (v.guestAt !== undefined && linked) {
@@ -167,6 +210,8 @@ function checkGuests(r: GatheringState, all: Company, t: number) {
   }
 }
 function breakEdges(r: GatheringState, all: Company, id: string, t: number, remove: boolean) {
+  breakParty(r.party, id)
+  r.strays = r.strays?.filter((e) => e.a !== id && e.b !== id)
   r.links = r.links.filter((l) => l.a !== id && l.b !== id)
   if (remove) r.raiders = r.raiders?.filter((k) => k !== id)
   for (const c of r.raids ?? []) {
@@ -204,6 +249,7 @@ export function advanceMeet(r: GatheringState, all: Company, t: number) {
   for (;;) {
     const next = nextDeadline(r)
     if (next > t) break
+    expireGame(r.party, next, all)
     if (r.swipe && r.swipe.at + B.strokeMs <= next) delete r.swipe
     r.deals = r.deals.filter((x) => x.expires > next)
     for (const c of r.raids ?? []) {
@@ -314,7 +360,24 @@ export function command(
   requireRule(who, 'Open the bridge again.')
   const s = all[id],
     pet = active(s)!
+  if (r.party && underway(r.party) && ['go', 'steal', 'offer', 'family'].includes(a.type)) {
+    requireRule(
+      !r.party.seats.includes(id) && !('to' in a && r.party.seats.includes(a.to)),
+      'Finish the game before starting a visit or an offer.',
+    )
+  }
   switch (a.type) {
+    case 'inviteGame':
+    case 'joinGame':
+    case 'quitGame':
+    case 'warm':
+    case 'hide':
+    case 'search':
+    case 'boost':
+    case 'kick':
+    case 'strike':
+      gameAction(r, all, id, a, t, op)
+      break
     case 'raidSwitch': {
       requireRule(typeof a.enabled === 'boolean', 'Choose whether to allow raids.')
       r.raiders = (r.raiders ?? []).filter((k) => k !== id)
@@ -329,6 +392,7 @@ export function command(
       raidMove(r, all, id, a.move, t)
       break
     case 'hidden':
+      cool(r.party, id, t)
       who.hidden ??= t + B.graceMs
       break
     case 'visible':
@@ -338,6 +402,7 @@ export function command(
       breakEdges(r, all, id, t, true)
       break
     case 'raise':
+      cool(r.party, id, t)
       who.end ??= t + B.warningMs
       break
     case 'lower':
@@ -359,6 +424,9 @@ export function command(
       requireRule(!r.links.some((l) => edgeOf(l, from.id) && edgeOf(l, id)), 'Already linked.')
       r.links.push({ a: from.id, b: id, out: from.edge, into: a.edge })
       delete r.swipe
+      discover(r, all, t)
+      r.strays ??= []
+      r.strays.push(washAshore(from.id, id, rng))
       for (const c of r.raids ?? [])
         if (c.trapped && path(r.links, c.host, c.owner).length) resolveRaid(r, all, c, t)
       checkGuests(r, all, t)

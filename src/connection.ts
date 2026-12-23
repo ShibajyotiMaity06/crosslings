@@ -37,6 +37,7 @@ export class Connection {
     private state: (r: Room) => void,
     private status: (s: string) => void,
     private meetup?: (frame: MeetFrame) => void,
+    private onParty?: (party: NonNullable<PublicRoom['party']>, sequence: number) => void,
   ) {
     window.addEventListener('online', this.online)
     window.addEventListener('offline', this.offline)
@@ -87,6 +88,7 @@ export class Connection {
         }
       }
       if (this.meetup && data.save) this.meetup(data)
+      else if (data.party) this.onParty?.(data.party, data.sequence)
       else if (data.room) this.state(data.room)
     }
     ws.onclose = (e) => {

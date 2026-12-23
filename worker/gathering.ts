@@ -1,3 +1,5 @@
+import { cool } from '../shared/rescue'
+import { partyView } from '../shared/games'
 import { DurableObject } from 'cloudflare:workers'
 import { bridge as B } from '../shared/config'
 import { RuleError, requireRule, active } from '../shared/life'
@@ -59,6 +61,11 @@ export class Gathering extends DurableObject<Binding> {
   private broadcast(r: GatheringState, group: Awaited<ReturnType<typeof readGroup>>, event?: unknown) {
     const { all, rows } = group
     const room = view(r, all)
+    const action = (event as { type?: unknown } | undefined)?.type
+    const compact =
+      typeof action === 'string' &&
+      ['hide', 'search', 'kick', 'boost', 'warm'].includes(action) &&
+      r.party
     for (const ws of this.ctx.getWebSockets()) {
       const { id, token } = ws.deserializeAttachment() as Session
       try {
@@ -67,7 +74,20 @@ export class Gathering extends DurableObject<Binding> {
           continue
         }
         const left = !r.peers.some((p) => p.id === id)
-        ws.send(JSON.stringify({ room: left ? null : room, save: all[id], event, now: Date.now() }))
+        if (compact && !left) {
+          ws.send(
+            JSON.stringify({ party: partyView(r.party, id), sequence: r.sequence, now: Date.now() }),
+          )
+          continue
+        }
+        ws.send(
+          JSON.stringify({
+            room: left ? null : { ...room, party: partyView(r.party, id) },
+            save: all[id],
+            event,
+            now: Date.now(),
+          }),
+        )
         if (left) ws.close(1000, 'Left bridge')
       } catch {
         /* The close handler applies disconnect grace. */
@@ -175,6 +195,7 @@ export class Gathering extends DurableObject<Binding> {
       const r = await this.state()
       const p = r.peers.find((p) => p.id === session.id)
       if (p) {
+        cool(r.party, session.id, Date.now())
         p.offline ??= Date.now() + B.graceMs
         this.ctx.storage.kv.put('room', r)
         await this.ctx.storage.setAlarm(nextDeadline(r))

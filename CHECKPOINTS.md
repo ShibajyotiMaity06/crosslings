@@ -92,3 +92,13 @@ The production build and 61 automated tests passed. Chrome covered 20 prototype 
 
 On Android Chrome and iPhone Safari, use different saves on the same trusted HTTPS deployment. Compare the starting landscape, switch between camp and 3D, open the map, rotate and finish the six gates. Pair the phones in camp and alternate 20 crossings. Raise one phone mid-trip, reconnect and check there is one creature. Repeat without motion permission. Check temperature, frame stability and initial download on mobile data. Real handsets, mobile sensors, long-term play and a public deployment are unverified.
 One development WebKit run reported a module import error on the title screen. I added request and error diagnostics. Four new browser runs passed the same layout checks, and the original error did not recur. Its cause is still unknown. The packaged game completed all eight WebKit round trips.
+
+## Prompt 9 · The Hollow, island games and discoveries
+
+The camp star opens a solo or three- and four-screen Hollow fight, end-to-end football, races across two to five screens, hide and seek, trick lessons and a shared wild egg rescue. The server keeps the hiding place private until the reveal. The bridge carries timed actions and outcomes. It does not send a stream of positions.
+
+The Field Journal now records four climate pairings, seasonal food and rescue portraits. The almanac and 3D weather follow the same four-week calendar. A digest-backed, one-use visit link places a guest for a day with both accounts updated in one guarded D1 statement. The sender keeps ownership. [The play guide](FESTIVAL.md) explains timing, the return-to-wild choice and how to test. The original rules did not specify a new owner for wild eggs.
+
+TypeScript, 88 automated tests and the production build passed. Browser checks included a five-player race, a lost-egg rescue paused and resumed, a synthetic whistle and a denied microphone, the four island combinations, and two recipients trying to accept one link. One accepted, one was declined and the visitor returned from only one host after a local timestamp adjustment. Browser rooms are a provisional gate. Real Android and iPhone checks and feedback from a week of human play remain open.
+
+On a shared trusted HTTPS server, start with Chrome and Safari on separate phones. After 20 crossings, play football with swapped phones, lift a phone during the rescue, lower it within five seconds and finish warming together. Check both journals. Disconnect and use a faraway link, then try the used link again. Have three and four devices tap The Hollow within two seconds. Line five devices up for racing. Compare clock alignment over mobile data and Wi-Fi and check power, heat and audio behavior.

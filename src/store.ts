@@ -17,6 +17,8 @@ type Result = {
   code: string
   error?: string
   guests?: import('../shared/meet').Profile[]
+  link?: string
+  preview?: import('../shared/away').BoardingPass
 }
 export async function request(path: string, data?: Record<string, unknown>): Promise<Result> {
   const start = Date.now()
