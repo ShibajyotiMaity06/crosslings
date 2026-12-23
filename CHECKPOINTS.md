@@ -154,3 +154,7 @@ Repeat with separate real Android Chrome and iPhone Safari islands on the same H
 The [gallery instructions](README.md#local-visual-review) cover the comparison slider, eight playable landscape links and the two films. The gallery uses the previous opening screen and day and twilight galleries from the local history. The large videos and gallery captures stay outside the game bundle.
 
 The desktop Chrome and WebKit check in `tests/showcase.mjs` loaded 32 combinations, checked eight start addresses, dragged the divider and moved it with the keyboard at four viewport sizes. Both played and sought through both videos. Delaying the media request until Play and providing an H.264 copy addressed the on-disk WebKit loading and seek failures. The local review page is for this computer. Use the hosted game and its About page for phone testing.
+
+## Touch layout sweep
+
+Chrome and desktop WebKit passed `node tests/trail-controls.mjs` at 320 × 568, 390 × 844, 568 × 320, 740 × 360, 844 × 390, 768 × 1024 and 1280 × 720. The check uses Swamp for its long opening label. On Android Chrome and iPhone Safari repeat in both orientations on the same HTTPS game host. Check camera, movement, the race panel, browser bars and display cutouts before pairing the phones.

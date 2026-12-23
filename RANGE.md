@@ -35,7 +35,7 @@ Tap **Keep** to store a smaller JPEG in this browser. The main trail and island 
 
 ![An eight-landscape collection captured in play](docs/preview/print.jpg)
 
-Use `npm.cmd run test:landscapes` with the local server running to check controls, camera resolution, downloaded image content, reloads, separate albums, all eight maps, time of day and the absence of account requests.
+Use `npm.cmd run test:landscapes` with the local server running to check controls, camera resolution, downloaded image content, reloads, separate albums, all eight maps, time of day and the absence of account requests. Run `node tests/trail-controls.mjs` for the seven touch layouts. It checks the centre of each visible movement and camera control against the browser hit test, opens the run panel, checks horizontal overflow and records screenshots. Set `$env:ENGINE='webkit'` to repeat with desktop WebKit.
 
 ## Race a previous run
 
