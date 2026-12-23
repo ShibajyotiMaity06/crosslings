@@ -71,6 +71,8 @@ export type Save = {
   travelling?: boolean
   // A bridge transaction receipt survives intervening solo saves and code changes.
   bridgeReceipt?: string
+  recent?: import('./safety').Encounter[]
+  blocked?: import('./safety').Encounter[]
   secrets?: Partial<Record<import('./config').Wonder, number>>
   rescues?: import('./rescue').RescueLog
   yearbook?: Yearbook
@@ -103,6 +105,38 @@ export class RuleError extends Error {}
 export function requireRule(ok: unknown, message: string): asserts ok {
   if (!ok) throw new RuleError(message)
 }
+// Fold common mixed-script lookalikes only for screening. Preserve the
+// original script on display and allow international nicknames.
+const lookalikes: Record<string, string> = {
+  а: 'a',
+  α: 'a',
+  е: 'e',
+  ε: 'e',
+  і: 'i',
+  ι: 'i',
+  о: 'o',
+  ο: 'o',
+  р: 'p',
+  ρ: 'p',
+  с: 'c',
+  ϲ: 'c',
+  х: 'x',
+  χ: 'x',
+  у: 'y',
+  υ: 'y',
+  к: 'k',
+  κ: 'k',
+  м: 'm',
+  μ: 'm',
+  т: 't',
+  τ: 't',
+  ѕ: 's',
+  һ: 'h',
+  ј: 'j',
+  ԁ: 'd',
+  ɡ: 'g',
+  ӏ: 'l',
+}
 export function validNick(input: unknown) {
   requireRule(typeof input === 'string', 'Enter a nickname.')
   const name = input.normalize('NFKC').trim().replace(/ +/g, ' ')
@@ -113,9 +147,11 @@ export function validNick(input: unknown) {
   const folded = name
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^a-z]/g, '')
+    .replace(/[^a-z]/gu, (c) => lookalikes[c] || '')
   requireRule(
-    !/fuck|shit|cunt|bitch|nigg|porn|sex|cock|dick|asshole|admin|moderator/.test(folded),
+    !/f+u+c+k|s+h+i+t|c+u+n+t|b+i+t+c+h|n+i+g+g|p+o+r+n|s+e+x|cock|dick|asshole|a+d+m+i+n|m+o+d+e+r+a+t+o+r|crosslingsstaff|crosslingssupport/.test(
+      folded,
+    ),
     'Please choose another nickname.',
   )
   return name

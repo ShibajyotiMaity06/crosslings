@@ -1,3 +1,4 @@
+import { privacy, recoveryCode } from './safety'
 import { connectPower, powerButton } from './power'
 import { installButton, connectInstall } from './install'
 import { campFrame, snapshot } from './snapshot'
@@ -28,8 +29,7 @@ import { Journal } from './journal'
 import { portrait } from './creature'
 import { icon, type Icon } from './icons'
 import { clickSound, ui, scene, toast, modal, close, byId, art, tapLink, label, fail } from './ui'
-import { now, send, rotate, Conflict } from './store'
-import { copy, errorLine } from './ui'
+import { now, send, Conflict } from './store'
 import { environmentSound, isMuted, mute, note, chirp, unlock } from './audio'
 import './hud.css'
 
@@ -100,6 +100,7 @@ export class Island {
       </header>
       <div class="side" id="side"></div>
       <div class="dock">
+        <button id="checkVisit" hidden>${icon('RefreshCw', 21)}<span><b></b><small>Check for return</small></span></button>
         ${toolbar('feed', 'Feed', 'Utensils')}
         ${toolbar('play', 'Play', 'Gamepad2')}
         ${toolbar('sleep', p.sleeping ? 'Wake' : 'Nap', p.sleeping ? 'Sun' : 'Moon')}
@@ -117,6 +118,20 @@ export class Island {
     tapLink(byId('sleep'), () => void this.sleep())
     tapLink(byId('play'), () => this.play())
     tapLink(byId('bridge'), () => this.bridge())
+    const check = byId<HTMLButtonElement>('checkVisit')
+    tapLink(check, () => {
+      check.disabled = true
+      void this.visits
+        .reload()
+        .then((s) => {
+          if (!s) return
+          if (this.petData.visit?.guestAt === undefined) toast(this.petData.name + ' is home!')
+          else toast('Still visiting ' + this.petData.visit.nick + '.')
+        })
+        .finally(() => {
+          check.disabled = false
+        })
+    })
     ui.querySelectorAll<HTMLButtonElement>('[data-stock]').forEach((b) =>
       tapLink(b, () => {
         const k = b.dataset.stock as Resource
@@ -159,6 +174,7 @@ export class Island {
     if (this.field.weather === 'Showers') scene.dark = Math.max(scene.dark, 0.22)
     const id = [
       p.id,
+      p.visit?.guestAt,
       age(p, t),
       p.hidden,
       p.sleeping,
@@ -168,6 +184,10 @@ export class Island {
     ].join(':')
     if (this.lastClock !== id) {
       this.lastClock = id
+      const check = byId('checkVisit')
+      check.hidden = p.visit?.guestAt === undefined
+      check.parentElement!.classList.toggle('visiting', !check.hidden)
+      if (!check.hidden) check.querySelector('b')!.textContent = p.name + ' is away'
       byId('age').textContent =
         (p.hidden ? 'Hiding' : p.sleeping ? 'Napping' : stage(p, t)) + ' · Day ' + age(p, t)
       needs.forEach((n, i) => {
@@ -403,33 +423,16 @@ export class Island {
       ${powerButton()}
       ${installButton()}
       <button class="soft" id="resetCode">${icon('KeyRound')} Recovery code</button>
+      <button class="soft" id="privacy">${icon('ShieldCheck')} People &amp; privacy</button>
       <a href="/?lab=gallery" class="soft">${icon('Sparkles')} Creature study</a>
       </div>`,
     )
     connectInstall()
     connectPower()
+    tapLink(byId('privacy'), () => privacy(this))
     tapLink(byId('islandShot'), () => void snapshot(campFrame, this.save.biome + ' island'))
     byId('forecast').onclick = () => this.weather()
-    byId('resetCode').onclick = () => {
-      modal(
-        'Recovery code',
-        `<p>If you lost your code, make a new one here. This replaces your old code immediately.</p>
-        <div role="alert" id="error"></div><button class="gold" id="renew">Replace code</button>`,
-      )
-      byId('renew').onclick = async () => {
-        try {
-          const code = await rotate()
-          modal(
-            'Save this private code',
-            `<p>Keep it somewhere safe. Your previous code has expired.</p><code class="code">${code}</code>
-          <button class="soft full" id="copy">${icon('Copy')} Copy code</button>`,
-          )
-          byId('copy').onclick = () => void copy(code, byId('copy'))
-        } catch (e) {
-          errorLine(e)
-        }
-      }
-    }
+    byId('resetCode').onclick = recoveryCode
     byId('sound').onclick = () => {
       mute(!isMuted())
       unlock()

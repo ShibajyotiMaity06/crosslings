@@ -1,3 +1,4 @@
+import { block, available, encountered } from './safety'
 import { washAshore, cool, type Stray } from './rescue'
 import {
   partyView,
@@ -52,6 +53,7 @@ export type GatheringState = {
   raids?: Chase[]
 }
 export type MeetAction =
+  | { type: 'block'; to: string }
   | GameAction
   | RaidAction
   | { type: 'exit' | 'enter'; edge: Edge }
@@ -140,6 +142,13 @@ function discover(room: GatheringState, all: Company, t: number) {
 }
 export function edgeOf(l: Link, id: string): Edge | undefined {
   return l.a === id ? l.out : l.b === id ? l.into : undefined
+}
+export function joinRoom(room: GatheringState, all: Company, id: string, code: string) {
+  const s = all[id]
+  const others = room.peers.filter((p) => p.id !== id).map((p) => all[p.id])
+  for (const other of others) available(s, other)
+  join(room, s, code)
+  for (const other of others) encountered(s, other)
 }
 export function join(room: GatheringState, s: Save, code: string) {
   requireRule(active(s), 'Hatch your first egg to visit islands.')
@@ -398,6 +407,12 @@ export function command(
     case 'visible':
       delete who.hidden
       break
+    case 'block': {
+      requireRule(a.to !== id && r.peers.some((p) => p.id === a.to), 'Choose a player on this bridge.')
+      breakEdges(r, all, id, t, true)
+      block(s, all[a.to], t)
+      break
+    }
     case 'leave':
       breakEdges(r, all, id, t, true)
       break
@@ -548,6 +563,7 @@ export function guestAction(host: Save, owner: Save, a: GuestAction, t: number) 
       pet.visit?.guestAt !== undefined,
     'This guest went home.',
   )
+  available(host, owner)
   if (a.kind === 'feed') {
     requireRule(t - (pet.visit.fedAt || 0) >= M.guestFeedCooldown, 'Give them a moment.')
     requireRule(host.stock.berries > 0, 'Collect some berries first.')

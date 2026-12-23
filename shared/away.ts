@@ -1,3 +1,4 @@
+import { available, encountered } from './safety'
 import { active, postcard, requireRule, type Save } from './life'
 import { meetup as M } from './config'
 
@@ -23,6 +24,7 @@ export function boarding(host: Save, owner: Save | undefined, ticket: string, t:
     owner && host.id !== owner.id && owner.trip?.ticket === ticket && owner.trip.expires > t,
     'This visit link has expired, been replaced or was already used.',
   )
+  available(owner, host)
   const p = ready(owner)
   requireRule(owner.trip.pet === p.id, 'This link is closed.')
   requireRule(
@@ -37,6 +39,7 @@ export function boarding(host: Save, owner: Save | undefined, ticket: string, t:
 }
 export function accept(host: Save, owner: Save, ticket: string, t: number) {
   boarding(host, owner, ticket, t)
+  encountered(host, owner)
   const pet = active(owner)!
   pet.location = host.id
   pet.visit = { host: host.id, nick: host.nick, biome: host.biome, guestAt: t, faraway: true }

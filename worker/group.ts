@@ -10,11 +10,9 @@ export async function readGroup(db: D1Database, ids: string[]) {
   if (unique.length) {
     const result = await db
       .prepare(
-        'SELECT id,token,state,revision,last_op FROM account WHERE id IN (' +
-          unique.map(() => '?').join(',') +
-          ')',
+        'SELECT id,token,state,revision,last_op FROM account WHERE id IN (SELECT value FROM json_each(?))',
       )
-      .bind(...unique)
+      .bind(JSON.stringify(unique))
       .all<Row>()
     for (const row of result.results) {
       rows.set(row.id, row)
@@ -23,28 +21,46 @@ export async function readGroup(db: D1Database, ids: string[]) {
     }
   }
   const changes = () => Object.values(all).filter((s) => JSON.stringify(s) !== original.get(s.id))
-  async function commit(op: string, receipt?: string) {
+  async function commit(op: string, receipt?: string, erase?: string) {
     const changed = changes()
+    if (erase && !changed.includes(all[erase])) changed.push(all[erase])
     if (!changed.length) return
-    const cases = changed.map(() => 'WHEN ? THEN ?').join(' ')
-    const where = changed.map(() => '(id=? AND revision=? AND token=?)').join(' OR ')
-    const targets = changed.map(() => '?').join(',')
-    const params = changed.flatMap((s) => {
+    const params = changed.map((s) => {
       if (receipt) s.bridgeReceipt = receipt
       s.revision++
       s.changed = Date.now()
-      return [s.id, JSON.stringify(s)]
+      return [s.id, s.id === erase ? 'null' : JSON.stringify(s)]
     })
-    // One SQLite statement changes every involved account or none. Materialize
-    // the revision check so it cannot observe a partially applied transfer.
-    const stmt = `WITH eligible AS MATERIALIZED (SELECT count(*) AS n FROM account WHERE ${where})
-      UPDATE account SET state=CASE id ${cases} END,revision=revision+1,last_op=?
-      WHERE id IN (${targets}) AND (SELECT n FROM eligible)=?`
-    const revs = changed.flatMap((s) => [s.id, rows.get(s.id)!.revision, rows.get(s.id)!.token])
-    const result = await db
-      .prepare(stmt)
-      .bind(...revs, ...params, op, ...changed.map((s) => s.id), changed.length)
-      .run()
+    // Check every account consulted, including a bridge peer whose block
+    // list was read but whose save did not change. A single JSON parameter
+    // keeps a large guest list below D1's bound-parameter limit.
+    const expected = Array.from(rows.values(), (r) => [r.id, r.revision, r.token])
+    const stmt = db
+      .prepare(
+        `WITH eligible AS MATERIALIZED (
+        SELECT count(*) AS n FROM json_each(?) e JOIN account a
+        ON a.id=json_extract(e.value,'$[0]') AND a.revision=json_extract(e.value,'$[1]')
+        AND a.token=json_extract(e.value,'$[2]')
+      ), updates AS MATERIALIZED (
+        SELECT json_extract(value,'$[0]') AS who, json_extract(value,'$[1]') AS doc FROM json_each(?)
+      )
+      UPDATE account SET state=(SELECT doc FROM updates WHERE who=account.id),
+        revision=revision+1,last_op=?
+      WHERE id IN (SELECT who FROM updates) AND (SELECT n FROM eligible)=?`,
+      )
+      .bind(JSON.stringify(expected), JSON.stringify(params), op, expected.length)
+    // Erase only the account marked inside this transaction, after its
+    // guests have been returned. A rejected revision check leaves no marker.
+    const result = erase
+      ? (
+          await db.batch([
+            stmt,
+            db
+              .prepare("DELETE FROM account WHERE id=? AND token=? AND last_op=? AND state='null'")
+              .bind(erase, rows.get(erase)!.token, op),
+          ])
+        )[0]
+      : await stmt.run()
     if (result.meta.changes !== changed.length) throw new Error('Island changed. Please try again.')
   }
   return { all, rows, commit, changes }

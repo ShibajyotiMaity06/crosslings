@@ -75,6 +75,7 @@ export async function start() {
       heading,
       `<form id="nameForm">
       <p>${returning ? 'Enter your private recovery code to return to your island.' : 'Friends will see this name. Pick a nickname instead of your real name.'}</p>
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" class="notice">Privacy notice</a>
       <input id="playerName" autocapitalize="${returning ? 'characters' : 'words'}" autocomplete="off" required maxlength="${returning ? 48 : 15}" aria-label="${returning ? 'Recovery code' : 'Nickname'}" placeholder="${returning ? 'Recovery code' : 'Nickname'}">
       <div id="error" role="alert"></div>
       <button type="submit" class="gold">${returning ? 'Recover' : 'Continue'} ${icon('ArrowRight')}</button></form>`,

@@ -58,9 +58,17 @@ export const meetup = {
   farawayMs: day,
   linkBytes: 24,
   pollMs: 16000,
+  guestPollMs: 30000,
 } as const
 export const outfits = ['None', 'Sun hat', 'Flower crown', 'Blue bow'] as const
 export type Outfit = (typeof outfits)[number]
+export const moderation = {
+  recent: 24,
+  blocked: 150,
+  dailyReports: 8,
+  reportLife: day * 30,
+  reasons: ['Nickname', 'Unwanted visits', 'Unfair play', 'Other safety concern'],
+} as const
 export const security = {
   sessionSeconds: 60 * 60 * 24 * 180,
   recoveryLength: 24,

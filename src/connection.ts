@@ -1,3 +1,4 @@
+import { ReadUpdates } from '../shared/updates'
 import { bridge as B } from '../shared/config'
 import type { Room, Command } from '../shared/bridge'
 import type { MeetAction, PublicRoom } from '../shared/meet'
@@ -65,6 +66,7 @@ export class Connection {
     url.protocol = location.protocol === 'https:' ? 'wss' : 'ws'
     if (!this.meetup) url.searchParams.set('p', this.id)
     const ws = (this.ws = new WebSocket(url))
+    const updates = new ReadUpdates()
     ws.onopen = () => {
       if (this.ws !== ws || this.closed) return
       this.status('')
@@ -87,8 +89,14 @@ export class Connection {
           this.best = rtt
         }
       }
-      if (this.meetup && data.save) this.meetup(data)
-      else if (data.party) this.onParty?.(data.party, data.sequence)
+      if (this.meetup && (data.save || data.base)) {
+        const decoded = updates.read(data)
+        if (!decoded) {
+          ws.close(4000, 'Resync')
+          return
+        }
+        this.meetup({ ...decoded, event: data.event })
+      } else if (data.party) this.onParty?.(data.party, data.sequence)
       else if (data.room) this.state(data.room)
     }
     ws.onclose = (e) => {

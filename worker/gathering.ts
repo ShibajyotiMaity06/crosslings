@@ -1,3 +1,4 @@
+import { PackUpdates } from '../shared/updates'
 import { cool } from '../shared/rescue'
 import { partyView } from '../shared/games'
 import { DurableObject } from 'cloudflare:workers'
@@ -7,7 +8,7 @@ import {
   type GatheringState,
   type Company,
   empty,
-  join,
+  joinRoom,
   command,
   nextDeadline,
   advanceMeet,
@@ -21,6 +22,15 @@ type Pending = { op: string; receipt?: string; room: GatheringState; affected: s
 type Binding = { DB: D1Database }
 type Mutate = (state: GatheringState, all: Company) => void
 export class Gathering extends DurableObject<Binding> {
+  private streams = new WeakMap<WebSocket, PackUpdates>()
+  private async schedule(room: GatheringState) {
+    const next = room.peers.length ? nextDeadline(room) : null
+    // Scheduling the same alarm on every social action consumes the
+    // SQLite write budget even if the next deadline has not moved.
+    if ((await this.ctx.storage.getAlarm()) === next) return
+    if (next === null) await this.ctx.storage.deleteAlarm()
+    else await this.ctx.storage.setAlarm(next)
+  }
   private async state() {
     const kv = this.ctx.storage.kv
     const pending = kv.get<Pending>('pending')
@@ -34,11 +44,13 @@ export class Gathering extends DurableObject<Binding> {
         .first<{ last_op: string; receipt?: string }>()
       const committed = pending.receipt ? row?.receipt === pending.receipt : row?.last_op === pending.op
       this.ctx.storage.transactionSync(() => {
-        if (committed) kv.put('room', pending.room)
+        if (committed) {
+          if (pending.room.peers.length) kv.put('room', pending.room)
+          else kv.delete('room')
+        }
         kv.delete('pending')
       })
-      if (committed && pending.room.peers.length)
-        await this.ctx.storage.setAlarm(nextDeadline(pending.room))
+      if (committed) await this.schedule(pending.room)
     }
     return kv.get<GatheringState>('room') ?? empty(Date.now())
   }
@@ -52,11 +64,11 @@ export class Gathering extends DurableObject<Binding> {
       await group.commit(op, receipt)
     }
     this.ctx.storage.transactionSync(() => {
-      kv.put('room', r)
-      kv.delete('pending')
+      if (r.peers.length) kv.put('room', r)
+      else kv.delete('room')
+      if (affected.length) kv.delete('pending')
     })
-    if (r.peers.length) await this.ctx.storage.setAlarm(nextDeadline(r))
-    else await this.ctx.storage.deleteAlarm()
+    await this.schedule(r)
   }
   private broadcast(r: GatheringState, group: Awaited<ReturnType<typeof readGroup>>, event?: unknown) {
     const { all, rows } = group
@@ -80,16 +92,19 @@ export class Gathering extends DurableObject<Binding> {
           )
           continue
         }
-        ws.send(
-          JSON.stringify({
-            room: left ? null : { ...room, party: partyView(r.party, id) },
-            save: all[id],
-            event,
-            now: Date.now(),
-          }),
-        )
+        let stream = this.streams.get(ws)
+        if (!stream) {
+          stream = new PackUpdates()
+          this.streams.set(ws, stream)
+        }
+        const update = stream.pack({
+          room: left ? null : { ...room, party: partyView(r.party, id) },
+          save: all[id],
+        })
+        ws.send(JSON.stringify({ ...update, event, now: Date.now() }))
         if (left) ws.close(1000, 'Left bridge')
       } catch {
+        this.streams.delete(ws)
         /* The close handler applies disconnect grace. */
       }
     }
@@ -112,7 +127,14 @@ export class Gathering extends DurableObject<Binding> {
         'Your session changed. Reload the game.',
       )
     if (nextDeadline(room) <= Date.now()) {
-      advanceMeet(room, all, Date.now())
+      // A player joining at a deadline is not part of the meeting that
+      // is being settled. A late alarm may follow an account deletion
+      // after the room has already expired.
+      const present: Company = Object.create(null)
+      for (const peer of room.peers) if (all[peer.id]) present[peer.id] = all[peer.id]
+      if (room.peers.some((p) => !present[p.id]) && Date.now() >= room.expires)
+        Object.assign(room, empty(Date.now()))
+      else advanceMeet(room, present, Date.now())
       await this.write(room, group, crypto.randomUUID())
       this.broadcast(room, group)
       if (!session) return
@@ -122,7 +144,7 @@ export class Gathering extends DurableObject<Binding> {
       fn(room, all)
       room.seen = [op, ...room.seen.slice(0, 63)]
       await this.write(room, group, op)
-    }
+    } else event = undefined
     if (connecting && session) {
       for (const prev of this.ctx.getWebSockets(session.id)) prev.close(1000, 'Opened on another screen')
       this.ctx.acceptWebSocket(connecting, [session.id])
@@ -138,7 +160,7 @@ export class Gathering extends DurableObject<Binding> {
         requireRule(row, 'Sign in and hatch your companion first.')
         const code = new URL(req.url).pathname.split('/').at(-1)!
         await this.change(
-          (r, all) => join(r, all[row.id], code),
+          (r, all) => joinRoom(r, all, row.id, code),
           { id: row.id, token: row.token },
           undefined,
           undefined,
@@ -171,11 +193,27 @@ export class Gathering extends DurableObject<Binding> {
     if (!a || typeof a.op !== 'string' || !/^[-a-f0-9]{36}$/.test(a.op)) return
     const session = ws.deserializeAttachment() as Session
     const id = session.id
-    const event = { from: id, type: a.type, to: a.to, op: a.op }
+    if (typeof a.type !== 'string') return
+    // Never relay arbitrary payload fields. Blocking looks like an ordinary
+    // departure to the other players, with no public target or reason.
+    const targeted = ['ball', 'greet', 'share', 'offer', 'family', 'go', 'steal'].includes(a.type)
+    const event = {
+      from: id,
+      type: a.type === 'block' ? 'leave' : a.type,
+      to: targeted ? a.to : undefined,
+      op: a.op,
+    }
     await this.ctx.blockConcurrencyWhile(async () => {
       try {
         await this.change(
-          (r, all) => command(r, all, id, a, Date.now(), a.op, secureRandom),
+          (r, all) => {
+            if (targeted)
+              requireRule(
+                r.peers.some((p) => p.id === a.to),
+                'Choose a player on this bridge.',
+              )
+            command(r, all, id, a, Date.now(), a.op, secureRandom)
+          },
           session,
           a.op,
           event,
@@ -198,7 +236,7 @@ export class Gathering extends DurableObject<Binding> {
         cool(r.party, session.id, Date.now())
         p.offline ??= Date.now() + B.graceMs
         this.ctx.storage.kv.put('room', r)
-        await this.ctx.storage.setAlarm(nextDeadline(r))
+        await this.schedule(r)
         this.broadcast(
           r,
           await readGroup(

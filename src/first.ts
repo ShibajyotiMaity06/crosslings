@@ -1,3 +1,4 @@
+import { eggOptions } from './safety'
 import { saveHint } from './guide'
 import { rules as R } from '../shared/config'
 import { type Save, active } from '../shared/life'
@@ -16,7 +17,9 @@ export function welcomeEgg(s: Save, enter: (next: Save) => void) {
   ui.innerHTML = `<section class="eggStage">
     <div class="storyHeading"><span>Your first companion</span><h1>Choose an egg</h1></div>
     <div class="clutch">${names.map((n, i) => `<button data-choice="${i}">${art('egg' + i)}<b>${n}</b></button>`).join('')}</div>
-    <div class="eggNote">Tap an egg to make it yours</div></section>`
+    <div class="eggNote">Tap an egg to make it yours</div></section>
+    <button id="eggOptions" class="eggSafety">Account</button>`
+  tapLink(byId('eggOptions'), () => eggOptions(s))
   const buttons = ui.querySelectorAll<HTMLButtonElement>('[data-choice]')
   buttons.forEach(
     (button, i) =>
@@ -62,6 +65,8 @@ function warm(s: Save, enter: (next: Save) => void) {
       ${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</button>
     <div class="warmPanel"><div class="progress"><div id="warmbar"></div></div>
       <strong id="timer" aria-live="polite"></strong><small id="warmhint">Keep your finger on the shell</small></div></section>`
+  ui.insertAdjacentHTML('beforeend', '<button id="eggOptions" class="eggSafety">Account</button>')
+  tapLink(byId('eggOptions'), () => eggOptions(s))
   const egg = byId('shell'),
     bar = byId('warmbar'),
     timer = byId('timer')

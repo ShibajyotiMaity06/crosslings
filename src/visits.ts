@@ -1,3 +1,4 @@
+import { person, safetyLink } from './safety'
 import { campFrame, snapshot } from './snapshot'
 import { Faraway } from './away'
 import { wonderKeys } from '../shared/config'
@@ -182,6 +183,8 @@ export class Visits {
     if (changed.length !== this.visitors.length) void this.guests()
     if (!room) {
       this.reset()
+      if (save.blocked?.length && event?.type === 'leave' && byId('confirmBlock'))
+        toast('Island blocked.')
       if (byId('dialog')?.classList.contains('meetDialog')) close()
       return
     }
@@ -269,10 +272,19 @@ export class Visits {
       guest === undefined
         ? Infinity
         : guest + ((this.game.petData.visit?.posted || 0) + 1) * M.postcardMs
-    if ((expired || t >= nextCard) && t - this.lastQuery > 60000) {
+    // A remote owner may block or delete their account before the next
+    // postcard. Only foreground islands with an actual visit need polling.
+    const hosting = !!(this.s.guests?.length || this.visitors.length)
+    const visiting = guest !== undefined
+    if (
+      (expired || t >= nextCard || hosting || visiting) &&
+      !document.hidden &&
+      navigator.onLine &&
+      t - this.lastQuery > M.guestPollMs
+    ) {
       this.lastQuery = t
-      if (expired) void this.guests()
-      if (t >= nextCard) void this.reload()
+      if (hosting) void this.guests()
+      else void this.reload()
     }
   }
   async reload() {
@@ -280,7 +292,13 @@ export class Visits {
       const s = await resume()
       if (s) {
         this.game.update(s)
+        if (
+          this.visitors.some((v) => !s.guests?.includes(v.id)) ||
+          s.guests?.some((id) => !this.visitors.some((v) => v.id === id))
+        )
+          void this.guests()
         this.badge()
+        return s
       }
     } catch (e) {
       fail(e)
@@ -528,10 +546,12 @@ export class Visits {
         `
         }
         <small>Friendship grows by up to two hearts a day.</small>
+        ${safetyLink}
       </div><div id="error"></div>`,
       'meetDialog',
     )
     byId('portrait').appendChild(portrait(p.pet.genes, 220))
+    tapLink(byId('playerSafety'), () => person(this.game, p))
     if (byId('pair')) byId('pair').onclick = () => this.pair()
     if (byId('trade')) byId('trade').onclick = () => this.trade(p)
     if (byId('startRaid')) byId('startRaid').onclick = () => this.raid.choose(p.id)
@@ -610,8 +630,14 @@ export class Visits {
     this.busy = true
     try {
       const res = await request('guests', { action, revision: this.s.revision })
-      if (res.save.revision >= this.s.revision) this.game.update(res.save)
+      if (res.save.revision < this.s.revision) return
+      this.game.update(res.save)
       this.visitors = res.guests || []
+      const shown = byId('guestFeed')?.dataset.owner
+      if (shown && !this.visitors.some((v) => v.id === shown)) {
+        close()
+        toast('This visitor went home.')
+      }
       this.stage.update(this.room, this.visitors)
       this.badge()
       if (action) {
@@ -633,11 +659,14 @@ export class Visits {
         <label>Outfit<select id="outfit">${outfits.map((o) => `<option ${o === v.pet.visit?.outfit ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
         <button class="soft" id="visitorCard">${icon('Send')} Share a postcard</button>
         <button class="soft" id="photo">${icon('Camera')} Save snapshot</button>
+        ${safetyLink}
         <small>${v.pet.visit?.faraway ? 'Faraway guests return home after 24 hours. No raids or eggs.' : 'Guests return home when you reconnect or after 24 hours.'}</small>
       </div><div id="error"></div>`,
       'meetDialog',
     )
     byId('portrait').appendChild(portrait(v.pet.genes, 246, { time: -1, outfit: v.pet.visit?.outfit }))
+    tapLink(byId('playerSafety'), () => person(this.game, v))
+    byId('guestFeed').dataset.owner = v.id
     byId('guestFeed').onclick = () => void this.guests({ owner: v.id, kind: 'feed' })
     byId('outfit').onchange = () =>
       void this.guests({

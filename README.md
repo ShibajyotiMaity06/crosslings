@@ -170,6 +170,12 @@ Remove-Item Env:ENGINE, Env:NIGHT
 node --import tsx tools/showcase.mjs
 ```
 
+## Privacy and local capacity
+
+Open **Settings → People & privacy** to unblock an island, read the [privacy page](http://localhost:5173/privacy) or delete an island. The Account button is available before the first hatch. Open a player's details in a room or a visit to report or block them. Blocking ends any visit between you. Tap the away indicator to check for a return. Reports stay in a private queue on the current server. No moderator service is connected.
+
+[Safety and capacity notes](SAFETY.md) explain deletion, limitations and load tests. Run `npm.cmd run capacity` to compare the daily player estimates for different patterns of play.
+
 ## Current scope
 
 The [design guide](GAME_DESIGN.md) gives Version 1 rules 1–6 and 8. [PLAN.md](PLAN.md) records the implementation choices and free-tier references. Browser checks are provisional. The owner deferred real-device and week-long playtesting. Validate crossing feel, raid balance and performance before expanding the playtest. Later content, subscriptions and public launch work remain outside this build.

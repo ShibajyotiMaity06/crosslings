@@ -1,3 +1,4 @@
+import { ReadUpdates } from '../shared/updates.ts'
 import { batch } from './fixtures.mjs'
 import { base } from './browser.mjs'
 import WebSocket from 'ws'
@@ -19,14 +20,16 @@ async function waitFor(cond, label, timeout = 6000) {
 async function open(c) {
   const ws = (c.ws = new WebSocket(url, { headers: { cookie: c.cookie, origin: base } }))
   c.room = null
+  const messages = new ReadUpdates()
   ws.on('message', (d) => {
     const x = JSON.parse(d.toString())
     if (x.error) {
       console.error(c.nick, x.error)
       c.error = x.error
     } else {
-      c.room = x.room
-      c.save = x.save
+      const snapshot = messages.read(x)
+      c.room = snapshot.room
+      c.save = snapshot.save
       c.op = x.event?.op
     }
   })

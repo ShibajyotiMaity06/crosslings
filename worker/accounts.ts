@@ -1,4 +1,5 @@
 import { passage } from './passages'
+import { safetyApi } from './safety'
 import {
   type Save,
   type Action,
@@ -32,11 +33,14 @@ export function reply(data: object, status = 200, cookie?: string) {
   const headers = new Headers({
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   })
   if (cookie) headers.set('Set-Cookie', cookie)
   return new Response(JSON.stringify({ ...data, now: Date.now() }), { status, headers })
 }
-function session(req: Request, value: string) {
+export function session(req: Request, value: string) {
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : ''
   return (
     'crosslings=' +
@@ -92,8 +96,22 @@ async function endpoint(req: Request, db: D1Database) {
     Number(req.headers.get('content-length')) > security.maxBody
   )
     return reply({ error: 'Invalid request.' }, 400)
-  const raw = await req.text()
-  requireRule(raw.length <= security.maxBody, 'Invalid request.')
+  const reader = req.body?.getReader()
+  requireRule(reader, 'Missing request.')
+  const decoder = new TextDecoder()
+  let raw = '',
+    bytes = 0
+  for (;;) {
+    const chunk = await reader.read()
+    if (chunk.done) break
+    bytes += chunk.value.byteLength
+    if (bytes > security.maxBody) {
+      void reader.cancel().catch(() => {})
+      return reply({ error: 'Invalid request.' }, 400)
+    }
+    raw += decoder.decode(chunk.value, { stream: true })
+  }
+  raw += decoder.decode()
   const body = JSON.parse(raw)
   requireRule(body && typeof body === 'object' && clean(body.op), 'Invalid request.')
   const t = Date.now(),
@@ -141,6 +159,7 @@ async function endpoint(req: Request, db: D1Database) {
   if (!row)
     return reply({ error: 'Session expired. Reload and use your recovery code.' }, 401, session(req, ''))
   if (route === '/api/passage') return passage(db, row, body)
+  if (route === '/api/safety') return safetyApi(req, db, row, body)
   if (route === '/api/guests') return guestApi(db, row, body)
   if (route === '/api/rotate') {
     const secret = code()
@@ -173,6 +192,8 @@ export async function accountApi(req: Request, db: D1Database) {
     if (e instanceof RuleError) return reply({ error: e.message }, 422)
     if (e instanceof SyntaxError) return reply({ error: 'Invalid request.' }, 400)
     const msg = e instanceof Error ? e.message : ''
+    if (msg.includes('Island changed.'))
+      return reply({ error: 'Island changed. Reload and try again.' }, 409)
     if (/limit|quota|exceeded/i.test(msg))
       return reply({ error: 'Daily free limit reached. Please try again after midnight UTC.' }, 429)
     if (msg.includes('no such table') && new URL(req.url).pathname === '/api/recover')

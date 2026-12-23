@@ -12,6 +12,8 @@ export class Conflict extends Error {
   }
 }
 type Result = {
+  deleted?: boolean
+  reported?: boolean
   save: Save
   now: number
   code: string
