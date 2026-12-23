@@ -20,16 +20,16 @@ try {
   const gallery = process.env.STUDY === '1'
   const angles = gallery
     ? [
-        [-1.13, -0.013, 2.09, 1.055],
-        [-1.24, 0.07, 2.16, 1.051],
-        [-1.34, 0.016, 2.26, 1.053],
-        [-1.44, 0.096, 2.19, 1.042],
+        [-0.85, -0.048, 2.57, 1.109],
+        [-1.24, 0.058, 2.8, 1.082],
+        [-0.53, -0.068, 2.69, 1.09],
+        [-1.05, 0.029, 2.59, 1.117],
       ]
-    : [[-1.13, -0.013, 2.09, 1.055]]
+    : [[-1.21, 0.058, 2.8, 1.082]]
   await p.evaluate(
     async (pixels) => {
       const { portrait } = await import('/tools/portrait.ts')
-      window.keyArt = portrait(pixels)
+      window.keyArt = await portrait(pixels)
     },
     gallery ? 1024 : 2048,
   )

@@ -1,8 +1,10 @@
 import * as T from 'three'
-import { sightLine } from './sight'
+import { headlands } from './horizon'
+import { sightLine, frameSummit, boomLength } from './sight'
 import type { Genes } from '../../shared/genes'
 import { companion } from './animal'
 import { ground, clamp } from './land'
+import { pawTracks } from './paw-tracks'
 import { surfaces, terrain } from './terrain'
 import { water } from './sky'
 import { birds } from './flock'
@@ -20,7 +22,7 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     'position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block'
   root.prepend(r.domElement)
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(58, 1, 0.08, 2400)
+    camera = new T.PerspectiveCamera(58, 1, 0.08, 3840)
   camera.layers.enable(1)
   r.info.autoReset = false
   r.shadowMap.enabled = true
@@ -76,9 +78,11 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     lake = water(scene, sky, maps),
     finish = composer(r, sky, maps, camera, compact),
     flock = birds(scene, biome)
+  headlands(scene, maps, sky, compact)
   const player = new T.Vector3(R.spawn[0], ground(...R.spawn), R.spawn[1])
-  const pet = companion(genes)
+  const pet = companion(genes, maps)
   maps.paws.value = pet.contacts
+  const prints = pawTracks(scene, maps)
   pet.solar.value = sky.vector
   scene.add(pet.fox)
   const structures: T.Object3D[] = [],
@@ -121,6 +125,10 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
     sky.follow(player, elapsed)
     airborne.update(player.y)
     maps.time.value = elapsed
+    // The broad crossfade is useful in motion. Resolve the last pixels of
+    // intermediate tree silhouettes once the player stops to look around.
+    const band = state.title ? 0.19 : state.speed > 0.12 ? 8.6 : 0.64
+    maps.standWidth.value += (band - maps.standWidth.value) * (1 - Math.exp(-dt * 3.95))
     maps.sunAngle.value = Math.asin(sky.vector.y)
     maps.wetness.value = sky.uniforms.storm.value
     flock(elapsed, player.x, player.y, player.z)
@@ -132,32 +140,44 @@ export async function landscape(root: HTMLElement, genes?: Genes, biome: Region 
       const portrait = camera.aspect < 0.94
       camera.fov = portrait ? 56 : 48
       const lift = clamp((800 - innerHeight) / 240)
-      camera.position.set(x - 0.77, y + 1.19, z + (portrait ? 5.73 + 0.56 * lift : 4.83))
-      aim.set(x - (portrait ? -1.15 : 2.02), y + (portrait ? 1.38 - 1.22 * lift : 2.04), z - 8)
+      // Keep the raised brush inside the opening frame on tablets and
+      // narrow phones. Wide desktop views leave room for the crest at left.
+      const tight = portrait
+        ? clamp((0.491 - camera.aspect) / 0.13)
+        : clamp((1.62 - camera.aspect) / 0.68)
+      const distance = portrait ? 5.73 + 0.56 * lift + 1.21 * tight : 4.83 + 0.94 * tight
+      const inset = portrait ? 1.15 + 0.198 * tight : -2.02 + 2.09 * tight
+      camera.position.set(x - 0.77, y + 1.19, z + distance)
+      aim.set(x + inset, y + (portrait ? 1.38 - 1.22 * lift : 2.04), z - 8)
     } else {
       camera.fov = camera.aspect < 0.94 ? 67 : 59
-      const d = state.zoom * Math.cos(state.pitch)
+      const length = boomLength(state.zoom, state.pitch, state.yaw + pet.fox.rotation.y)
+      const d = length * Math.cos(state.pitch)
       aim.set(x, y + 0.91, z)
       const cx = x - Math.sin(state.yaw) * d,
         cz = z + Math.cos(state.yaw) * d
       camera.position.set(
         cx,
-        Math.max(0.58, ground(cx, cz) + 0.54, y + 0.91 + state.zoom * Math.sin(state.pitch)),
+        Math.max(0.58, ground(cx, cz) + 0.54, y + 0.91 + length * Math.sin(state.pitch)),
         cz,
       )
       clear(camera.position, aim, dt)
+      frameSummit(camera.position, aim, state.pitch, camera.fov)
     }
     pet.place(x, z, state.air)
     pet.animate(elapsed, state.speed, state.air, state.rest, maps.wind.value, maps.wetness.value)
+    prints(pet.fox.position, pet.fox.rotation.y, pet.planted, state.speed, state.air, state.rest)
     if (state.title) {
-      pet.head.rotation.y = 1.48 + 0.135 * Math.sin(elapsed * 0.74)
-      pet.head.rotation.x += 0.072
+      pet.head.rotation.y = 1.659 + 0.165 * Math.sin(elapsed * 0.74)
+      pet.head.rotation.x += 0.081
       pet.tail.rotation.y = 0.305 + 0.15 * Math.sin(elapsed * 1.56)
     }
     camera.lookAt(aim)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     grass.update(x, z, camera, state.title)
+    woods.visible(camera)
+    mountains.visible(camera)
     for (const update of detail) update(camera.position)
     lake(r, camera, elapsed, scale < 0.85, player, state.speed)
     if (elapsed - lastShadow > (state.speed > 0 ? (scale < 0.85 ? 0.042 : 0.022) : 0.084)) {

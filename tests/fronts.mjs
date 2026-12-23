@@ -10,9 +10,16 @@ const b = await launch(),
 try {
   const p = await phone(b, 1366, 768)
   p.setDefaultTimeout(60000)
-  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('requestfailed', (r) => console.log('failed:', r.url(), r.failure()?.errorText))
+  p.on('pageerror', (e) => {
+    console.log(e.stack)
+    errors.push(e.message)
+  })
   p.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
+    if (m.type() === 'error') {
+      console.log(m.location())
+      errors.push(m.text())
+    }
   })
   let save
   await p.route('**/api/state', (r) => r.fulfill({ json: { save, now: Date.now() } }))
@@ -22,6 +29,17 @@ try {
       [390, 844],
       [320, 568],
       [740, 360],
+      ...(id === 'wild'
+        ? [
+            [344, 882],
+            [375, 667],
+            [568, 320],
+            [812, 375],
+            [1024, 768],
+            [768, 1024],
+            [930, 930],
+          ]
+        : []),
     ]) {
       await p.setViewportSize({ width, height })
       await p.evaluate(() => document.fonts.ready)
@@ -38,7 +56,11 @@ try {
           })
           .map((e) => e.id || e.textContent),
       )
-      if (clipped.length) console.log('Review', id, width, clipped)
+      assert.deepEqual(
+        clipped,
+        [],
+        id + ' clipped at ' + width + 'x' + height + ' ' + clipped.join(', '),
+      )
     }
   }
   for (const scene of (process.env.FRONT || 'wild,camp,eggs').split(',')) {
@@ -47,6 +69,7 @@ try {
     const wild = scene === 'wild'
     await p.goto(base + (wild ? '/' : '/?view=camp'))
     await p.waitForSelector(wild ? '#explore' : scene === 'eggs' ? '.clutch' : '#play')
+    await p.waitForSelector('#arrival', { state: 'detached' })
     await inspect(scene)
     if (wild) {
       await p.click('#explore')

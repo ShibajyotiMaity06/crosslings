@@ -83,7 +83,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   state.title = false
   state.yaw = arrivalYaw[0]
   state.pitch = 0.17
-  pet.fox.rotation.y = 0.23
+  pet.fox.rotation.y = -state.yaw
   function light() {
     if (!save) return
     const dark = lighting(new Date())
@@ -142,7 +142,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
     reset()
     modal(
       'Northern range',
-      `<div id="atlas"><img src="/wild/atlas.webp" width="1280" height="1280" alt="" draggable="false">
+      `<div id="atlas"><img src="/wild/${w.biome === 'Range' ? 'atlas' : 'charts/' + w.biome.toLowerCase()}.webp" width="1280" height="1280" alt="" draggable="false">
   ${places.map((q) => `<button class="${found.has(q.id) ? 'seen' : ''}" title="${q.name}" aria-label="${q.name}" data-site="${q.id}" style="left:${50 + q.x / 20.48}%;top:${50 + q.z / 20.48}%">${q.id + 1}</button>`).join('')}
   <i style="left:${50 + p.x / 20.48}%;top:${50 + p.z / 20.48}%"></i></div>
   <div id="place"></div>`,
@@ -220,7 +220,7 @@ function play(w: World, ring: ReturnType<typeof sites>, save?: Save) {
   canvas.onpointermove = (e) => {
     if (e.pointerId !== look) return
     state.yaw += (e.clientX - ox) * 0.005
-    state.pitch = clamp(state.pitch + (e.clientY - oy) * 0.004, -0.19, 0.92)
+    state.pitch = clamp(state.pitch + (e.clientY - oy) * 0.004, -0.44, 0.92)
     ox = e.clientX
     oy = e.clientY
   }

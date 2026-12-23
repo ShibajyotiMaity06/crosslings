@@ -81,7 +81,7 @@ function backdrop() {
 
 // A separate studio camera on the same rig as the wilderness. Render large
 // enough for individual guard hairs to survive the icon downsample.
-export function portrait(size: number) {
+export async function portrait(size: number) {
   const r = new T.WebGLRenderer({
     antialias: true,
     preserveDrawingBuffer: true,
@@ -95,7 +95,17 @@ export function portrait(size: number) {
   const scene = new T.Scene(),
     c = new T.PerspectiveCamera(21, 1, 0.04, 10)
   scene.background = backdrop()
-  const pet = companion()
+  const loader = new T.TextureLoader()
+  const [brocade, brocadeNR] = await Promise.all(
+    ['brocade', 'brocade-nr'].map(async (name) => {
+      const texture = await loader.loadAsync('/wild/' + name + '.webp')
+      texture.wrapS = texture.wrapT = T.RepeatWrapping
+      texture.anisotropy = 4
+      return texture
+    }),
+  )
+  brocade.colorSpace = T.SRGBColorSpace
+  const pet = companion(undefined, { brocade, brocadeNR, wetness: { value: 0 } })
   scene.add(pet.fox)
   const lights = [
     new T.DirectionalLight(0xffeed1, 3.87),

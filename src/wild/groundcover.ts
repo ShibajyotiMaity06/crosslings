@@ -286,12 +286,8 @@ export function groundCover(scene: T.Scene, t: Surfaces) {
     mesh.setMatrixAt(mesh.count, matrix.matrix)
     mesh.setColorAt(mesh.count++, c)
   }
-  let lastX = -1e4,
-    lastZ = -1e4
-  function update(x: number, z: number) {
-    if ((x - lastX) ** 2 + (z - lastZ) ** 2 < 6.25) return
-    lastX = x
-    lastZ = z
+  const patchBox = new T.Sphere()
+  function update(x: number, z: number, frustum: T.Frustum) {
     for (const mesh of all) mesh.count = 0
     for (const [u, v] of spots) {
       const i = Math.floor(x) + u,
@@ -302,6 +298,9 @@ export function groundCover(scene: T.Scene, t: Surfaces) {
         trail = path(px, pz)
       const rise = surfaceHeight(px, pz)
       if (rise < -0.08) continue
+      patchBox.center.set(px, rise + 0.29, pz)
+      patchBox.radius = 2.3 + 0.13 * Math.hypot(u, v)
+      if (!frustum.intersectsSphere(patchBox)) continue
       const axis = tau * roll()
       const dry = rise > t.palette.canopy + 12
       const patch = noise(px * 0.32, pz * 0.32)

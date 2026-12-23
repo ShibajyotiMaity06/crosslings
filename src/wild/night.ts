@@ -1,6 +1,8 @@
 // Stereographic star chart, lit lunar sphere, and a translucent high-altitude
 // curtain. All three are evaluated in world space, including the mirror view.
 export const nightGLSL = `
+uniform sampler2D moonRock,galaxy;
+uniform float atlasStrength;
 float star(vec2 p){
  vec2 cell=floor(p);
  vec3 s=fract(cell.xyx*vec3(.1031,.11369,.13787));
@@ -17,27 +19,38 @@ float star(vec2 p){
 vec3 moonSurface(vec3 d,float mu){
  vec3 axis=normalize(cross(vec3(0.,1.,0.),solar));
  vec3 top=cross(solar,axis);
- vec2 q=vec2(dot(d,axis),dot(d,top))/.023;
+ vec2 q=vec2(dot(d,axis),dot(d,top))/.032;
  float r=dot(q,q);
  float disk=(1.-smoothstep(.935,1.,r))*step(.99,mu);
  float z=sqrt(max(.0,1.-r));
- vec3 normal=vec3(q,z);
- float facing=max(.0,dot(normal,normalize(vec3(.51,.31,1.))));
- vec2 uv=(q+.14*z)*vec2(.163,.126)+vec2(.74,.21);
- float plains=smoothstep(.38,.69,texture2D(weatherMap,uv).r);
- float crater=texture2D(weatherMap,uv*1.71).g;
- float light=(1.73-plains*.92-.49*crater)*(.18+facing*1.92);
- return disk*vec3(.78,.88,1.)*light+sunTint*(.14*pow(max(0.,mu),107.)+.59*pow(max(0.,mu),1250.));
+ vec3 surface=texture2D(moonRock,q*.48+.5).rgb;
+ vec3 normal=normalize(vec3(q+(surface.rg-.5)*atlasStrength*(1.-.12*z),z));
+ float facing=max(.0,dot(normal,normalize(vec3(.74,.38,.93))));
+ float mineral=mix(.66,surface.b,atlasStrength);
+ float light=(.18+mineral*mineral*2.47)*(.2+facing*1.69);
+ return disk*vec3(.81,.895,1.)*light+sunTint*(.14*pow(max(0.,mu),107.)+.59*pow(max(0.,mu),1250.));
 }
 vec3 starlight(vec3 d,float mu){
  float height=max(d.y,.0);
  vec2 chart=d.xz/(height+1.);
  vec3 sky=vec3(.006,.012,.043)+.048*vec3(.14,.54,1.)*(1.-height);
- float belt=dot(normalize(vec3(.34,-.57,-.69)),d);
- vec3 flecks=texture2D(weatherMap,chart*.52+vec2(.31,.23)).rgb;
- float veil=exp(-28.*belt*belt)*smoothstep(.24,.73,flecks.r+.22*flecks.g);
- vec3 fire=vec3(.86,.88,1.)*star(chart*153.)+.29*vec3(.57,.71,1.)*star(chart*337.+2.03);
- sky+=(fire*(.82+1.49*veil)+vec3(.04,.042,.068)*veil)*smoothstep(.04,.33,height);
+ // Project a galactic equator through the pass. Sample in longitude
+ // and latitude so that the belt has the same width up to the zenith.
+ vec3 pole=normalize(vec3(-.466,.78,.462));
+ vec3 axis=normalize(vec3(.0,.462,-.78));
+ vec3 right=cross(pole,axis);
+ float latitude=asin(clamp(dot(d,pole),-1.,1.));
+ float longitude=atan(dot(d,right),dot(d,axis));
+ vec2 strip=vec2(longitude*.159155,latitude*.63661977)+.5;
+ // Wrap derivatives at the meridian so only the continuous highlight
+ // crosses the texture seam, even in mirror cameras.
+ vec2 dx=dFdx(strip),dy=dFdy(strip);
+ dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+ vec3 atlas=textureGrad(galaxy,strip,dx,dy).rgb;
+ vec3 dust=atlas*atlas*atlasStrength;
+ float veil=dot(dust,vec3(.48,.74,.21));
+ vec3 fire=vec3(.86,.88,1.)*star(chart*153.)+.31*vec3(.57,.71,1.)*star(chart*337.+2.03);
+ sky+=((.91+1.36*veil)*fire+dust*vec3(.316,.245,.34))*smoothstep(.04,.33,height);
  #ifdef AURORA
  // Integrate several translucent ribbons at different altitudes. Fine
  // striations drift along the folds independently of the broad waves.

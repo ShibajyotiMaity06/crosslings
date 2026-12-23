@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { lampGlass, cloth as woven, climber } from './glass'
 import { clearSight } from './sight'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { seedRandom } from '../../shared/genes'
 import { pbr, type Surfaces } from './terrain'
 import { Cast, bronze as burnished } from './artisan'
@@ -9,12 +8,71 @@ import { Surface } from './branch'
 import { outcrop, stoneMaterial } from './stone'
 import { ground } from './land'
 import { batch } from './forest'
+import { stoneCourses } from './courses'
 
 const tau = Math.PI * 2
 const at = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const point = (a: number, r: number, h = 0) => at(Math.sin(a) * r, h, Math.cos(a) * r)
 const gradient = (a: number, b: number, k: number) => new T.Color(a).lerp(new T.Color(b), k)
 type Pose = Parameters<typeof batch>[3][number]
+
+// Three tangent points at each corner give the whole block a continuous
+// bevel in 44 indexed triangles. The material samples in world units, so
+// there are no UV seams and no duplicate vertices along its twelve edges.
+export class Ashlar extends T.BufferGeometry {
+  constructor(radius: number) {
+    super()
+    const pts: T.Vector3[] = [],
+      normals: number[] = [],
+      indices: number[] = []
+    for (let corner = 0; corner < 8; corner++) {
+      const sign = vecSigns(corner)
+      for (let axis = 0; axis < 3; axis++) {
+        const p = sign.clone().multiplyScalar(0.5 - radius)
+        const side = sign.getComponent(axis)
+        p.setComponent(axis, 0.5 * side)
+        pts.push(p)
+        normals.push(...at(0, 0, 0).setComponent(axis, side).toArray())
+      }
+    }
+    function vecSigns(k: number) {
+      return at(k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1)
+    }
+    function tri(i: number, j: number, k: number) {
+      const n = pts[j].clone().sub(pts[i]).cross(pts[k].clone().sub(pts[i]))
+      if (n.dot(pts[i]) > 0) indices.push(i, j, k)
+      else indices.push(k, j, i)
+    }
+    function quad(i: number, j: number, k: number, l: number) {
+      tri(i, j, k)
+      tri(i, k, l)
+    }
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3,
+        k = (i + 2) % 3
+      for (const a of [0, 1 << i]) {
+        const f = a * 3 + i,
+          u = 3 << j,
+          v = 3 << k
+        quad(f, f + u, f + u + v, f + v)
+        for (const b of [0, 1 << j]) {
+          const c = (a + b) * 3
+          quad(c + i, c + j, c + v + j, c + v + i)
+        }
+      }
+    }
+    for (let i = 0; i < 24; i += 3) tri(i, i + 1, i + 2)
+    this.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        pts.flatMap((p) => p.toArray()),
+        3,
+      ),
+    )
+    this.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    this.setIndex(indices)
+  }
+}
 
 // Stonework, patinated metal, woven pendants, overgrowth and timber share
 // batches across a site. All geometry is derived from its footing.
@@ -835,7 +893,7 @@ export class Mason {
       }
     }
   }
-  finish(detail: Array<(eye: T.Vector3) => void>) {
+  finish(detail: Array<(eye: T.Vector3) => void>, camera: T.PerspectiveCamera) {
     const { maps: t, scene } = this
     const rock = stoneMaterial(t, 0.43)
     // Distribute masonry across the walls in metres instead of stamping the
@@ -843,10 +901,8 @@ export class Mason {
     const wall = stoneMaterial({ ...t, rock: t.wall, rockNR: t.wallNR }, 0.224)
     wall.color.setHex(0xfff7ef).multiplyScalar(1.37)
     const event: T.Object3D[] = []
-    if (this.dressed.length)
-      event.push(batch(scene, new RoundedBoxGeometry(1, 1, 1, 1, 0.074), wall, this.dressed))
-    if (this.cut.length)
-      event.push(batch(scene, new RoundedBoxGeometry(1, 1, 1, 1, 0.117), rock, this.cut))
+    if (this.dressed.length) event.push(batch(scene, new Ashlar(0.074), wall, this.dressed))
+    if (this.cut.length) event.push(batch(scene, new Ashlar(0.117), rock, this.cut))
     if (this.broken.length) {
       const near = outcrop(21, 6),
         middle = outcrop(21, 2),
@@ -897,13 +953,14 @@ export class Mason {
     // Keep the battlements, windows, roofs and lights in both representations.
     const distanceOrigin = this.origin
     for (const mesh of event) {
-      if (mesh instanceof T.InstancedMesh && mesh.geometry instanceof RoundedBoxGeometry) {
+      if (mesh instanceof T.InstancedMesh && mesh.geometry instanceof Ashlar) {
         const near = mesh.geometry,
           far = new T.BoxGeometry()
         far.computeBoundingSphere()
         detail.push((eye) => {
-          mesh.geometry = eye.distanceToSquared(distanceOrigin) > 89 * 89 ? far : near
+          mesh.geometry = eye.distanceToSquared(distanceOrigin) > 64 * 64 ? far : near
         })
+        if (mesh.count > 168) detail.push(stoneCourses(scene, mesh, camera).draw)
       }
     }
     return event

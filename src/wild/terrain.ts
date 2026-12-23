@@ -6,6 +6,52 @@ import { palettes, type Region } from './palette'
 import { weathering } from './surface-detail'
 import { places, ground } from './land'
 
+// A mip chain per frame avoids bleeding the crests of one time slice into
+// another at grazing angles. The browser decodes one compact WebP atlas.
+function layersFromGrid(t: T.Texture, w: number, columns: number, rows: number) {
+  const h = w,
+    frames = columns * rows
+  const strip = document.createElement('canvas')
+  // Keep both canvas dimensions below 2048 on older mobile GPUs.
+  strip.width = w * columns
+  strip.height = h * rows
+  const c = strip.getContext('2d')!
+  if (
+    !(t.image instanceof HTMLImageElement) ||
+    t.image.width !== strip.width ||
+    t.image.height !== strip.height
+  )
+    throw new Error('Incorrect image grid')
+  c.drawImage(t.image, 0, 0)
+  const data = c.getImageData(0, 0, strip.width, strip.height).data
+  const layers = new Uint8Array(data.length)
+  const bytes = w * 4
+  for (let i = 0; i < frames; i++) {
+    for (let y = 0; y < h; y++) {
+      const index = ((Math.floor(i / columns) * h + y) * columns + (i % columns)) * bytes
+      layers.set(data.subarray(index, index + bytes), (i * h + y) * bytes)
+    }
+  }
+  strip.height = 1
+  return layers
+}
+function waveFrames(t: T.Texture) {
+  const tex = new T.DataArrayTexture(layersFromGrid(t, 192, 8, 4), 192, 192, 32)
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.generateMipmaps = true
+  tex.minFilter = T.LinearMipmapLinearFilter
+  tex.magFilter = T.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+function ashVolume(t: T.Texture) {
+  const tex = new T.Data3DTexture(layersFromGrid(t, 96, 12, 8), 96, 96, 96)
+  tex.wrapS = tex.wrapT = tex.wrapR = T.RepeatWrapping
+  tex.minFilter = tex.magFilter = T.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
 export async function surfaces(region: Region = 'Range') {
   const palette = palettes[region],
     loader = new T.TextureLoader()
@@ -39,6 +85,17 @@ export async function surfaces(region: Region = 'Range') {
     relief,
     depth,
     treeAtlas,
+    cumulus,
+    outer,
+    botanical,
+    paving,
+    brocade,
+    brocadeNR,
+    harbour,
+    harbourNR,
+    quays,
+    swell,
+    ash,
   ] = await Promise.all([
     Promise.all(names.map((s) => load('pbr/' + s + '.webp', true))),
     Promise.all(names.map((s) => load('pbr/' + s + '-nr.webp'))),
@@ -47,7 +104,26 @@ export async function surfaces(region: Region = 'Range') {
     load('lake-depth.png', false, false),
     // Request only this habitat's atlas, alongside the ground materials.
     load('trees/' + palette.species + '.webp', true, false),
+    load('cumulus.webp', false, false),
+    load('outer.webp', false, false),
+    load('botanical.webp', true, false),
+    load('flagstones.webp'),
+    load('brocade.webp', true),
+    load('brocade-nr.webp'),
+    load('harbour.webp', true, false),
+    load('harbour-nr.webp', false, false),
+    load('quays/' + region.toLowerCase() + '.webp', false, false),
+    load('swell.webp', false, false).then(waveFrames),
+    region === 'Volcano' ? load('ash.webp', false, false).then(ashVolume) : null,
   ])
+  // Irradiance charts use top-left image coordinates and include their
+  // own filtering border. Lower mip levels would mix neighbouring faces.
+  quays.flipY = false
+  quays.generateMipmaps = false
+  quays.minFilter = T.LinearFilter
+  outer.wrapS = T.RepeatWrapping
+  // Row zero is the inner shoreline, matching the simulated radial derivative.
+  outer.flipY = false
   const shade = document.createElement('canvas')
   shade.width = shade.height = 2048
   const ctx = shade.getContext('2d')!
@@ -75,8 +151,20 @@ export async function surfaces(region: Region = 'Range') {
     relief,
     depth,
     treeAtlas,
+    cumulus,
+    outer,
+    botanical,
+    paving,
+    brocade,
+    brocadeNR,
+    harbour,
+    harbourNR,
+    quays,
+    swell,
+    ash,
     shadeMap,
     horizon: { value: new T.Color(palette.mist) },
+    anchors: Array.from({ length: 4 }, () => new T.Vector4(0, 0, 0, 0)),
     lamps: [] as Lantern[],
     lantern: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     wind: { value: palette.wind },
@@ -85,6 +173,8 @@ export async function surfaces(region: Region = 'Range') {
     sunAngle: { value: (palette.elevation * Math.PI) / 180 },
     wetness: { value: 0 },
     time: { value: 0 },
+    dusk: { value: 0 },
+    standWidth: { value: 0.19 },
   }
 }
 export type Surfaces = Awaited<ReturnType<typeof surfaces>>
@@ -120,7 +210,7 @@ export function pbr(map: T.Texture, nr: T.Texture, tint = 0xffffff, amount = 0.8
 }
 const surfaceGLSL = `
 uniform sampler2D cliff,grassy,road,shore,ice,cliffNR,grassyNR,roadNR,shoreNR,iceNR;
-uniform sampler2D relief,canopy,weatherMap;
+uniform sampler2D relief,canopy,weatherMap,paving;
 uniform vec3 turfTint,rockTint,trackTint,paws[4];
 uniform vec2 winterDen;
 uniform float snowline,extent,sunAngle,wetness,seconds;
@@ -133,11 +223,11 @@ const soilGLSL = `
  vec3 horizon=texture2D(relief,tileUV).rgb;
  float shade=texture2D(canopy,tileUV).r;
  float aspect=smoothstep(-.125,.055,sunAngle-horizon.r*1.570796);
- float shadow=mix(.64,1.,aspect)*(.48+.52*horizon.g)*shade;
+ float shadow=mix(.54,1.,aspect)*(.35+.65*horizon.g)*shade;
  vec3 variance=texture2D(weatherMap,at*.00069).rgb;
  vec3 cloud=texture2D(weatherMap,at*.00034+vec2(.00057,.00024)*seconds).rgb;
  float breakup=texture2D(weatherMap,at*.021).g;
- shadow*=1.-.32*smoothstep(.5,.78,cloud.r);
+ shadow*=1.12-.46*smoothstep(.493,.718,cloud.r);
  vec3 weights=pow(abs(n),vec3(4.));weights/=max(.0001,dot(weights,vec3(1.)));
  vec2 uvFront=vLand.xy*.102,uvSide=vLand.zy*.102,uvTop=at*.101;
  vec3 face=texture2D(cliff,uvSide).rgb*weights.x+texture2D(cliff,uvFront).rgb*weights.z+texture2D(cliff,uvTop).rgb*weights.y;
@@ -155,15 +245,48 @@ const soilGLSL = `
  vec3 frostNR=texture2D(iceNR,uvIce).rgb;
  float bank=1.-smoothstep(1.,3.45,vLand.y+(breakup-.5)*1.55+variance.b);
  float steep=1.-smoothstep(.54,.87,n.y+.18*(breakup-.5)+.17*(variance.r-.5));
- float crag=clamp(steep+.29*smoothstep(48.,130.,vLand.y)*variance.g,0.,1.);
- float slopeSnow=smoothstep(.45,.82,n.y+(breakup-.5)*.35);
+ // Long gullies cut into the escarpment. Warp the downhill grain with
+ // the local weathering field to keep rock ribs out of the scree fans.
+ vec2 vein=vec2(at.x+at.y*.76,vLand.y+at.x*.11-at.y*.05);
+ vec3 erosion=texture2D(weatherMap,vein*vec2(.00245,.00052)+variance.gb*.023).rgb;
+ float crease=abs(erosion.r-.54+.22*(breakup-.5));
+ float high=smoothstep(36.,124.,vLand.y);
+ float cliffMask=steep+high*(.46+.66*erosion.g);
+ float crag=smoothstep(.16,1.,cliffMask);
+ float flutes=smoothstep(.012,.135,crease);
+ float stain=smoothstep(.36,.74,erosion.g+breakup*.14);
+ vec3 sediment=mix(vec3(.44,.57,.76),vec3(1.46,1.39,1.27),stain);
+ rock*=mix(vec3(.8),sediment*(.58+.76*flutes),crag);
+ float drift=.18*(erosion.g-.46)+.14*(1.-flutes)+.24*(breakup-.5);
+ float slopeSnow=smoothstep(.44,.845,n.y+drift);
+ // Compacted snow catches skylight on the side away from the sun.
+ snowTex=mix(snowTex,snowTex*vec3(1.64,1.9,2.25)+vec3(.11,.16,.23),high);
  float snow=smoothstep(snowline-20.,snowline+22.,vLand.y+(variance.g-.5)*50.+(breakup-.5)*12.)*slopeSnow;
- float edge=landData.x+.71*(breakup-.5)+.35*(variance.b-.5);
+ float edge=landData.x*1.28+.95*(breakup-.5)+.48*(variance.b-.5);
  float track=(1.-smoothstep(.61,1.17,edge))*(1.-.63*bank)*(1.-crag*.52);
- vec3 lawn=green*turfTint*1.59*mix(vec3(.72,1.,.95),vec3(1.32,1.,.61),variance.g);
+ vec3 lawn=green*turfTint*1.95*mix(vec3(.72,1.,.95),vec3(1.32,1.,.61),variance.g);
+ vec3 blades=texture2D(weatherMap,at*.0117).rgb;
+ lawn*=mix(vec3(.69,.88,.86),vec3(1.54,1.16,.56),blades.g);
  vec3 base=mix(lawn,sand*.89,bank);
  base=mix(base,rock,crag);
- base=mix(base,mix(mud*.92,sand,.105)*trackTint,track);
+ // Partially buried slabs and loose stone fragments. Two scales of the
+ // same relief share one texture unit. Smooth out sub-pixel surface relief.
+ vec2 cutUV=at*.097+blades.rb*.012;
+ vec3 rockStep=texture2D(paving,cutUV).rgb;
+ vec3 chips=texture2D(paving,at*.613+blades.gb*.022).rgb;
+ float near=1.-smoothstep(24.,92.,distance(cameraPosition,vLand));
+ float laid=smoothstep(.27,.74,.41*blades.b+.66*blades.r+.48*variance.g-.26*edge);
+ float mineral=rockStep.b+.24*(breakup-.5)+.17*(blades.g-.5);
+ float plate=smoothstep(.32,.66,mineral);
+ float gravel=smoothstep(.61,.85,chips.b+.24*(blades.b-.5));
+ float loose=gravel*(1.-laid*plate)*.57;
+ vec3 slate=(face*.73+.127)*mix(vec3(.62,.61,.63),vec3(1.74,1.52,1.28),mineral);
+ slate*=mix(rockTint,trackTint,.63)*(.77+.6*breakup);
+ vec3 earth=mix(mud*1.12,sand,.169)*trackTint;
+ float joint=(1.-smoothstep(.09,.39,mineral))*smoothstep(.01,.16,mineral);
+ vec3 worn=mix(earth*(1.-.67*laid*joint),slate,laid*plate);
+ worn=mix(worn,slate*(.46+.66*chips.b),loose);
+ base=mix(base,mix(earth,worn,near),track);
  base=mix(base,snowTex*vec3(.96,1.02,1.1),snow*(1.-.33*track));
  float damp=max(wetness*.65,1.-smoothstep(-.07,.94,vLand.y+breakup*.24));
  float contact=1.;
@@ -180,7 +303,12 @@ const soilGLSL = `
  vec3 packedGround=mix(mix(lawnNR,beachNR,bank),soilNR,track);
  packedGround=mix(packedGround,frostNR,snow);
  vec3 bump=mix(vec3(toSlope(packedGround).x,0.,toSlope(packedGround).y),cliffSlope,crag*(1.-snow));
+ bump+=vec3(.3,.083,.14)*(erosion.b-.5)*crag;
  float gloss=clamp(mix(packedGround.b,cliffC.b,crag)-damp*.36,.18,.99);
+ float reliefStrength=near*track*(1.-snow);
+ vec2 flakes=toSlope(rockStep)*1.73*laid+toSlope(chips)*.38*(1.-plate*laid);
+ bump+=vec3(flakes.x,.0,flakes.y)*reliefStrength;
+ gloss=mix(gloss,.73-.19*mineral-damp*.39,plate*laid*reliefStrength);
  // A staggered line of pad impressions crosses the trail at Wolf's Rest.
  // Draw on the actual ground surface so claws never hover on steep slopes.
  vec2 toDen=at-winterDen;
@@ -221,6 +349,7 @@ function landMat(t: Surfaces) {
       relief: t.relief,
       weatherMap: t.weather,
       canopy: t.shadeMap,
+      paving: t.paving,
       turfTint: new T.Color(t.palette.grass),
       rockTint: new T.Color(t.palette.rockTint),
       trackTint: new T.Color(t.palette.track),
@@ -258,28 +387,87 @@ function landMat(t: Surfaces) {
   }
   return { m, snowline }
 }
-function makeGeometry({ positions, normals, attr, idx }: PatchData) {
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.BufferAttribute(positions, 3))
-  g.setAttribute('normal', new T.BufferAttribute(normals, 3))
-  g.setAttribute('land', new T.BufferAttribute(attr, 2))
-  g.setIndex(new T.BufferAttribute(idx, 1))
-  return g
+// Fine tiles are 128 metres wide. Subdivide only their index streams,
+// sharing the vertex data and preserving every triangle along the skirts.
+// Coarser tiles still render as a single draw each.
+export function tileMeshes(
+  { positions, normals, attr, idx }: PatchData,
+  cells: number,
+  material: T.Material,
+) {
+  const count = Math.max(1, cells / 32)
+  const position = new T.BufferAttribute(positions, 3)
+  const normal = new T.BufferAttribute(normals, 3)
+  const land = new T.BufferAttribute(attr, 2)
+  const bins = Array.from({ length: count * count }, (_, i) => {
+    const x = i % count,
+      z = Math.floor(i / count),
+      n = cells / count
+    const skirts = Number(x === 0) + Number(x === count - 1) + Number(z === 0) + Number(z === count - 1)
+    return {
+      ids: count === 1 ? idx : new Uint16Array(6 * (n * n + skirts * n)),
+      offset: 0,
+      bounds: new T.Box3(),
+    }
+  })
+  // The first quad index is its low coordinate on the surface, including
+  // the final row and column on the outside of the tile.
+  for (let k = 0; k < idx.length; k += 6) {
+    const i = idx[k],
+      col = i % (cells + 1),
+      row = Math.floor(i / (cells + 1))
+    const bin = bins[Math.min(count - 1, col >> 5) + Math.min(count - 1, row >> 5) * count]
+    const {
+      ids,
+      bounds: { min, max },
+    } = bin
+    for (let q = k; q < k + 6; q++) {
+      const id = idx[q],
+        a = 3 * id
+      if (count > 1) ids[bin.offset++] = id
+      if (q === k + 3 || q === k + 5) continue
+      const x = positions[a],
+        y = positions[a + 1],
+        z = positions[a + 2]
+      min.x = Math.min(min.x, x)
+      max.x = Math.max(max.x, x)
+      min.y = Math.min(min.y, y)
+      max.y = Math.max(max.y, y)
+      min.z = Math.min(min.z, z)
+      max.z = Math.max(max.z, z)
+    }
+  }
+  return bins.map(({ ids, bounds }) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', position)
+    g.setAttribute('normal', normal)
+    g.setAttribute('land', land)
+    g.setIndex(new T.BufferAttribute(ids, 1))
+    g.boundingBox = bounds
+    g.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
+    const mesh = new T.Mesh(g, material)
+    mesh.receiveShadow = true
+    mesh.frustumCulled = false
+    return mesh
+  })
 }
 export function terrain(world: T.Scene, t: Surfaces) {
   const { m, snowline } = landMat(t)
-  const tiles: { x: number; z: number; step: number; wanted: number; skyline: boolean; mesh: T.Mesh }[] =
-    []
+  const tiles: {
+    x: number
+    z: number
+    step: number
+    wanted: number
+    skyline: boolean
+    pieces: T.Mesh[]
+  }[] = []
   const span = 128
   for (let z = -R.edge; z < R.edge; z += span)
     for (let x = -R.edge; x < R.edge; x += span) {
       if (Math.hypot(x + 64, z + 64) > 1100) continue
-      const mesh = new T.Mesh(new T.BufferGeometry(), m)
-      mesh.receiveShadow = true
-      world.add(mesh)
       // Preserve the craggy ridge outline in wide views across the lake.
       const skyline = ground(x + 64, z + 64) > 154
-      tiles.push({ x, z, step: 0, wanted: 0, skyline, mesh })
+      tiles.push({ x, z, step: 0, wanted: 0, skyline, pieces: [] })
     }
   type Job = RequestPatch & { distance: number }
   let busy = false,
@@ -288,8 +476,12 @@ export function terrain(world: T.Scene, t: Surfaces) {
   function apply(id: number, step: number, result: PatchData) {
     const a = tiles[id]
     if (a.wanted !== step || a.step === step) return
-    a.mesh.geometry.dispose()
-    a.mesh.geometry = makeGeometry(result)
+    for (const piece of a.pieces) {
+      piece.removeFromParent()
+      piece.geometry.dispose()
+    }
+    a.pieces = tileMeshes(result, span / step, m)
+    for (const piece of a.pieces) world.add(piece)
     a.step = step
   }
   function next() {
@@ -327,16 +519,22 @@ export function terrain(world: T.Scene, t: Surfaces) {
   function update(x: number, z: number) {
     pending = []
     for (const [id, a] of tiles.entries()) {
-      const distance = Math.max(0, Math.hypot(a.x + 64 - x, a.z + 64 - z) - 90)
+      // Distance to the actual rectangular footprint. A bounding circle
+      // incorrectly promotes entire neighbouring hills at a straight edge.
+      const dx = Math.max(0, Math.abs(a.x + 64 - x) - 64)
+      const dz = Math.max(0, Math.abs(a.z + 64 - z) - 64)
+      const distance = Math.hypot(dx, dz)
       // Let each switch settle over a few metres when backtracking.
       const step =
-        distance < (a.step === 1 ? 48 : 38)
+        distance < (a.step === 1 ? 34 : 23)
           ? 1
-          : distance < (a.step === 2 ? 119 : 103)
+          : distance < (a.step === 2 ? 92 : 78)
             ? 2
-            : a.skyline || distance < (a.step === 4 ? 376 : 358)
+            : a.skyline || distance < (a.step === 4 ? 275 : 243)
               ? 4
-              : 8
+              : distance < (a.step === 8 ? 718 : 670)
+                ? 8
+                : 16
       a.wanted = step
       if (a.step === step) continue
       const q = { id, x: a.x, z: a.z, size: span, step, distance }
@@ -346,5 +544,29 @@ export function terrain(world: T.Scene, t: Surfaces) {
     pending.sort((a, b) => a.distance - b.distance)
     next()
   }
-  return { update, snowline }
+  const frustum = new T.Frustum(),
+    matrix = new T.Matrix4(),
+    mirror = new T.Box3()
+  function visible(camera: T.PerspectiveCamera) {
+    frustum.setFromProjectionMatrix(
+      matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    for (const tile of tiles)
+      for (const piece of tile.pieces) {
+        const box = piece.geometry.boundingBox!
+        // The mirrored eye sees the same frustum with Y negated. Do this
+        // per pass so a mountain in a lake never pays for a second draw
+        // on the main camera unless the mountain is also above the horizon.
+        piece.layers.disableAll()
+        if (frustum.intersectsBox(box)) piece.layers.enable(1)
+        if (box.max.y >= 0) {
+          mirror.copy(box)
+          mirror.min.y = -box.max.y
+          mirror.max.y = Math.min(0, -box.min.y)
+          if (frustum.intersectsBox(mirror)) piece.layers.enable(2)
+        }
+        piece.visible = piece.layers.mask !== 0
+      }
+  }
+  return { update, snowline, visible }
 }

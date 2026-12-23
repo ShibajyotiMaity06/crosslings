@@ -35,24 +35,11 @@ def crystal(p,s,cols):
         c=color(pick(cols))
         tube([v,v+ax*.69,v+ax*.85,v+ax],[r*.87,r,r*.7,.001],[c*.72,c,c*1.17,rgb('f8fdff')],5,flat=1)
 def snow():
-    for x,y,h in [(-2.59,1.16,3.64),(-1.32,2.22,2.27),(-3.54,.4,2.16),(2.46,1.62,3.22),(3.36,.81,2.17)]:
+    for x,y,h in [(-2.59,1.16,3.64),(-1.946,2.166,2.69),(-3.54,.4,2.16),(2.46,1.62,3.22),(3.36,.81,2.17)]:
         fir(x,y,h)
     for x,y,h in [(-.49,2.98,.79),(.56,2.8,.81),(1.64,2.32,.66),(-3.76,-.51,.86),(2.98,.37,.84),(2.64,-1.68,.53)]:
         rock(x,y,h*.29,[h*.64,h*.55,h*.68],True)
-    p=vec(.29,2.39,.26)
-    ball(p,[1.23,1.06,1.25],'87b0d9',36)
-    for j in range(5):
-        for i in range(18-j*2):
-            a=tau*(i+.5*j)/(18-j*2)
-            r=1.19*cos(j*.29)
-            ball(p+pol(a,r,.255*j),[.154,.21*r+.025,.164],'c7f3ff',12,rot(Z,a)@rot(Y,-j*.18),power=.45)
-    ring(p+Z*1.28,.53,.16,'f2fffc')
-    q=p+vec(0,-1.24,.01)
-    ball(q,[.49,.47,.54],'addefc',24,power=.55)
-    ball(q+vec(0,-.368,-.043),[.34,.23,.433],'1c3973',22,power=.64)
-    for j in range(9):
-        a=j*pi/8
-        ball(q+vec(.41*cos(a),-.43,.47*sin(a)),[.134,.19,.087],'dff9ff',12,rot(Y,-a),power=.44)
+    # The alpine lodge is fitted after the trees in craft.py.
     for x,y,s in [(-3.36,-.91,.78),(-1.65,1.67,.69),(1.66,1.79,1.25),(2.74,.37,.8),(-2.41,-1.88,.42),(2.47,-1.97,.42)]:
         crystal(vec(x,y,0),s,['50d9ff','72ffff','72caff','56b5e9'])
     for i in range(70):
@@ -60,20 +47,7 @@ def snow():
         p=pol(a,shape(a))*vec(3.73,3.08,0)
         s=rand()*.228+.105
         ring(p,s,s*.7,'edfbff')
-    # Little snow sculpture with crooked twig arms and a knitted hat.
-    p=vec(-2.73,-1.38,.21)
-    ball(p,.322,'effbff',18)
-    q=p+Z*.416
-    ball(q,.232,'edf7ff',18)
-    ring(q-Z*.18,.274,.068,'e23048')
-    ring(q+Z*.17,.25,.076,'ff4861')
-    ring(q+Z*.21,.209,.19,'bf1c3b')
-    ball(q+Z*.423,.084,'fffdf7')
-    for s in [-1,1]:
-        ball(q+vec(s*.085,-.19,.066),.037,'341d35')
-        v=p+vec(s*.51,0,.26)
-        tube([p,v,v+vec(.08*s,0,.16)],.03,'78331b',6)
-    tube([q-Y*.17,q-Y*.43+Z*.031],[.055,.004],'ff7826')
+
 def coral(p,s,c):
     for i in range(7):
         a=i*2.4
@@ -128,16 +102,8 @@ def ocean():
         plant(vec(x,y,.02),s,10,['099a86','94c12b','92c94c','239570'])
     for x,y,z,s in [(-2.65,1.36,.72,.6),(-2.02,1.39,.7,.49),(-3.02,.69,.73,.46),(-1.08,1.96,.44,.52),(2.83,.56,.68,.62)]:
         plant(vec(x,y,z),s,7)
-    p=vec(-.14,2.49,0)
-    tube([p,p+Z*1.64],.047,'d28147')
-    for j in range(10):
-        a=j*tau/10
-        t=np.linspace(a,a+tau/10,7)
-        hood=[]
-        for r in [.01,.63,.92]:
-            hood.append([p+pol(b,r,1.6-r*r*.46+.064*cos(10*b)*r) for b in t])
-        S.add(hood,'fff4d9' if j%2 else '27b4e9')
-    ball(p+Z*1.66,.09,'ed7c44')
+    # The sheltered inlet and boat use this space.
+
 def mesa(p,s,c):
     for i in range(5):
         h=s[2]*.21
@@ -155,7 +121,7 @@ def cactus(p,s):
         a=i*2.4
         ball(p+pol(a,.14*s,s*unif(.06,.84)),s*.012,'fff29b',6)
 def desert():
-    for x,y,h in [(-2.54,1.44,2.22),(-1.71,2.24,3.01),(-.79,2.39,1.28),(2.01,1.66,1.58),(2.83,1.28,.99),(-3.65,-.62,.34)]:
+    for x,y,h in [(-2.54,1.44,2.22),(-1.71,2.24,3.01),(-.79,2.39,1.28),(2.198,1.719,1.46),(2.83,1.28,.99),(-3.65,-.62,.34)]:
         mesa(vec(x,y,.08),[.98,.77,h],pick(['ac461d','ba5020','de6037']))
     for x,y,h in [(-3.17,.62,1.85),(-2.94,-1.47,.88),(2.81,.29,2.03),(1.02,1.89,1.14),(-.91,1.83,.72)]:
         cactus(vec(x,y,0),h)
@@ -225,9 +191,22 @@ def volcano():
         for k in range(7):
             phi=tau*k/7+.32
             path=[at(t,phi+.17*sin(k+8*t)+.046*sin(31*t),.012) for t in np.linspace(1,unif(.01,.42),39)]
-            thickness=np.linspace(.063,.004,39)*r
+            thickness=np.linspace(.058,.004,39)*r*(1+.32*np.sin(1.63*np.arange(39)+phi)+.23*np.sin(np.arange(39)*.72))
             tube(path,thickness,'d12c08',8,material=5)
-            tube([u+pol(phi,.035) for u in path],thickness*.43,'ff8a08',8,material=5)
+            tube([u+pol(phi,.035) for u in path],thickness*.403,'ff8a08',8,material=5)
+            state=rng.getstate()
+            for j,q in enumerate(path):
+                for sign in [-1,1]:
+                    d=thickness[j]
+                    for edge in range(2):
+                        pt=q+pol(phi+sign*1.43,d*unif(.83,2.64))
+                        w=unif(.019,.056)*r
+                        ball(pt,[w,w,1.18*w],pick(['392135','532843','4b3231','9e4227']),7,rough=.2,power=.61)
+                if j%7==1:
+                    knot=pol(phi+1.24,r*.046,-.066*r)
+                    branch=[q+f*knot+pol(phi,.041*r,-.1*f*f*r) for f in np.linspace(0,1,6)]
+                    tube(branch,np.linspace(.013,.001,6)*r,'eb480e',5,material=5)
+            rng.setstate(state)
     for x,y,s in [(-3.41,-.15,.79),(-2.63,.92,.89),(-.23,2.09,.62),(1.31,2.4,.83),(3.04,1.03,1.27),(3.4,.18,.64),(-3.13,-1.32,.49),(2.89,-1.62,.62)]:
         rock(x,y,s*.22,s)
         crystal(vec(x,y,s*.37),s,['ff8234','fb302e','c2335b'])

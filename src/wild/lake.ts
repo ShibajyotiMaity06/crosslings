@@ -82,7 +82,21 @@ export const lakeFragment =
   waves +
   `
 uniform sampler2D reflectMap,shore;
-uniform float night;
+uniform highp sampler2DArray spectrum;
+uniform float seaWind;
+uniform vec4 swimmer;
+#ifdef FLEET
+uniform vec4 anchors[4];
+#endif
+uniform vec2 heading;
+vec3 ripples(vec2 uv,float phase){
+ float t=phase*(32./2.2);
+ float frame=floor(t);
+ return mix(texture(spectrum,vec3(uv,mod(frame,32.))).rgb,
+            texture(spectrum,vec3(uv,mod(frame+1.,32.))).rgb,fract(t));
+}
+uniform vec2 impact;
+uniform float night,thermal;
 uniform vec3 solar,mist,shallow,deepColor;
 varying vec4 uvw;
 varying vec3 p,normalFoam;
@@ -106,39 +120,96 @@ void main(){
  vec3 two=texture2D(weatherMap,a*.019*vec2(.65,1.65)+time*vec2(-.0031,.0027)).rgb-.5;
  vec3 detail=texture2D(weatherMap,a*.071+one.rg*.031-time*.0094).rgb-.5;
  vec2 waves=(one.rg*.17+two.gb*.24)*mix(1.,.54,smoothstep(20.,280.,dist));
- waves+=normalFoam.xy+detail.gb*.17*(1.-smoothstep(7.,41.,dist));
+ waves+=normalFoam.xy+detail.gb*.12*(1.-smoothstep(7.,41.,dist));
+ vec3 current=ripples(a/8.4+time*vec2(.0031,-.0052),time);
+ vec3 chop=ripples((a.yx*vec2(.8,-1.13)+one.rg*.83)/3.17,time*1.36+4.91);
+ vec2 capillary=(current.rg-.5)*.236+(chop.gr-.5)*vec2(-.13,.13);
+ float reach=1.-smoothstep(33.,129.,dist);
+ capillary*=reach*seaWind*(.61+.4*breeze+.37*wetness);
+ waves+=capillary;
+ // A pair of divergent wave crests follows the swimmer's true heading.
+ // The crest fans out and becomes a softer wake as momentum dissipates.
+ vec2 offset=a-swimmer.xy;
+ float rear=-dot(offset,heading);
+ float beam=dot(offset,vec2(heading.y,-heading.x));
+ float stern=smoothstep(-.61,.01,rear)*(1.-smoothstep(.68,4.3,rear));
+ float line=abs(beam)-.254-.293*rear-.074*two.r-.055*detail.r;
+ float train=swimmer.w*stern*exp(-abs(line)*5.81);
+ float lift=sin(19.8*line+rear*1.57)*train;
+ waves+=(vec2(heading.y,-heading.x)*sign(beam)+heading*.23)*lift*.214;
+ float wavelet=swimmer.z*(1.-smoothstep(.21,1.28,length(offset)));
+ waves+=detail.rg*wavelet*.17;
  if(wetness>.1&&dist<32.){
     vec2 rain=rainRosettes(a*2.2)+rainRosettes(a*2.5+11.7);
     waves+=rain*.181*wetness*(1.-smoothstep(12.,32.,dist));
+ }
+ vec2 ripple=a-impact;
+ float polar=length(ripple);
+ float pool=0.;
+ if(polar<31.){
+    float q=polar+one.g*1.17+two.g*.84;
+    float flow=sin(2.43*q-5.42*time);
+    float w=1.-smoothstep(3.,28.,polar);
+    waves+=ripple/max(1.,polar)*(.116*flow*w)+detail.rg*.27*w;
+    pool=w*(.24+.41*flow+.84*two.b+.53*detail.g)+1.-smoothstep(3.,13.,q);
  }
  vec3 n=normalize(vec3(-waves.x,1.,-waves.y));
  float nv=clamp(dot(v,n),0.,1.);
  float fres=.032+.78*pow(1.-nv,4.7);
  vec2 base=uvw.xy/uvw.w*.5+.5;
- vec2 uv=base+vec2(n.x*.119,n.z*.295)/(1.+dist*.0037);
+ vec2 distortion=waves-.53*capillary;
+ vec2 uv=base-vec2(distortion.x*.119,distortion.y*.295)/(1.+dist*.0037);
  float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
  vec3 refl=texture2D(reflectMap,clamp(uv,.002,.998)).rgb;
  refl=mix(mist*vec3(.47,.61,.78),refl,smoothstep(-.07,.056,edge));
  refl=mix(refl,mist*.52,.19+.26*wetness);
  vec3 halfVector=normalize(solar+v);
  float shine=clamp(dot(halfVector,n),0.,1.);
- float glint=.43*pow(shine,164.)+4.2*pow(shine,2571.);
+ float spark=pow(shine,2592.);
+ float glint=.39*pow(shine,164.)+(3.83+4.69*reach*current.b)*spark;
+ float beads=pow(max(.0,1.-abs(.81*chop.r+.69*current.g-1.06)),34.);
+ glint+=.59*beads*pow(shine,67.);
  vec2 refractUV=a+waves*.83+v.xz*min(1.,depth)*.14;
  vec3 bed=texture2D(shore,refractUV*.22).rgb;
- float caustic=pow(max(.0,1.-abs(one.r*1.3-two.g*1.7+detail.b*.34)),9.);
+ float caustic=.16*pow(max(.0,1.-abs(one.r*1.3-two.g*1.7+detail.b*.34)),9.);
+ caustic+=reach*(1.32*current.b+.69*chop.b)*(.73+current.b);
  vec3 underwater=mix(shallow,shallow*(bed*1.35+.42),.78);
- underwater*=.72+.26*one.b+.21*two.r+.57*caustic;
+ underwater*=.67+.26*one.b+.21*two.r+.67*caustic;
  vec3 sea=mix(deepColor*(.65+.5*one.b+.18*two.g),underwater,exp(-depth*.472));
  float wash=1.-smoothstep(.02,.67,depth+waves.x*.44+.11*sin(time*1.8));
+ float edgeRun=depth+.43*two.g+.81*one.b+.16*sin(time*1.64+one.b*21.);
+ float breaker=exp(-7.3*abs(edgeRun-.29))*reach;
  vec3 col=mix(sea*(1.-night*.83),refl,fres);
+ col*=1.-.43*wavelet;
+ #ifdef FLEET
+ for(int i=0;i<4;i++){
+   vec4 ship=anchors[i];
+   vec2 diff=a-ship.xy;
+   if(dot(diff,diff)>324.)continue;
+   vec2 dir=vec2(cos(ship.z),-sin(ship.z));
+   vec2 hull=vec2(dot(diff,dir),dot(diff,vec2(-dir.y,dir.x)))/max(.1,ship.w);
+   float q=abs(hull.x)*.08333;
+   float band=abs(hull.y)-3.2*(1.-.61*q*q-.39*pow(max(0.,hull.x/12.),2.8));
+   float mask=1.-smoothstep(.79,1.,q);
+   col*=1.-.68*mask*(1.-smoothstep(.1,1.7,band));
+   float fringe=exp(-abs(band-.38+.79*two.r)*2.81);
+   float surf=mask*fringe*smoothstep(.29,.85,current.b+chop.b*.61+detail.r*.32);
+   col=mix(col,vec3(.63,.79,.76)*(1.-night*.73),surf*.76);
+ }
+ #endif
  col+=glint*mix(vec3(1.26,.95,.66),vec3(.35,.46,.78),night)*(1.-wetness*.84);
  float bubbles=0.;
  if(dist<15.){
     vec2 frothy=texture2D(weatherMap,a*.21+waves*.052-vec2(.003,.014)*time).gb;
-    bubbles=normalFoam.z*(.08+.68*smoothstep(.48,.81,frothy.x+.34*frothy.y+detail.b*.12));
+    float pores=smoothstep(.38,.91,frothy.x+.27*frothy.y+chop.b*.54+detail.b*.21);
+    float bead=step(.58,current.b+.71*detail.r);
+    bubbles=normalFoam.z*(.17+.94*pores);
+    bubbles+=train*(.122+.67*pores+.32*bead)+wavelet*swimmer.w*pores*.21;
  }
- float foam=bubbles+wash*smoothstep(.14,.62,two.b+one.g+.29);
+ float strand=smoothstep(.28,.81,two.b+one.g+.29+current.b*.44);
+ float foam=bubbles+pool+wash*strand*.86+breaker*(.15+.73*strand);
  col=mix(col,vec3(.79,.94,.96)*(1.-.73*night),clamp(.64*foam,.0,.94));
+ col+=vec3(2.47,.42,.04)*thermal*max(.0,pool);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`
@@ -148,12 +219,23 @@ export function wake() {
   let last = -3,
     index = 0,
     strength = 0
-  const origin = new T.Vector2()
+  const origin = new T.Vector2(),
+    heading = new T.Vector2(0, -1),
+    swimmer = new T.Vector4()
+  let lastUpdate = -1
   function update(player: T.Vector3, t: number, speed: number) {
     const active = 1 - smooth(-0.37, 0.18, player.y)
     const moving = clamp(speed * 0.23)
     const interval = 0.61 - 0.452 * moving
-    const distance = (origin.x - player.x) ** 2 + (origin.y - player.z) ** 2
+    const dx = player.x - origin.x,
+      dz = player.z - origin.y
+    const distance = dx * dx + dz * dz
+    const dt = clamp(t - lastUpdate, 0, 0.128)
+    if (distance > 1e-8 && distance < 400 && moving > 0.01) heading.set(dx, dz).normalize()
+    const pulse =
+      distance > 400 ? 0 : T.MathUtils.lerp(swimmer.w, moving * active, 1 - Math.exp(-dt * 7.81))
+    swimmer.set(player.x, player.z, active, pulse)
+    lastUpdate = t
     origin.set(player.x, player.z)
     if (distance > 20 ** 2) for (const w of wakes) w.w = 0
     if (active > 0.03 && (t - last > interval || strength < 0.03)) {
@@ -164,5 +246,5 @@ export function wake() {
     }
     strength = active
   }
-  return { wakes, update }
+  return { wakes, swimmer, heading, update }
 }

@@ -74,8 +74,8 @@ Use PowerShell in this directory. On a clean checkout run `npm.cmd ci`. The inst
 | `npm.cmd run test:visit` | Visit, interrupt signal, trade, strand, dress and return |
 | `npm.cmd run test:family` | Pair, hatch, switch and retire using dates adjusted only for two new local accounts |
 | `npm.cmd run test:range` | Check movement, map, travel and starting the timed trail |
-| `node --import tsx tests/fronts.mjs` | Inspect title, island creation and eggs at four screen sizes |
-| `node --import tsx tests/regions.mjs` | Load eight example saves through camp, check 3D material requests and rotation, then return to camp |
+| `node --import tsx tests/fronts.mjs` | Inspect title, island creation and eggs at four screen sizes, plus seven additional 3D title sizes |
+| `node --import tsx tests/regions.mjs` | Load eight example saves through camp, check 3D material requests, local maps and rotation, then return to camp |
 | `node tests/visual.mjs` | Capture adjustable 3D viewpoints in the dev renderer |
 | `node tests/traverse.mjs` | Measure repeated moving routes, changing weather and rotation at phone sizes |
 | `npm.cmd run test:scenes` | Render all habitats, phone layouts and journal pages |
@@ -97,6 +97,22 @@ node --import tsx tools/relief.mjs
 node --import tsx tools/atlas.mjs
 node --import tsx tools/twilight.mjs
 node tools/linen.mjs
+node tools/embroidery.mjs
+python tools/horizon.py
+python tools/flagstones.py
+python tools/swell.py
+python tools/ash.py
+python tools/cumulus.py
+python tools/cumulus.py --assemble
+python tools/firmament.py
+python tools/florist.py
+python tools/florist.py --assemble
+python tools/hamlet.py
+Copy-Item -Path .cache/harbour/harbour*.webp -Destination public/wild/ -Force
+node --import tsx tools/quays.mjs
+python tools/quaylights.py
+New-Item -ItemType Directory -Force public/wild/quays
+Copy-Item -Path .cache/quays/*.webp -Destination public/wild/quays/ -Force
 ```
 
 The offline lighting scripts use Python, Embree and the material files in `.cache/materials`. They can take hours on a laptop. For a small preview that preserves the shipped art, try `python tools/habitat.py --preview --width 768 --samples 8 Jungle`.
@@ -113,15 +129,17 @@ python tools/rim.py
 
 With the local development server open, `node tools/icons.mjs` renders the application icons from the companion geometry. `npm.cmd run photos` records the island gallery using browser fixtures. `node tools/landscapes.mjs` renders the day and night landscape galleries with the same game shaders.
 
-To recreate the short camera tour, leave the development server running and run `node tools/tour.mjs`. The script uses a free local FFmpeg with VP9 encoding. Set `$env:FFMPEG` to the executable path if it is outside your PATH. The silent video goes to `test-results/Crosslings.webm`. It uses the game's renderer and a fixed 30 fps clock so it can be reproduced independently of live frame rates.
+To recreate the 96-second tour of all nine environments, leave the development server running and run `node tools/tour.mjs`. The script uses a free local FFmpeg with VP9 encoding. Set `$env:FFMPEG` to the executable path if it is outside your PATH. The silent video goes to `test-results/Crosslings.webm`. It uses the game's renderer and a fixed 30 fps clock so it can be reproduced independently of live frame rates.
 
 ### Local visual review
 
-Open `test-results/Showcase.html` in a browser to watch the tour and select a saved island in daylight, at night or in camp. The page reads the captures directly from disk. Keep the folders together. The **Play on this PC** link requires the regular game server on port 5173.
+Open `test-results/Showcase.html` in a browser to watch the tour and compare each of the eight islands by day and by night in both the 3D view and camp. The page reads the captures directly from disk. Keep the folders together. The **Play on this PC** link requires the regular game server on port 5173.
 
 The capture files are local and excluded from Git. After recording the tour, regenerate the rest of the review page in a fresh PowerShell session with the development server running. For the night captures, install the matching Playwright WebKit engine with `node_modules\.bin\playwright.cmd install webkit`.
 
 ```powershell
+npm.cmd run photos
+node tools/landscapes.mjs
 node --import tsx tests/regions.mjs
 $env:ENGINE='webkit'
 $env:NIGHT='1'

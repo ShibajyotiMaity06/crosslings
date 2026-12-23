@@ -1,5 +1,12 @@
 import * as T from 'three'
 import { places } from './land'
+import { mangal } from './mangrove'
+import { colonies } from './hypha'
+import { lagoon } from './fen'
+import { caldera } from './caldera'
+import { anchorage } from './schooner'
+import { harbour } from './harbour'
+import { aqueduct } from './aqueduct'
 import { Mason } from './masonry'
 import { lanterns } from './beacons'
 import { stag } from './stag'
@@ -15,7 +22,7 @@ import type { World } from './world'
 // Camera bearings for the first view after fast travel. At Mistvale
 // the direction through the arch differs from the one at Wayfarer's.
 export const arrivalYaw = [
-  -0.23, -0.31, -0.235, 0.02, -0.28, -0.32, 0.94, -0.5, -0.26, -0.12, -0.414, -0.36,
+  -0.098, -0.31, -0.235, 0.02, -0.28, -0.32, 0.94, -0.5, -0.26, -0.12, -0.414, -0.36,
 ]
 
 export function sites(w: World) {
@@ -47,9 +54,15 @@ export function sites(w: World) {
     } else if (id === 11) {
       winterDen(w, x, z)
     } else s.standing(id)
-    sites.push(...s.finish(w.detail))
+    sites.push(...s.finish(w.detail, w.camera))
   }
   w.structures.push(...sites)
+  aqueduct(w)
+  anchorage(w, harbour(w))
+  caldera(w)
+  lagoon(w)
+  mangal(w)
+  colonies(w)
   const lit = lanterns(w.scene, w.maps.lamps, w.sky.night, w.maps.time)
   w.maps.lantern.value = lit.lamps
   w.detail.push(() => lit.follow(w.player, w.maps.time.value))

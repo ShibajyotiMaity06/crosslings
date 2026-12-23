@@ -10,6 +10,7 @@ const views = biomes.map((name) => {
     'regions/chrome/' + name + '-wide.jpg',
     'regions/webkit/' + name + '-wide.jpg',
     '../docs/preview/' + name.toLowerCase() + '.jpg',
+    'settlements/' + name + '-night.jpg',
   ]
   files.push(...paths)
   return paths
@@ -67,7 +68,7 @@ footer{border-top:1px solid #ceb27644;margin-top:48px;padding:22px 0 34px;flex-w
  .row{margin:28px 0 18px}
  aside{margin-top:28px}
  .tabs{width:100%}
- .tabs button{flex:1;padding:10px 4px}
+ .tabs button{flex:1;padding:10px 3px;letter-spacing:.018em;font-size:10px}
 }
 </style>
 </head>
@@ -75,21 +76,26 @@ footer{border-top:1px solid #ceb27644;margin-top:48px;padding:22px 0 34px;flex-w
 <header><div class="brand">${crest('review')} Crosslings</div><a href="http://localhost:5173/">Play on this PC ↗</a></header>
 <main>
 <section aria-label="Camera tour">
-<div class="row"><div><span class="label">01 &nbsp; / &nbsp; Camera tour</span><h1>The northern range</h1></div>
+<div class="row"><div><span class="label">01 &nbsp; / &nbsp; Camera tour</span><h1>Across the nine landscapes</h1></div>
 <a href="#habitats">Compare the eight islands ↓</a></div>
 <video preload="metadata" controls playsinline poster="tour/0-0.jpg" src="Crosslings.webm"></video>
-<p>Ten scenes from the game renderer · 36 seconds · Silent · Captured at a fixed 30 frames per second</p>
+<p>24 scenes from the game renderer · 96 seconds · Silent · Captured at a fixed 30 frames per second</p>
 </section>
 <aside id="habitats" aria-label="Island comparisons">
 <div class="row">
 <div><span class="label">02 &nbsp; / &nbsp; Island habitats</span><h2 id="place">Jungle</h2></div>
-<div class="tabs" role="group" aria-label="View">${['Day', 'Night', 'Camp']
+<div class="tabs" role="group" aria-label="View">${[
+  'Trail · Day',
+  'Trail · Night',
+  'Camp · Day',
+  'Camp · Night',
+]
   .map((name) => '<button>' + name + '</button>')
   .join('')}</div></div>
 <nav aria-label="Choose an island">${biomes
   .map((name, i) => '<button><img alt="" src="' + views[i][0] + '">' + name + '</button>')
   .join('')}</nav>
-<figure><img id="still" src="${views[0][0]}" alt="Jungle in daylight"></figure>
+<figure><img id="still" src="${views[0][0]}" alt="Jungle in daylight from Pinewatch"></figure>
 <p id="caption" aria-live="polite"></p>
 </aside>
 </main>
@@ -110,7 +116,8 @@ function paint(){
  document.querySelector('#caption').textContent=name+' · '+[
    'Pinewatch in daylight, captured in Chrome',
    'Pinewatch at night, captured in desktop WebKit',
-   'The fixed-angle camp, captured in Chrome'
+   'The island in daylight, captured in Chrome',
+   'The same settlement by lantern light, captured in Chrome'
  ][mode]
 }
 choices.forEach((b,i)=>b.onclick=()=>{index=i;paint()})

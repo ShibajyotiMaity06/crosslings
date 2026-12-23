@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { vapour } from './vapour'
 import { nightGLSL } from './night'
 import { skyFit, daylightGLSL } from './daylight'
 import type { Surfaces } from './terrain'
@@ -17,10 +18,11 @@ uniform vec3 solar, horizon, sunTint, zenithTint;
 uniform float night, storm, seconds;
 ${daylightGLSL}
 ${nightGLSL}
+${vapour}
 void main(){
  vec3 d=normalize(direction);
  float mu=clamp(dot(d,solar),-1.,1.), high=max(.0,d.y);
- vec3 sky=hosekWilkie(high,mu)*vec3(.042,.059,.085)*zenithTint;
+ vec3 sky=hosekWilkie(high,mu)*vec3(.027,.059,.094)*zenithTint;
  if(night>.001)sky=mix(sky,starlight(d,mu),night);
  float aureole=pow(max(.0,mu),22.);
  float disc=1.-smoothstep(.000061,.000108,1.-mu);
@@ -45,7 +47,8 @@ void main(){
   vapor+=sunTint*pow(max(.0,mu),8.)*(1.-smoothstep(base,base+.24,rho))*1.8*(1.-.965*night);
   float cirrus=smoothstep(.5,.88,texture2D(weatherMap,p*vec2(.74,4.4)+wind*.7).b);
   sky=mix(sky,bright,.18*cirrus);
-  sky=mix(sky,vapor,coverage*smoothstep(.01,.135,high));
+  sky=mix(sky,vapor,coverage*smoothstep(.01,.135,high)*(.21+.77*storm));
+  sky=clouds(d,sky,mu);
  }
  sky=mix(atmosphere,sky,smoothstep(.0,.16,high));
  float grey=dot(sky,vec3(.215,.716,.069));
@@ -75,6 +78,7 @@ export function daylight(scene: T.Scene, t: Surfaces, compact: boolean) {
     far: 164,
   })
   sun.shadow.camera.layers.enable(1)
+  sun.shadow.camera.layers.enable(3)
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.009
   sun.shadow.bias = -0.000068
@@ -85,10 +89,15 @@ export function daylight(scene: T.Scene, t: Surfaces, compact: boolean) {
     sunTint: { value: new T.Color() },
     horizon: t.horizon,
     zenithTint: { value: new T.Color(p.sky) },
-    night: { value: 0 },
+    night: t.dusk,
     storm: { value: 0 },
     seconds: { value: 0 },
     weatherMap: { value: t.weather },
+    cumulus: { value: t.cumulus },
+    galaxy: { value: t.weather },
+    moonRock: { value: t.weather },
+    atlasStrength: { value: 0 },
+    cloudBand: { value: (p.elevation - 23) * 0.073 },
     fit: { value: new Float32Array(30) },
   }
   const dome = new T.Mesh(
@@ -106,7 +115,26 @@ export function daylight(scene: T.Scene, t: Surfaces, compact: boolean) {
   dome.renderOrder = 500
   scene.add(dome)
   const moon = new T.Color(0xb6d8ff)
+  // Avoid requesting or allocating the two optional night maps until
+  // twilight. Weather or connection changes can never block the game.
+  let requested = false,
+    ready = false
+  function nightMaps() {
+    requested = true
+    const loader = new T.TextureLoader()
+    void Promise.all([loader.loadAsync('/wild/starlight.webp'), loader.loadAsync('/wild/lunar.webp')])
+      .then(([stars, moon]) => {
+        stars.wrapS = T.RepeatWrapping
+        uniforms.galaxy.value = stars
+        uniforms.moonRock.value = moon
+        ready = true
+      })
+      .catch(() => {
+        /* The shader keeps its procedural stars and smooth moon. */
+      })
+  }
   function light(dark: number, cloud: number) {
+    if (dark > 0.012 && !requested) nightMaps()
     uniforms.night.value = dark
     uniforms.storm.value = cloud
     const el = T.MathUtils.degToRad(T.MathUtils.lerp(p.elevation, 7, Math.sin(dark * Math.PI)))
@@ -127,6 +155,11 @@ export function daylight(scene: T.Scene, t: Surfaces, compact: boolean) {
     up = new T.Vector3(),
     target = new T.Vector3()
   function follow(center: T.Vector3, elapsed: number) {
+    if (ready)
+      uniforms.atlasStrength.value = Math.min(
+        1,
+        uniforms.atlasStrength.value + Math.max(0, elapsed - uniforms.seconds.value) * 1.53,
+      )
     uniforms.seconds.value = elapsed
     // Anchor the light-space texel grid to the landscape while following the player.
     right.set(vector.z, 0, -vector.x).normalize()

@@ -148,7 +148,7 @@ export function frond(kind: Species) {
   return map
 }
 
-export function sapling(p: Palette, seed: number, mid = false) {
+export function sapling(p: Palette, seed: number, mid = false, tidal = false) {
   const rand = seedRandom(seed),
     between = (a: number, b: number) => mix(a, b, rand())
   const stem = new Surface(),
@@ -323,7 +323,7 @@ export function sapling(p: Palette, seed: number, mid = false) {
     )
     // Buttress roots flare into the bark. Their toes descend below grade,
     // keeping the joins hidden where a tree stands across a sloping bank.
-    if (rain || marsh)
+    if (!tidal && (rain || marsh))
       for (let j = 0; j < 7; j++) {
         const a = j * 2.4,
           d = between(0.91, 1.73)
@@ -575,20 +575,22 @@ export function sapling(p: Palette, seed: number, mid = false) {
   else if (kind === 'palm') palm()
   else if (kind === 'mushroom') mushroom()
   else broadleaf()
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.39996,
-      l = between(0.51, 1.31)
-    stem.stem(
-      [
-        new T.Vector3(0, 0.56, 0),
-        polar(a, l * 0.38, 0.16),
-        polar(a, l, -0.07),
-        polar(a, l * 1.72, -0.47),
-      ],
-      [0.13, 0.117, 0.056, 0.023],
-      5,
-      bark,
-    )
-  }
+  // The raised trees in the inlet are grafted onto full prop roots.
+  if (!tidal)
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.39996,
+        l = between(0.51, 1.31)
+      stem.stem(
+        [
+          new T.Vector3(0, 0.56, 0),
+          polar(a, l * 0.38, 0.16),
+          polar(a, l, -0.07),
+          polar(a, l * 1.72, -0.47),
+        ],
+        [0.13, 0.117, 0.056, 0.023],
+        5,
+        bark,
+      )
+    }
   return { stem: stem.geometry(), leaves: green.geometry(), cap: cap.geometry() }
 }

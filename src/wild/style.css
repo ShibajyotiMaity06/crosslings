@@ -67,21 +67,98 @@
   letter-spacing: 0.065em;
 }
 .wHeading h1 {
-  margin: 16px 0 7vh;
+  position: relative;
+  margin: 16px 0 clamp(40px, 7.6vh, 120px);
+  color: #fff6de;
+  font-kerning: normal;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 6px #041821b0);
+}
+@supports (background-clip: text) {
+  .wHeading h1 {
+    background: linear-gradient(
+      174deg,
+      #eac98f,
+      #fffae7 34%,
+      #fffdeb 54%,
+      #f6ddae 76%,
+      #e8c081 89%,
+      #fff4cd
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+.wHeading h1::after,
+.wHeading h1::before {
+  position: absolute;
+  content: '';
+  display: block;
+  left: 50%;
+  bottom: -0.147em;
+  translate: -50% 50%;
+}
+.wHeading h1::after {
+  height: 1px;
+  width: 98%;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    #e9cb94bf 23%,
+    #fff1c6 49%,
+    #fff1c6 51%,
+    #e9cb94bf 77%,
+    transparent
+  );
+}
+.wHeading h1::before {
+  width: 0.21em;
+  height: 0.21em;
+  background: #fff0c6;
+  clip-path: polygon(50% 0, 64% 34%, 100% 50%, 64% 66%, 50% 100%, 36% 66%, 0 50%, 36% 34%);
+  filter: drop-shadow(0 1px 5px #efcc86);
 }
 .wHeading button,
 .wHeading a {
   padding: 16px 0;
 }
 .wHeading button {
-  background: #ecdfc1;
+  position: relative;
+  border-radius: 3px;
+  background: linear-gradient(143deg, #dcbd85, #f6e4b4 35%, #fff1c8 53%, #e6c98b 91%);
   color: #182121;
   gap: 44px;
   padding: 16px 24px;
   margin-bottom: 15px;
   border: 1px solid #fff6da;
   font-size: 13px;
-  box-shadow: 0 6px 30px #111a1940;
+  box-shadow:
+    0 8px 30px #0813146b,
+    inset 0 0 0 3px #ffedb95c,
+    inset 0 0 0 4px #72492466;
+}
+.wHeading button svg {
+  stroke-width: 1.65;
+}
+.wHeading a {
+  color: #fffaed;
+  text-shadow:
+    0 1px 4px #04181f,
+    0 1px 12px #04111ae6;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .wHeading button svg {
+    transition: transform 0.24s ease-out;
+  }
+  .wHeading button:hover svg {
+    transform: translateX(4px);
+  }
+}
+@media (forced-colors: active) {
+  .wHeading h1 {
+    -webkit-text-fill-color: CanvasText;
+  }
 }
 .wHeading a:hover {
   color: #f6cf84;
@@ -296,10 +373,11 @@
   .wIntro {
     background: linear-gradient(
       0deg,
-      #08151aee,
-      transparent 35%,
-      transparent 44%,
-      #0c171e9c 74%,
+      #061219f5,
+      #07161db5 11%,
+      transparent 29%,
+      transparent 60%,
+      #0c171e75 77%,
       #0b181cc9
     );
   }
@@ -336,6 +414,11 @@
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  .wIntro {
+    background:
+      linear-gradient(90deg, #06131beb, #07161b96 29%, transparent 64%),
+      linear-gradient(0deg, #06151c94, transparent 36%);
+  }
   .wHeading {
     top: 48%;
     left: 6%;
@@ -347,12 +430,16 @@
   }
   .wHeading h1 {
     font-size: 6vw;
-    margin: 8px 0 20px;
+    margin: 8px 0 25px;
   }
   .wHeading a,
   .wHeading button {
-    padding: 10px;
+    padding: 10px 0;
     font-size: 10px;
+  }
+  .wHeading button {
+    padding: 11px 21px;
+    margin-bottom: 4px;
   }
   .wBottom {
     display: none;
@@ -412,7 +499,7 @@
     height: 45px;
   }
   .wHeading {
-    padding-top: 7vh;
+    padding-top: max(7vh, var(--top));
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -430,7 +517,7 @@
 
 @media (max-width: 740px) and (max-height: 690px) and (orientation: portrait) {
   .wHeading {
-    padding: 4.3vh 0 calc(var(--bottom) + 4.3vh);
+    padding: max(4.3vh, var(--top)) 0 calc(var(--bottom) + 4.3vh);
   }
   .wHeading button {
     padding: 13px 22px;

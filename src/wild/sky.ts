@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { impact } from './spillway'
 import { lakeMesh, lakeVertex, lakeFragment, wake } from './lake'
 import type { Daylight } from './air'
 import type { Surfaces } from './terrain'
@@ -12,12 +13,20 @@ export function water(scene: T.Scene, sky: Daylight, maps: Surfaces) {
   const sea = new T.Mesh(
     lakeMesh(),
     new T.ShaderMaterial({
+      defines: maps.region === 'Ocean' ? { FLEET: 1 } : {},
       uniforms: {
+        anchors: { value: maps.anchors },
         time,
+        impact: { value: impact },
+        thermal: { value: maps.region === 'Volcano' ? 1 : 0 },
         shore: { value: maps.sand },
         breeze: maps.wind,
         wetness: maps.wetness,
         wakes: { value: trail.wakes },
+        swimmer: { value: trail.swimmer },
+        heading: { value: trail.heading },
+        spectrum: { value: maps.swell },
+        seaWind: { value: maps.region === 'Ocean' ? 1.46 : maps.region === 'Swamp' ? 0.57 : 1 },
         reflectMap: { value: rt.texture },
         proj: { value: proj },
         solar: { value: sky.vector },
@@ -88,6 +97,7 @@ export function water(scene: T.Scene, sky: Daylight, maps: Surfaces) {
     last = elapsed
     mirror.copy(c, false)
     mirror.layers.disable(1)
+    mirror.layers.enable(2)
     mirror.position.y *= -1
     c.getWorldDirection(reflected)
     reflected.y *= -1

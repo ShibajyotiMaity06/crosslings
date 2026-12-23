@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { brushClearance } from './sight'
+import { botanical } from './botanical'
 import { seedRandom } from '../../shared/genes'
 import { groundSampler, noise, path, smooth } from './land'
 import { groundCover } from './groundcover'
@@ -35,7 +37,7 @@ function ribbon(
     if (i) builder.quad(v - 2, v - 1, v + 1, v)
   }
 }
-function tufts(p: Palette, region: Region, close: boolean) {
+function tufts(p: Palette, region: Region, close: boolean, distant = false) {
   const buffer = new Surface(),
     rand = seedRandom(881)
   const low = new T.Color(p.fern),
@@ -51,14 +53,14 @@ function tufts(p: Palette, region: Region, close: boolean) {
     const colour = low.clone().lerp(high, 0.1 + rand() * 0.79)
     const length = 0.49 + rand() * 0.74
     const lean = (0.19 + rand() * 0.72) * (broad ? 1.16 : 1)
-    const width = (0.012 + rand() * 0.022) * (broad ? 2.23 : 1)
+    const width = (0.014 + rand() * 0.025) * (broad ? 2.28 : 1.21)
     const twist = (rand() - 0.5) * 1.9
     const curl = rand() ** 2 * (broad ? 0.79 : 0.53)
     const bent = (rand() - 0.52) * 0.57
     const dry = rand() < (straw ? 0.085 : 0.03)
     const edge = dry ? new T.Color(0xb58648) : colour
     const broadTip = broad && j % 3 !== 1
-    const seg = close ? 5 : j < 8 ? 3 : 2
+    const seg = close ? 5 : distant ? (broad || j < 7 || curl > 0.3 ? 2 : 1) : j < 8 ? 3 : 2
     const across = close ? 2 : 1
     const dir = polar(a, 1)
     const right = polar(a + Math.PI / 2, 1)
@@ -100,7 +102,7 @@ function tufts(p: Palette, region: Region, close: boolean) {
       for (let k = 0; k <= across; k++) {
         const u = k / across,
           v = u * 2 - 1
-        const vec = q.clone().addScaledVector(widthDir, v * radius)
+        const vec = q.clone().addScaledVector(widthDir, v * radius * (distant && seg === 1 ? 1.26 : 1))
         vec.y += Math.abs(v) * radius * (0.28 + 0.17 * Math.sin(f * 6))
         const normal = n
           .clone()
@@ -108,7 +110,11 @@ function tufts(p: Palette, region: Region, close: boolean) {
           .normalize()
         const dye = c.clone().multiplyScalar(1 - 0.14 * v)
         const l = buffer.vertex(vec, normal, dye, u, f)
-        if (i && k) buffer.quad(l - across - 2, l - across - 1, l, l - 1)
+        // At the tip both outside vertices collapse to the same point.
+        if (i && k) {
+          if (i === seg) buffer.index.push(l - across - 2, l - across - 1, l - 1)
+          else buffer.quad(l - across - 2, l - across - 1, l, l - 1)
+        }
       }
     }
   }
@@ -253,6 +259,7 @@ function coverMaterial(t: Surfaces, flowers = false) {
     const detail = 'varying vec2 bladeUv;\n'
     s.vertexShader =
       detail +
+      brushClearance +
       'uniform float wind,flex;uniform vec3 petPos;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
@@ -265,11 +272,11 @@ function coverMaterial(t: Surfaces, flowers = false) {
     transformed.y*=1.-.71*press;
     transformed.xz+=offset*mat2(instanceMatrix)*press*max(.0,position.y)*2.2;
     float wave=sin(wind*1.56+dot(pos.xz,vec2(.85,.47)))+.42*sin(wind*2.02+pos.z*2.2+position.x);
-    transformed.xz+=vec2(.145,.069)*flex*wave*max(.0,position.y)*max(.0,position.y);
+    transformed.xz+=vec2(.16,.071)*flex*wave*max(.0,position.y)*max(.0,position.y);
     float cameraDist=distance(pos.xz,cameraPosition.xz);
     float horizon=1.-smoothstep(21.,30.,cameraDist);
     float below=smoothstep(.06,1.6,cameraDist);
-    transformed.y*=horizon*(.27+.73*below);
+    transformed.y*=horizon*(.27+.73*below)*clearance(pos,petPos);
    `,
       )
     s.fragmentShader =
@@ -292,8 +299,8 @@ function coverMaterial(t: Surfaces, flowers = false) {
     float filament=visible*(striae+.22*rib+fringe+.079*(1.-smoothstep(.0,.15,veins)));
     float fresnel=1.-abs(dot(normal,normalize(vViewPosition)));
     float bladeSheen=pow(max(0.,fresnel),4.)*(.04+.17*moisture);
-    outgoingLight*=.86+filament-.26*moisture;
-    outgoingLight+=diffuseColor.rgb*(${flowers ? '.105' : '.05'}+.07*smoothstep(.3,1.,bladeUv.y)+bladeSheen);
+    outgoingLight*=1.02+filament-.27*moisture;
+    outgoingLight+=diffuseColor.rgb*(${flowers ? '.105' : '.05'}+.14*smoothstep(.3,1.,bladeUv.y)+bladeSheen);
     #include <opaque_fragment>
    `,
         )
@@ -302,16 +309,21 @@ function coverMaterial(t: Surfaces, flowers = false) {
 }
 export function meadow(scene: T.Scene, t: Surfaces) {
   const litter = groundCover(scene, t)
+  const flowers = botanical(scene, t)
   const sample = groundSampler()
   const p = t.palette,
     m = coverMaterial(t),
     fm = coverMaterial(t, true)
   const blades = new T.InstancedMesh(tufts(p, t.region, false), m, 8050)
+  const sweep = new T.InstancedMesh(tufts(p, t.region, false, true), m, 6200)
+  sweep.name = 'Distant grass'
   const close = new T.InstancedMesh(tufts(p, t.region, true), m, 642)
+  close.name = 'Near grass'
+  blades.name = 'Field grass'
   const daisy = new T.InstancedMesh(wildflowers(p, t.region, 0), fm, 118)
   const spire = new T.InstancedMesh(wildflowers(p, t.region, 1), fm, 92)
   const ferns = new T.InstancedMesh(fern(p, t.region), m, 103)
-  const meshes = [close, blades, daisy, spire, ferns]
+  const meshes = [close, blades, sweep, daisy, spire, ferns]
   for (const i of meshes) {
     i.layers.set(1)
     i.receiveShadow = true
@@ -332,6 +344,11 @@ export function meadow(scene: T.Scene, t: Surfaces) {
   ) {
     const i = mesh.count
     if (i === mesh.instanceMatrix.count) return
+    // Consume the same random sequence whether a blade is seen or not.
+    // Otherwise turning the camera would move its neighbours.
+    cell.center.set(x, y + h * 0.42, z)
+    cell.radius = 1.68 + 0.125 * cell.center.distanceTo(lastCamera)
+    if (!frustum.intersectsSphere(cell)) return
     dummy.position.set(x, y, z)
     dummy.rotation.y = a
     dummy.scale.set(w, h, w)
@@ -349,13 +366,12 @@ export function meadow(scene: T.Scene, t: Surfaces) {
   let ratio = 0,
     wasTitle = false
   function update(x: number, z: number, camera: T.PerspectiveCamera, title: boolean) {
-    litter.update(x, z)
     camera.getWorldDirection(direction)
     if (
       ratio === camera.aspect &&
       wasTitle === title &&
-      lastCamera.distanceToSquared(camera.position) < 2.25 &&
-      previousDir.dot(direction) > 0.991
+      lastCamera.distanceToSquared(camera.position) < 1.21 &&
+      previousDir.dot(direction) > 0.994
     )
       return
     lastCamera.copy(camera.position)
@@ -365,6 +381,8 @@ export function meadow(scene: T.Scene, t: Surfaces) {
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
+    litter.update(x, z, frustum)
+    flowers.update(x, z, frustum)
     for (const m of meshes) m.count = 0
     for (let u = Math.floor(x) - 28; u <= x + 28; u++)
       for (let v = Math.floor(z) - 28; v <= z + 28; v++) {
@@ -373,27 +391,31 @@ export function meadow(scene: T.Scene, t: Surfaces) {
         // Cull whole rooted patches, with enough margin for the next camera
         // update, a full wind gust, and the tallest flowers on a steep grade.
         cell.center.set(u + 0.5, sample(u + 0.5, v + 0.5) + 0.4, v + 0.5)
-        cell.radius = 3.35 + 0.147 * cell.center.distanceTo(camera.position)
+        cell.radius = 2.63 + 0.118 * cell.center.distanceTo(camera.position)
         if (!frustum.intersectsSphere(cell)) continue
-        const nearby = cell.center.distanceToSquared(camera.position) < 4.28 ** 2
+        const distance = cell.center.distanceToSquared(camera.position)
+        const nearby = distance < 3.27 ** 2,
+          distant = distance > 8.4 ** 2
         const roll = seedRandom(7207 * u + v + 6548)
         const patch = noise(u * 0.235, v * 0.235)
         const flower = noise(u * 0.273 + 3, v * 0.285)
-        const n = d < 90 ? 10 : d < 260 ? 4 : 1
+        const n = d < 49 ? 10 : d < 132 ? 5 : d < 298 ? 2 : 1
         for (let j = 0; j < n; j++) {
           const px = u + roll(),
             pz = v + roll()
           if (roll() > p.cover) continue
           const y = sample(px, pz)
-          const trail = smooth(0.64, 2.73, path(px, pz) + roll() * 0.58)
+          const trail = smooth(0.51, 2.31, path(px, pz) + roll() * 0.62)
           if (y < 0.6 || y > p.canopy + 15 || trail < 0.085) continue
-          const scale = trail * (0.78 + 0.22 * patch)
-          const width = (0.34 + roll() * 0.31) * (d < 90 ? 1 : 1.53)
+          const alpine = smooth(p.snow - 17, p.snow + 14, y)
+          const scale = trail * (0.88 + 0.21 * patch) * (t.region === 'Snow' ? 1 : 1 - 0.78 * alpine)
+          const width = (0.34 + roll() * 0.31) * (d < 49 ? 1 : d < 132 ? 1.28 : 1.69)
           const clear =
             title && pz > z - 0.28 ? smooth(0.46, 1.53, Math.abs(px - x + (pz - z) * 0.128)) : 1
-          const ht = (0.18 + roll() * 0.38 + 0.16 * patch) * scale * (0.32 + 0.68 * clear)
-          const k = 0.78 + roll() * 0.51
-          const grass = nearby && close.count < close.instanceMatrix.count ? close : blades
+          const ht = (0.219 + roll() * 0.427 + 0.173 * patch) * scale * (0.32 + 0.68 * clear)
+          const k = 0.87 + roll() * 0.62
+          const grass =
+            nearby && close.count < close.instanceMatrix.count ? close : distant ? sweep : blades
           add(grass, px, y - 0.028, pz, width * scale, ht, roll() * tau, k)
           if (flower > 0.21 && roll() < 0.14 && scale > 0.43 && clear > 0.42) {
             const type = patch > 0.26 || t.region === 'Swamp' ? spire : daisy

@@ -65,6 +65,16 @@ try {
       ['/wild/trees/' + keys.species + '.webp'],
     )
     await p.screenshot({ path: out + '/' + biome + '.jpg', quality: 92 })
+    await p.click('#wMap')
+    const chart = p.locator('#atlas img')
+    await chart.evaluate((el) => el.decode())
+    assert.equal(await chart.getAttribute('src'), '/wild/charts/' + biome.toLowerCase() + '.webp')
+    assert.deepEqual(await chart.evaluate((el) => [el.naturalWidth, el.naturalHeight]), [1280, 1280])
+    assert.equal(await p.locator('#atlas button').count(), 12)
+    await p.click('[data-site="4"]')
+    await p.waitForSelector('[data-site="4"][aria-pressed="true"]')
+    await p.screenshot({ path: out + '/' + biome + '-chart.jpg', quality: 92 })
+    await p.click('#dismiss')
     await p.setViewportSize({ width: 844, height: 390 })
     await p.waitForTimeout(530)
     await p.screenshot({ path: out + '/' + biome + '-wide.jpg', quality: 92 })
@@ -73,7 +83,11 @@ try {
     await p.waitForSelector('#journal')
     await p.waitForSelector('#arrival', { state: 'detached' })
     assert.deepEqual(errors, [])
-    console.log(biome, keys.species, ready + 'ms to enter the range, rotated and returned to camp')
+    console.log(
+      biome,
+      keys.species,
+      ready + 'ms to enter the range, opened chart, rotated and returned to camp',
+    )
     await p.close()
   }
 } finally {

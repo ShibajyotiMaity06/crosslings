@@ -4,7 +4,7 @@ These are browser captures from the game with example saves for the eight habita
 
 | Jungle · Dewleaf | Snow · Frost star |
 | --- | --- |
-| ![Jungle island and its waterfall](docs/preview/jungle.jpg) | ![Snow island and its igloo](docs/preview/snow.jpg) |
+| ![Jungle island and its waterfall](docs/preview/jungle.jpg) | ![Snow island and its mountain lodge](docs/preview/snow.jpg) |
 | **Desert · Sunstone** | **Ocean · Sea pearl** |
 | ![Desert island](docs/preview/desert.jpg) | ![Ocean island](docs/preview/ocean.jpg) |
 | **Volcano · Ember crest** | **Mushroom · Spore cap** |

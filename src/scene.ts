@@ -18,6 +18,12 @@ export class Scene {
   app = new Application()
   root = new Container()
   island = new Sprite()
+  private twilight = new Sprite()
+  private nightRequest = 0
+  private nightReady = false
+  private nightPending = false
+  private nightRetry = 0
+  private moonrise = 0
   ground = new Container()
   people = new Container()
   front = new Container()
@@ -80,8 +86,10 @@ export class Scene {
     this.island.texture = terrain
     this.island.anchor.set(0.5, 530 / 900)
     this.island.setSize(1200, 900)
+    this.twilight.anchor.copyFrom(this.island.anchor)
+    this.twilight.visible = false
     this.people.sortableChildren = true
-    this.root.addChild(this.island, this.ground, this.people, this.front)
+    this.root.addChild(this.island, this.twilight, this.ground, this.people, this.front)
     this.atmosphere = new Atmosphere(this)
     for (const sign of [-1, 1]) {
       const leaf = new Sprite(rim),
@@ -130,6 +138,15 @@ export class Scene {
       this.near.forEach((s) => (s.texture = leaves))
       this.far.forEach((s) => (s.texture = reef))
       this.sea.reflected(mirror)
+      // Both bakes share an orthographic projection. Release the previous
+      // GPU allocations on travel and reject late completions from old islands.
+      this.nightRequest++
+      this.nightReady = this.nightPending = this.twilight.visible = false
+      this.nightRetry = 0
+      this.island.visible = true
+      if (this.twilight.texture !== Texture.EMPTY) this.twilight.texture.source.unload()
+      this.twilight.texture = Texture.EMPTY
+      this.island.texture.source.unload()
       this.island.texture = texture
       this.island.setSize(1200, 900)
       this.biome = b
@@ -140,6 +157,23 @@ export class Scene {
       }
       if (navigator.onLine) window.setTimeout(retry, 5000)
       else window.addEventListener('online', retry, { once: true })
+    }
+  }
+  private async loadNight() {
+    const request = ++this.nightRequest
+    this.nightPending = true
+    try {
+      const texture = await Assets.load<Texture>('/art/' + this.biome.toLowerCase() + '-night.webp')
+      if (request !== this.nightRequest) return
+      this.twilight.texture = texture
+      this.twilight.setSize(1200, 900)
+      this.nightReady = true
+      this.moonrise = this.t
+    } catch {
+      // The regular colour grade still works on a daytime-only offline cache.
+      if (request === this.nightRequest) this.nightRetry = this.t + 45
+    } finally {
+      if (request === this.nightRequest) this.nightPending = false
     }
   }
   private layout() {
@@ -171,7 +205,15 @@ export class Scene {
       biomes.indexOf(this.biome),
     )
     const light = 1 - this.dark
-    this.island.tint = [0.49 + 0.51 * light, 0.59 + 0.41 * light, 0.82 + 0.18 * light]
+    if (this.dark > 0.015 && !this.nightReady && !this.nightPending && this.t >= this.nightRetry)
+      void this.loadNight()
+    const ready = this.nightReady ? (this.reduced ? 1 : clamp((this.t - this.moonrise) / 0.48)) : 0
+    const blend = ready * this.dark
+    this.twilight.visible = blend > 0
+    this.twilight.alpha = blend
+    this.island.visible = blend < 1
+    const dim = this.dark * (1 - 0.87 * ready)
+    this.island.tint = [1 - 0.51 * dim, 1 - 0.41 * dim, 1 - 0.18 * dim]
     for (const i of [0, 1]) {
       const leaf = this.near[i],
         reef = this.far[i]

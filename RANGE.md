@@ -23,6 +23,23 @@ The rows show the free-roam highlands, Jungle and Snow, followed by Desert, Ocea
 
 ![Light, mist and the night sky](docs/preview/twilight.jpg)
 
+## Around the lake
+
+The aqueduct spans the northern slope. Follow the lakeshore to see the stone arches, two spillways, banners, workshops, drying racks and windmill. The highland road passes through different scenery depending on the island save.
+
+| Island | What to look for |
+| --- | --- |
+| Jungle | Tangled roots, lilies and limestone towers |
+| Snow | Fractured blue ice, snow tracks and a moving aurora |
+| Desert | A sandstone window above the pass, eroded mesas and wind ripples |
+| Ocean | Moored sailing ships and reflected light on the shoals |
+| Volcano | Ash columns, embers and molten seams in the cooling rock |
+| Mushroom | Clusters of luminous caps reflected across the lake |
+| Sky | Gardens, masonry and waterfalls suspended above the valley |
+| Swamp | Mangrove roots, trailing greenery, lily pads and fireflies |
+
+The regional charts use one set of surveyed heights and paths. The vegetation and ink colours vary by region. Point the camera up from the trailhead to see the night sky. Check the [local review guide](README.md#local-visual-review) for a tour and day and night comparisons.
+
 ## Rendering notes
 
 - The Three.js scene uses WebGL 2. The GPU evaluates a fitted Hošek–Wilkie sky model. The light direction also drives terrain shading, cloud highlights and shadows. Haze is integrated through several samples along each view ray, using exponential height falloff, terrain elevation and moving noise. Fewer samples are used on compact touch screens.
@@ -30,6 +47,9 @@ The rows show the free-roam highlands, Jungle and Snow, followed by Desert, Ocea
 - Branches, needles, leaf clusters and roots are built in code. Vertex shaders bend them in the breeze. Distant trees use pre-rendered views, with a coverage transition between 22 and 31 metres. Grass is instanced, culled by camera direction and bent around the companion.
 - The lake has a depth field, wave displacement, reflections, a wake and shore foam. Screen-space contact shading complements filtered shadow maps and lighting baked into the terrain. Reflection updates and pixel density adapt to the view and sustained frame cost.
 - The fox has an articulated body, fur, facial details and four independent foot targets on the visible ground mesh. The camp uses its own PixiJS character renderer and ray-lit scenery. Animal ownership, island progression, visits and raids remain in the original systems.
+- The sky combines the atmospheric fit with cloud coverage, direct light and a skylight term integrated through eight offline cloud volumes. The lunar relief and star band load at night. The star band comes from 240 slices of procedural dust and stellar light.
+- Nearby terrain shares vertex data across smaller sections. The main camera, water reflection and sun use separate visibility lists. The water shader interpolates a sequence of 32 wave fields. Each paw leaves an impression shaped to the slope of snow or sand.
+- Shore buildings use separate lighting textures for each habitat. When the quay geometry or placement changes, rerun the two quay scripts in the [build guide](README.md) and copy the lighting textures before comparing the changes.
 
 ## Verification
 
@@ -52,12 +72,12 @@ The scripted route ran twice per environment at a 390 × 844 CSS pixel viewport,
 
 | Engine | Mean segment fps | Slowest segment fps | Frames over 100 ms | Total frames |
 | --- | ---: | ---: | ---: | ---: |
-| Chrome | 58.2 | 34.5 | 3 | 52,572 |
-| WebKit | 30.6 | 13.9 | 62 | 27,641 |
+| Chrome | 57.9 | 38.5 | 0 | 52,245 |
+| WebKit | 27.4 | 15.9 | 136 | 24,733 |
 
-WebKit had the most pauses during the first trips through the highlands and Jungle. Neither route lost a WebGL context. The renderer also passed a separate survey of the opening angle and 12 arrival views across all nine environments in daylight and at night. The main measurements to repeat on phones are startup time, first-lap stutter and sustained performance after the phone heats up.
+The keep was the most demanding location. Its 18 segments averaged 49.3 fps in Chrome and 22.7 fps in WebKit. A separate 32-segment WebKit comparison at the keep and in the forest found little benefit in skipping alternate shadow updates. The renderer keeps the original update schedule. The comparison can be repeated with `node tests/shadow-cost.mjs`. Neither route lost a WebGL context. The renderer also passed a separate survey of the opening angle and 12 arrival views across all nine environments in daylight and at night. The main measurements to repeat on phones are startup time, first-lap stutter and sustained performance after the phone heats up.
 
-The packaged game requests about 6.3 MB of landscape textures on a fresh visit to Pinewatch. It fetches the selected forest species and surface maps together. The local tour is an offline capture with a fixed frame interval and does not measure rendering speed.
+The packaged game requests 13.23 MB of landscape assets on a fresh visit to Pinewatch. It fetches the selected forest species and surface maps together. On localhost, three fresh sessions per browser took 4.4–7.4 seconds in Chrome and 7.9–8.9 seconds in desktop WebKit from navigation to the opening scene. This includes shader setup and the fading title screen. The local tour is an offline capture with a fixed frame interval and does not measure rendering speed.
 
 ### On two phones
 

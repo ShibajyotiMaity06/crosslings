@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seedRandom } from '../../shared/genes'
 import { clamp, ground, noise, path, places, slope } from './land'
 import { type Surfaces } from './terrain'
+import { landforms } from './skerries'
 import { outcrop, stoneMaterial } from './stone'
 import { canopy, type Tree } from './canopy'
 import { range as R } from '../../shared/config'
@@ -52,8 +53,16 @@ export function forest(scene: T.Scene, t: Surfaces) {
       yaw = rand() * Math.PI * 2
     const shade = 0.71 + rand() * 0.63,
       variant = Math.floor(rand() * 2)
-    const height =
-      y > t.palette.canopy ? 0.31 : t.region === 'Desert' || t.region === 'Volcano' ? 0.62 : 1
+    // Wind-sheared crowns along the exposed spit keep the spillway legible
+    // from the lookout. Leave the trunk locations and collision widths intact.
+    const exposed = (z - 217) ** 2 + (x + 18) ** 2 < 60
+    const height = exposed
+      ? 0.52
+      : y > t.palette.canopy
+        ? 0.31
+        : t.region === 'Desert' || t.region === 'Volcano'
+          ? 0.62
+          : 1
     // Keep mushroom satellite stems out of nearby structures. The trunk
     // location and original physical radius are unchanged.
     const cluster =
@@ -82,7 +91,7 @@ export function forest(scene: T.Scene, t: Surfaces) {
   ])
     tree(x, z, h)
 
-  const branches = canopy(scene, t, trees)
+  const branches = canopy(scene, t, trees, landforms(scene, t))
   function rock(x: number, z: number, size: number) {
     const y = ground(x, z)
     if (y < -2 || path(x, z) < size + 1.3 || places.some((p) => Math.hypot(x - p.x, z - p.z) < size + 3))
@@ -162,13 +171,7 @@ export function forest(scene: T.Scene, t: Surfaces) {
   // Finely tessellate only nearby stone. The small shadow pass should not
   // submit every rock on the far side of the island.
   const rockMaterial = stoneMaterial(t)
-  const far = batch(
-    scene,
-    outcrop(0, 0),
-    new T.MeshLambertMaterial({ color: new T.Color(t.palette.rockTint).multiplyScalar(0.27) }),
-    stones,
-    false,
-  )
+  const far = batch(scene, outcrop(0, 0), rockMaterial, stones, false)
   function stoneBatch(variant: number, detail: number, shadow: boolean) {
     const mesh = new T.InstancedMesh(outcrop(variant, detail), rockMaterial, 144)
     mesh.castShadow = shadow
@@ -177,7 +180,7 @@ export function forest(scene: T.Scene, t: Surfaces) {
     scene.add(mesh)
     return mesh
   }
-  const close = [0, 1, 2].map((variant) => stoneBatch(variant, 6, true))
+  const close = [0, 1, 2].map((variant) => stoneBatch(variant, 5, true))
   const mid = [0, 1, 2].map((variant) => stoneBatch(variant, 2, false))
   const matrix = new T.Object3D(),
     tone = new T.Color()
@@ -192,7 +195,10 @@ export function forest(scene: T.Scene, t: Surfaces) {
       // Keep the shadow casters around the camera and spend the rest of
       // the detail budget on rocks with a large projected silhouette.
       const near = d2 < Math.min(55, 17 + 5.4 * v.sx) ** 2 && m.count < m.instanceMatrix.count
-      const medium = d2 < Math.min(112, 28 + 23 * v.sx) ** 2 && l.count < l.instanceMatrix.count
+      const medium = d2 < Math.min(286, 27 + 34 * v.sx) ** 2 && l.count < l.instanceMatrix.count
+      // A sub-pixel rock is already represented by the baked contact
+      // occlusion. Avoid drawing its complete mesh on the far shore.
+      if (!near && !medium && d2 > Math.min(735, 130 + 113 * v.sx) ** 2) continue
       const lod = near ? m : medium ? l : far
       matrix.position.set(v.x, v.y, v.z)
       matrix.rotation.set(v.pitch || 0, v.yaw, v.roll || 0, 'YXZ')
@@ -227,5 +233,5 @@ export function forest(scene: T.Scene, t: Surfaces) {
       p.z = b.z + (b.r * dz) / d
     }
   }
-  return { update, canopy: branches.update, collide, light: branches.light }
+  return { update, canopy: branches.update, visible: branches.visible, collide, light: branches.light }
 }

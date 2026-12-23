@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { regalia, type DrapeMaps } from './regalia'
 import { Surface } from './branch'
 import { earLining, eye, snout } from './face'
 import { type Genes, mascot, seedRandom } from '../../shared/genes'
@@ -9,7 +10,7 @@ const coats = [
   0xc35119, 0x8f8874, 0x695658, 0xdf9153, 0x696761, 0xc59047, 0x323440, 0x76432e, 0xd6cfc3, 0xa63d21,
   0x776348, 0x926c58,
 ]
-const snow = 0xf3e3c5,
+const snow = 0xffefd3,
   boot = 0x332725
 
 // Four digits with a shorter outside pair. The raised pad, dorsal fur and
@@ -56,7 +57,7 @@ function toes() {
   }
   return shape.geometry()
 }
-export function companion(g: Genes = mascot) {
+export function companion(g: Genes = mascot, maps?: DrapeMaps) {
   const rand = seedRandom(4545 + g.coat)
   const fox = new T.Group(),
     body = new T.Group(),
@@ -126,7 +127,14 @@ export function companion(g: Genes = mascot) {
   const fur = new T.Color(coats[g.coat])
   const white = new T.Color(snow),
     black = new T.Color(boot)
-  const dark = fur.clone().lerp(black, 0.67)
+  const dark = fur.clone().lerp(black, 0.82)
+  const autumn = fur.clone().lerp(new T.Color(0xffb460), 0.29)
+  const cheek = new T.Color(0xfff4da)
+  const chest = new T.Group()
+  chest.name = 'Ruff'
+  chest.position.set(0, 1.137, -0.535)
+  chest.rotation.x = Math.PI * 0.5
+  body.add(chest)
   const mesh = (p: T.Object3D, shape: T.BufferGeometry, m: T.Material) => {
     const child = new T.Mesh(shape, m)
     child.castShadow = true
@@ -134,6 +142,7 @@ export function companion(g: Genes = mascot) {
     p.add(child)
     return child
   }
+  let brushWeights: number[] = []
   // Loft the anatomy from elliptical sections. The same parameterisation
   // supplies tangents and normals for individual, swept guard hairs.
   function pelt(
@@ -202,15 +211,29 @@ export function companion(g: Genes = mascot) {
             (1 + 0.76 * smooth(0.126, 0.18, Math.abs(p.x)) * (1 - smooth(-0.03, 0.061, p.y))) *
             (1 - 0.49 * smooth(0.24, 0.329, -p.z))
           : 1
-      const len = length * (0.37 + rand() * 0.72) * guard,
-        w = len * (0.045 + rand() * 0.082)
+      const len = length * (0.35 + rand() * 0.83) * guard,
+        w = len * (0.027 + rand() * 0.056)
       const h = p.clone().addScaledVector(n, -0.002)
       const tip = p
         .clone()
         .addScaledVector(forward, len)
         .addScaledVector(n, len * (0.16 + rand() * 0.41))
         .addScaledVector(right, len * (rand() - 0.5) * 0.45)
-      tip.y -= 0.18 * len
+      tip.y -= (parent === chest ? 0.032 : 0.18) * len
+      // Separate the longer cheek whiskers, chest tufts and the soft
+      // undercoat, gathering adjacent hairs into wind-swept locks.
+      const lock = 0.24 * Math.sin(27 * a + 4 * k) + 0.16 * Math.cos(14 * a - 2 * k)
+      tip.addScaledVector(right, len * lock)
+      if (parent === head) {
+        const tuft = smooth(0.084, 0.173, Math.abs(p.x)) * (1 - smooth(-0.06, 0.04, p.y))
+        tip.x += Math.sign(p.x) * tuft * len * 0.71
+        tip.y -= tuft * len * (0.56 + 0.41 * Math.sin(13 * a))
+        tip.z += tuft * len * 0.38
+      }
+      if (parent === chest) {
+        tip.z += 0.41 * len
+        tip.x += 0.28 * Math.sign(p.x) * len
+      }
       c.multiplyScalar(0.53 + rand() * 0.8)
       direction.copy(tip).sub(h).normalize()
       const start = add(h.clone().addScaledVector(right, -w), n, c)
@@ -224,33 +247,93 @@ export function companion(g: Genes = mascot) {
     b.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     b.setAttribute('strand', new T.Float32BufferAttribute(strands, 4))
     b.setIndex(idx)
-    mesh(parent, b, hair)
+    if (parent === tail) {
+      // A delayed sideways wave and an independent vertical curl. Bake
+      // matching tip normals once, so the colour and depth passes deform
+      // the long guard hairs together under a moving light.
+      const position: T.BufferAttribute[] = [],
+        normal: T.BufferAttribute[] = []
+      for (const lateral of [true, false]) {
+        const dp: number[] = [],
+          dn: number[] = []
+        for (let j = 0; j < vertices.length; j += 3) {
+          const z = vertices[j + 2],
+            k = clamp(z / 1.122)
+          const angle = lateral ? 0.77 * k * k : 0.58 * k * k * k
+          const v = lateral ? vertices[j] : vertices[j + 1] + 0.38 * k
+          const bend = lateral ? 0.245 * k ** 2 : 0.182 * k ** 3
+          dp.push(lateral ? bend : 0, lateral ? 0 : bend, -angle * v - 0.033 * k ** 3)
+          const a = lateral ? normals[j] : normals[j + 1],
+            d = normals[j + 2]
+          const change = a * (Math.cos(angle) - 1) + d * Math.sin(angle)
+          dn.push(
+            lateral ? change : 0,
+            lateral ? 0 : change,
+            d * (Math.cos(angle) - 1) - a * Math.sin(angle),
+          )
+        }
+        position.push(new T.Float32BufferAttribute(dp, 3))
+        normal.push(new T.Float32BufferAttribute(dn, 3))
+      }
+      b.morphAttributes.position = position
+      b.morphAttributes.normal = normal
+      b.morphTargetsRelative = true
+      brushWeights = mesh(parent, b, hair).morphTargetInfluences!
+    } else mesh(parent, b, hair)
   }
   pelt(
     body,
     [
-      [-0.64, 0.88, 0.01, 0.01],
-      [-0.54, 0.853, 0.169, 0.216],
-      [-0.43, 0.748, 0.2, 0.28],
-      [-0.29, 0.698, 0.22, 0.292],
-      [-0.15, 0.687, 0.217, 0.282],
-      [0.11, 0.712, 0.168, 0.198],
-      [0.32, 0.712, 0.204, 0.237],
-      [0.46, 0.698, 0.175, 0.182],
+      [-0.637, 0.806, 0.01, 0.01],
+      [-0.54, 0.769, 0.14, 0.193],
+      [-0.43, 0.737, 0.187, 0.264],
+      [-0.29, 0.696, 0.201, 0.286],
+      [-0.15, 0.687, 0.203, 0.279],
+      [0.11, 0.713, 0.163, 0.214],
+      [0.32, 0.685, 0.199, 0.224],
+      [0.46, 0.676, 0.165, 0.176],
       [0.583, 0.697, 0.015, 0.016],
     ],
-    0.072,
-    13500,
+    0.081,
+    14600,
     (p, k, n) => {
       if (n.y < -0.62 || (k < 0.4 && p.y < 0.913 && p.z < -0.41)) return white.clone().lerp(fur, 0.04)
-      if (n.y > 0.35)
-        return fur.clone().lerp(dark, smooth(0.35, 1, n.y) * (0.68 + 0.11 * Math.sin(k * 19)))
+      if (n.y > 0.17) {
+        const saddle = smooth(0.17, 0.87, n.y) * (0.47 + 0.42 * Math.sin(k * 6.91 - 1.54) ** 2)
+        return fur
+          .clone()
+          .lerp(dark, saddle)
+          .lerp(autumn, 0.11 + 0.064 * Math.cos(p.z * 94 + p.x * 38))
+      }
       if (g.pattern === 2 && Math.sin(34 * k + p.y * 6) > 0.66 && n.y > -0.2) return dark
       if (g.pattern === 1 && Math.sin(62 * p.z) * Math.cos(53 * p.y) > 0.77) return white
-      return fur
+      return fur.clone().lerp(autumn, smooth(0.01, 0.53, -n.y) * 0.88)
     },
   )
-  head.position.set(0, 0.969, -0.498)
+  pelt(
+    chest,
+    [
+      [-0.053, -0.006, 0.052, 0.039],
+      [0.027, 0.006, 0.14, 0.14],
+      [0.112, 0.048, 0.163, 0.17],
+      [0.181, 0.079, 0.177, 0.19],
+      [0.292, 0.121, 0.206, 0.235],
+      [0.399, 0.152, 0.211, 0.251],
+      [0.52, 0.203, 0.171, 0.216],
+      [0.672, 0.235, 0.038, 0.067],
+    ],
+    0.067,
+    7250,
+    (p, k, n) => {
+      const bib = 1 - smooth(-0.13, 0.12, n.y + 0.13 * Math.sin(k * 14) + p.z * 0.45)
+      const c = fur.clone().lerp(dark, smooth(0.21, 0.83, n.y) * 0.76)
+      const shade =
+        1 - 0.53 * smooth(0.06, 0.14, p.z + 0.11 * n.y) * (1 - smooth(0.31, 0.421, p.z + 0.11 * n.y))
+      return c.lerp(cheek, bib).multiplyScalar((0.84 + 0.22 * Math.cos(k * 8.1) ** 2) * shade)
+    },
+  )
+  head.position.set(0, 1.137, -0.541)
+  head.scale.set(1.076, 1.083, 1.035)
   pelt(
     head,
     [
@@ -258,8 +341,8 @@ export function companion(g: Genes = mascot) {
       [-0.327, -0.059, 0.074, 0.053],
       [-0.249, -0.045, 0.114, 0.086],
       [-0.169, 0.008, 0.147, 0.14],
-      [-0.071, 0.017, 0.188, 0.184],
-      [0.021, 0.014, 0.197, 0.168],
+      [-0.071, 0.017, 0.197, 0.184],
+      [0.021, 0.014, 0.207, 0.175],
       [0.12, -0.042, 0.161, 0.143],
       [0.174, -0.051, 0.034, 0.027],
     ],
@@ -267,7 +350,9 @@ export function companion(g: Genes = mascot) {
     14800,
     (p, k, n) => {
       if (p.y < -0.058 - 0.04 * n.y && p.z < -0.28) return white
-      if (p.y < -0.03 + 0.022 * Math.cos(10 * p.z) && p.z > -0.29) return white
+      if (p.y < -0.037 + 0.028 * Math.cos(10 * p.z) && p.z > -0.29) return cheek
+      const whisker = Math.hypot((p.z + 0.32) / 0.078, (p.y + 0.059) / 0.025)
+      if (whisker < 1.01 && p.y < -0.045) return white.clone().lerp(dark, 0.16 + 0.16 * whisker)
       const socket = Math.hypot(
         (Math.abs(p.x) - 0.111) / 0.067,
         (p.y - 0.033) / 0.041,
@@ -280,7 +365,7 @@ export function companion(g: Genes = mascot) {
       )
       const brow = Math.hypot(
         (Math.abs(p.x) - 0.107) / 0.059,
-        (p.y - 0.072) / 0.028,
+        (p.y - 0.083) / 0.021,
         (p.z + 0.171) / 0.059,
       )
       const blaze =
@@ -295,11 +380,11 @@ export function companion(g: Genes = mascot) {
       if (socket < 1.44 || tear < 1.21 || brow < 1.22) {
         const shade = Math.max(1 - smooth(0.6, 1.44, socket), 0.91 * (1 - smooth(0.4, 1.21, tear)))
         const dye = fur.clone().lerp(black, shade * 0.98)
-        dye.lerp(white, (1 - smooth(0.12, 1.22, brow)) * 0.088)
+        dye.lerp(white, (1 - smooth(0.12, 1.22, brow)) * 0.49)
         return dye
       }
       if (blaze > 0.002 && p.y > 0.024) return fur.clone().lerp(white, blaze * smooth(0.026, 0.119, p.y))
-      if (k < 0.37 && n.y < 0.2) return dark
+      if (k < 0.37 && n.y < 0.2) return fur.clone().lerp(dark, smooth(0.18, -0.18, n.y))
       if (g.pattern === 3 && p.y < 0.065) return dark
       return fur
     },
@@ -321,7 +406,7 @@ export function companion(g: Genes = mascot) {
       [-0.31, -0.112, 0.063, 0.021],
       [-0.261, -0.117, 0.079, 0.031],
       [-0.218, -0.107, 0.091, 0.048],
-      [-0.16, -0.071, 0.105, 0.079],
+      [-0.16, -0.071, 0.109, 0.074],
       [-0.132, -0.069, 0.043, 0.036],
     ],
     0.017,
@@ -343,7 +428,7 @@ export function companion(g: Genes = mascot) {
       new T.Vector3(side * 0.042, -0.098, -0.355),
       new T.Vector3(side * 0.059, -0.102, -0.307),
       new T.Vector3(side * 0.086, -0.108, -0.254),
-      new T.Vector3(side * 0.114, -0.091, -0.219),
+      new T.Vector3(side * 0.114, -0.099, -0.219),
     ])
     mesh(head, new T.TubeGeometry(lip, 21, 0.0031, 6), new T.MeshLambertMaterial({ color: 0x2a1612 }))
     for (let i = 0; i < 5; i++) {
@@ -364,10 +449,10 @@ export function companion(g: Genes = mascot) {
     ear.position.set(side * 0.113, 0.132, -0.037)
     head.add(ear)
     ears.push(ear)
-    ear.rotation.z = -side * 0.334
+    ear.rotation.z = -side * 0.264
     ear.rotation.y = -side * 0.188
     ear.rotation.x = -0.1
-    const h = [0.201, 0.308, 0.138, 0.223, 0.157, 0.149][g.ears]
+    const h = [0.239, 0.327, 0.158, 0.245, 0.178, 0.166][g.ears]
     const pinna = new T.Group()
     ear.add(pinna)
     pinna.rotation.x = -Math.PI / 2
@@ -465,30 +550,33 @@ export function companion(g: Genes = mascot) {
       mesh(foot, digits, toeMat)
     }
   }
-  tail.position.set(0, 0.745, 0.44)
+  tail.position.set(0, 0.716, 0.44)
   const brush = [1, 0.57, 1.13, 0.9][g.tail]
   tail.scale.set(1, 1, brush)
   pelt(
     tail,
     [
-      [0, 0, 0.059, 0.063],
-      [0.16, -0.081, 0.097, 0.112],
-      [0.33, -0.235, 0.125, 0.146],
-      [0.5, -0.36, 0.156, 0.159],
-      [0.68, -0.412, 0.142, 0.147],
-      [0.81, -0.43, 0.09, 0.092],
-      [0.968, -0.398, 0.009, 0.01],
+      [0, 0, 0.074, 0.082],
+      [0.16, -0.135, 0.12, 0.129],
+      [0.33, -0.28, 0.155, 0.162],
+      [0.5, -0.383, 0.174, 0.18],
+      [0.68, -0.421, 0.169, 0.174],
+      [0.87, -0.393, 0.12, 0.139],
+      [1.02, -0.322, 0.009, 0.01],
     ],
-    0.105,
-    9850,
+    0.124,
+    12250,
     (p, k, n) => {
-      if (k > 0.718 + rand() * 0.052) return white
+      if (k > 0.674 + rand() * 0.061 + 0.051 * n.y)
+        return white.clone().lerp(autumn, 0.13 * smooth(0.85, 0.695, k))
       if (g.tail === 3 && Math.cos(25 * k) > 0.31) return black
       if (n.y < -0.44 || k > 0.51)
-        return fur.clone().lerp(dark, Math.max(smooth(0.5, 0.73, k), smooth(0.44, 1, -n.y)))
+        return fur.clone().lerp(dark, Math.max(smooth(0.48, 0.67, k), smooth(0.44, 1, -n.y)))
       return fur
     },
   )
+  const drape = regalia(body, maps)
+  const planted = legs.map(() => false)
   const contacts = legs.map(() => new T.Vector3())
   const invBody = new T.Matrix4()
   const target = new T.Vector3()
@@ -514,6 +602,7 @@ export function companion(g: Genes = mascot) {
       breath = Math.sin(clock * 2.4),
       leap = clamp(air * 3.3)
     const weightShift = Math.cos(phase * Math.PI * 2)
+    drape(clock, f, run, wind, wet.value, weightShift, leap, rest)
     const blink = 1 - 0.96 * Math.max(0, Math.sin(clock * 1.783 - 0.59)) ** 134
     for (const eye of eyes) eye.scale.y = rest ? 0.04 : blink
     body.position.y = rest
@@ -526,17 +615,33 @@ export function companion(g: Genes = mascot) {
     body.rotation.x = f * (0.042 + 0.069 * run) * weightShift + swim * 0.112
     body.rotation.z = 0.034 * f * Math.sin(phase * Math.PI * 2)
     head.rotation.y = rest ? 0.85 : 0.31 * Math.sin(clock * 0.75) * (1 - f)
-    head.rotation.x = rest ? -0.39 : 0.038 * breath - 0.021 - 0.59 * body.rotation.x + swim * 0.113
+    head.rotation.x = rest ? -0.39 : 0.038 * breath + 0.012 - 0.59 * body.rotation.x + swim * 0.113
+    head.rotation.z =
+      (1 - f) * (0.043 * Math.sin(clock * 0.68) - 0.11 * Math.max(0, Math.sin(clock * 0.73)) ** 6)
     ears[0].rotation.x =
       -0.14 + 0.16 * Math.max(0, Math.cos(clock * 1.7)) ** 14 - 0.38 * run - 0.3 * swim
     ears[1].rotation.x =
       -0.09 + 0.18 * Math.max(0, Math.cos(clock * 1.3)) ** 14 - 0.38 * run - 0.3 * swim
-    tail.rotation.y = 0.176 * Math.sin(clock * 1.95) + 0.13 + Math.sin(phase * Math.PI * 2) * f * 0.19
+    const swish = clock * 1.95,
+      turn = phase * Math.PI * 2
+    tail.rotation.y = 0.156 * Math.sin(swish) + 0.13 + Math.sin(turn) * f * 0.156
+    brushWeights[0] = rest
+      ? 0.87
+      : 0.57 * Math.sin(swish - 1.16) + 0.27 * Math.cos(swish * 0.58) + 0.26 * f * Math.sin(turn - 0.72)
+    brushWeights[1] =
+      0.14 + 0.41 * Math.cos(swish * 0.73 - 0.81) + 0.38 * f * Math.cos(turn - 0.94) + 0.24 * swim
     tail.rotation.x = mix(
-      rest ? -0.36 : -0.064 - 0.04 * breath - 0.49 * f - run * 0.12 * weightShift,
-      -0.26 + 0.03 * Math.cos(clock * 2.2),
+      rest ? -0.36 : -0.008 - 0.047 * breath - 0.49 * f - run * 0.12 * weightShift,
+      -0.172 + 0.047 * Math.cos(clock * 2.2),
       swim,
     )
+    // During a swim the stern trails in the water and the head stays
+    // above each swell. Roll the breast slightly on alternate strokes.
+    body.rotation.z +=
+      swim * (0.052 * f * Math.sin(phase * Math.PI * 2) + 0.026 * Math.sin(clock * 2.73))
+    head.rotation.x += 0.069 * swim
+    brushWeights[0] += swim * 0.25 * Math.cos(phase * Math.PI * 2 - 1.54) * f
+    brushWeights[1] *= 1 - 0.78 * swim
     fox.updateMatrixWorld(true)
     invBody.copy(body.matrixWorld).invert()
     // Work in the sagittal plane with the actual upper and lower bone lengths.
@@ -545,6 +650,7 @@ export function companion(g: Genes = mascot) {
       const { upper, lower, foot, rear, side } = leg
       const t = (phase + (side > 0 ? 0 : mix(0.5, 0.127, run)) + (rear ? 0.5 : 0)) % 1
       const stance = mix(0.348, 0.21, run)
+      planted[i] = t < stance && swim < 0.1 && air < 0.03 && !rest
       const sweep = clamp((t - stance) / (1 - stance))
       const u = t < stance ? t / stance - 0.5 : 0.5 - smooth(0, 1, sweep)
       const stride = Math.min(0.67, (speed * stance) / hz)
@@ -553,6 +659,11 @@ export function companion(g: Genes = mascot) {
       const lift = Math.sin(Math.PI * sweep) * f * (0.156 + run * 0.091)
       target.set(upper.position.x, 0, forward).applyMatrix4(fox.matrixWorld)
       target.y = Math.max(-0.51, surfaceHeight(target.x, target.z)) + air + 0.039 + lift + 0.094 * leap
+      if (swim > 0.001) {
+        const stroke = 2 * Math.PI * t
+        const paddling = -0.47 + 0.083 * Math.sin(stroke - 0.9) * f + (rear ? -0.035 : 0.084)
+        target.y = mix(target.y, paddling + air, swim)
+      }
       target.applyMatrix4(invBody).sub(upper.position)
       const l1 = Math.hypot(lower.position.y, lower.position.z),
         l2 = Math.hypot(foot.position.y, foot.position.z)
@@ -588,12 +699,17 @@ export function companion(g: Genes = mascot) {
       dz = Math.cos(face) * 0.48
     fox.rotation.order = 'YXZ'
     fox.position.y = Math.max(-0.51, surfaceHeight(x, z)) + air
-    fox.rotation.x = clamp(Math.atan2(ground(x - dx, z - dz) - ground(x + dx, z + dz), 0.96), -0.6, 0.6)
+    const support = (u: number, v: number) => Math.max(-0.51, ground(u, v))
+    fox.rotation.x = clamp(
+      Math.atan2(support(x - dx, z - dz) - support(x + dx, z + dz), 0.96),
+      -0.6,
+      0.6,
+    )
     fox.rotation.z = clamp(
-      Math.atan2(ground(x + dz, z - dx) - ground(x - dz, z + dx), 0.96),
+      Math.atan2(support(x + dz, z - dx) - support(x - dz, z + dx), 0.96),
       -0.38,
       0.38,
     )
   }
-  return { fox, place, animate, head, tail, body, contacts, solar }
+  return { fox, place, animate, head, tail, body, contacts, planted, solar }
 }

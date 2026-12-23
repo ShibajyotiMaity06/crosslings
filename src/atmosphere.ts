@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js'
 import { canvas, glow, oval, gradient, line, clamp } from './paint'
+import { campAir } from './camp-air'
 import type { Scene } from './scene'
 import { rules, type Building } from '../shared/config'
 
@@ -111,6 +112,7 @@ function fishArt() {
   return Texture.from(c.canvas)
 }
 export class Atmosphere {
+  private animation: () => void
   private lamps: {
     node: Container
     source: Sprite
@@ -126,12 +128,15 @@ export class Atmosphere {
   private sunPatches = new Container()
   private lit: readonly Building[] = []
   constructor(private scene: Scene) {
+    this.animation = campAir(scene)
     const lamp = lampArt(),
       light = warmth()
     const anchor = (x: number, y: number, building?: Building) => {
       const node = new Container()
       const source = centered(lamp, 26, 35)
-      const halo = centered(light, 198)
+      // The permanent dock and shore lamps are baked into both exposures.
+      source.visible = !!building
+      const halo = centered(light, building ? 198 : 108)
       const pool = centered(light, 210, 95)
       halo.blendMode = pool.blendMode = 'add'
       pool.y = 26
@@ -141,8 +146,10 @@ export class Atmosphere {
       this.lamps.push({ node, source, light: halo, pool, building })
     }
     for (const [x, y] of [
-      [442, 17],
-      [536, -48],
+      [536, -42],
+      [536, 23],
+      [-292, 85],
+      [292, 85],
     ])
       anchor(x, y)
     const { nest, watchtower } = rules.plots
@@ -186,6 +193,7 @@ export class Atmosphere {
   update() {
     const { biome, dark, reduced } = this.scene
     const t = reduced ? 0 : this.scene.t
+    this.animation()
     this.hearths.visible = dark > 0.05 || biome === 'Volcano'
     for (const [i, l] of this.lamps.entries()) {
       const alpha = clamp((dark - 0.26) * 1.36)
@@ -193,8 +201,8 @@ export class Atmosphere {
       if (!l.node.visible) continue
       const flicker = 0.91 + 0.051 * Math.sin(7 * t + i) + 0.033 * Math.sin(12.15 * t + i * 0.41)
       l.source.alpha = alpha
-      l.light.alpha = alpha * 0.72 * flicker
-      l.pool.alpha = alpha * 0.54 * flicker
+      l.light.alpha = alpha * (l.building ? 0.72 : 0.33) * flicker
+      l.pool.alpha = alpha * (l.building ? 0.54 : 0.15) * flicker
     }
     for (const [i, o] of this.lava.entries()) {
       o.visible = biome === 'Volcano'

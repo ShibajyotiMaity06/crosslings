@@ -1,3 +1,4 @@
+import { accessories, horns, mantle } from './raiment'
 import { Sprite, Texture } from 'pixi.js'
 import type { Genes } from '../shared/genes'
 import { type Biome, strideLength } from '../shared/config'
@@ -118,37 +119,7 @@ export class Critter {
             .toString(16)
             .padStart(2, '0'),
       )
-    for (const s of [-1, 1]) {
-      if (change?.wings) {
-        c.save()
-        c.translate(bx + s * 30, by - 2)
-        c.scale(s, 1)
-        c.rotate(Math.sin(t * 5) * 0.14)
-        for (let j = 0; j < 4; j++) {
-          const w = change.wings
-          oval(
-            c,
-            10 + 25 * w,
-            8 - j * 7,
-            12 + w * (12 + j * 3),
-            8,
-            gradient(c, 0, -22, 0, 16, '#fffdeb', '#b8edfa', '#73adc9'),
-            -0.28 - j * 0.13,
-          )
-        }
-        c.restore()
-      }
-      if (change?.moss)
-        for (let j = 0; j < 6; j++)
-          oval(
-            c,
-            bx + s * (40 + change.belly * 14 + 4 * Math.sin(j)),
-            by - 12 + j * 4,
-            4 + change.moss * 10,
-            7,
-            j % 2 ? '#77b234' : '#b7d941',
-          )
-    }
+    if (change) for (const s of [-1, 1]) mantle(c, bx, by, s, t, change)
     // Tail socket pivots behind the hip.
     c.save()
     c.translate(-24 + bx, by + 16)
@@ -225,58 +196,8 @@ export class Critter {
     if (g.ears === 2 || g.ears === 5) place(c, this.tuft, 2, -41, 0.68)
     glow(c, 1, 39, 46, 26, '#47142195')
     place(c, this.face, 0, 0)
-    if (change?.horns)
-      for (const s of [-1, 1]) {
-        c.save()
-        c.translate(s * 27, -38)
-        c.scale(s, 1)
-        const h = 12 + 30 * change.horns
-        c.beginPath()
-        c.moveTo(-9, 0)
-        c.quadraticCurveTo(-12, -h * 0.7, 9, -h)
-        c.quadraticCurveTo(4, -h * 0.55, 10, 0)
-        c.quadraticCurveTo(0, 7, -9, 0)
-        c.fillStyle = gradient(c, -7, 0, 9, 0, '#9d603c', '#ffedb0', '#f1b66b', '#a96435')
-        c.fill()
-        c.restore()
-      }
-    if (p.native && !['Sun hat', 'Flower crown'].includes(p.outfit || '')) trait(c, p.native, t)
-    if (p.outfit === 'Sun hat') {
-      oval(c, 0, -44, 66, 11, gradient(c, 0, -55, 0, -30, '#fff784', '#dc8121', '#82431c'))
-      oval(c, 0, -52, 39, 24, gradient(c, 0, -76, 0, -34, '#fffcc2', '#ffcd46', '#bd6222'))
-      line(c, 8, '#e85432', [-37, -51, 0, -41, 37, -51])
-      line(c, 3, '#fff9bd', [-56, -44, -30, -37, 16, -38])
-    }
-    if (p.outfit === 'Blue bow') {
-      for (const sign of [-1, 1])
-        oval(
-          c,
-          sign * 12,
-          49,
-          16,
-          11,
-          radial(c, sign * 14, 44, 19, '#88f9ff', '#1586e7', '#253985'),
-          -sign * 0.37,
-        )
-      oval(c, 0, 49, 8, 8, '#56c9ff')
-    }
-    if (p.outfit === 'Flower crown') {
-      line(c, 6, '#4b951c', [-53, -28, -5, -68, 53, -29])
-      for (let i = -3; i <= 3; i++) {
-        const x = i * 15,
-          y = -48 + i * i * 1.8
-        for (let a = 0; a < 5; a++)
-          oval(
-            c,
-            x + Math.cos((a * TAU) / 5) * 6,
-            y + Math.sin((a * TAU) / 5) * 6,
-            5.4,
-            5.5,
-            i % 2 ? '#ff716e' : '#fff6da',
-          )
-        oval(c, x, y, 4, 4, '#ffc818')
-      }
-    }
+    if (change?.horns) horns(c, change.horns)
+    accessories(c, p.native, p.outfit, t)
     c.translate(lookX * 8, lookY * 6)
     const blinkPhase = (t * 1000 + g.voice * 280) % (3100 + g.voice * 41)
     const blink = p.time === -1 ? 1 : asleep || happy ? 0 : clamp((Math.abs(blinkPhase - 95) - 23) / 72)
@@ -388,83 +309,4 @@ export class Actor {
   destroy() {
     this.sprite.destroy({ texture: true, textureSource: true })
   }
-}
-
-function trait(c: Ctx, type: Biome, t: number) {
-  c.save()
-  c.translate(18, -44)
-  c.rotate(0.24 + Math.sin(t * 3) * 0.055)
-  glow(c, 0, 1, 18, 9, '#6e344579')
-  switch (type) {
-    case 'Jungle':
-      for (const s of [-1, 1]) {
-        oval(c, 8 * s, -8, 7, 14, gradient(c, 0, -19, 0, 2, '#dfff5f', '#7ecc26', '#278c34'), s * 0.79)
-        line(c, 1.17, '#eaff96', [0, 1, s * 11, -11])
-      }
-      break
-    case 'Snow':
-      for (let i = 0; i < 6; i++) {
-        c.rotate(TAU / 6)
-        for (const [k, col] of [
-          [5, '#5998dd'],
-          [2.5, '#f0ffff'],
-        ] as const) {
-          line(c, k, col, [0, 0, 0, -14])
-          for (const s of [-1, 1]) line(c, k, col, [0, -6, 4 * s, -10])
-        }
-      }
-      break
-    case 'Desert':
-      for (let i = 0; i < 9; i++)
-        oval(
-          c,
-          Math.cos((i * TAU) / 9) * 10,
-          Math.sin((i * TAU) / 9) * 10,
-          6,
-          3.8,
-          '#fff028',
-          (i * TAU) / 9,
-        )
-      oval(c, 0, 0, 8, 8, radial(c, -1, -4, 10, '#ffe164', '#ea7e08', '#c14606'))
-      break
-    case 'Ocean':
-      for (let i = -3; i <= 3; i++) oval(c, i * 3.5, -6, 4, 11, i % 2 ? '#ff9782' : '#ffdbc6', i * 0.31)
-      oval(c, 0, 0, 6.7, 6.5, radial(c, -2, -3, 9, '#fff', '#e1ffff', '#8cbade'))
-      break
-    case 'Volcano':
-      for (let i = -1; i <= 1; i++)
-        oval(
-          c,
-          i * 7,
-          -8,
-          6,
-          14 - Math.abs(i) * 4,
-          gradient(c, 0, -19, 0, 7, '#f65013', '#ff9619', '#ffe869'),
-          i * 0.49,
-        )
-      break
-    case 'Mushroom':
-      oval(c, 0, -4, 5, 10, '#fff7da')
-      oval(c, 0, -12, 14, 9, gradient(c, 0, -20, 0, -5, '#ff9276', '#f4342a', '#b93b13'))
-      oval(c, -5, -14, 3, 2.8, '#fffcde')
-      oval(c, 6, -12, 2, 2, '#fffceb')
-      break
-    case 'Swamp':
-      oval(c, 0, 0, 16, 7, '#58bf46')
-      for (let i = -1; i <= 1; i++)
-        oval(c, i * 6, -7, 6, 11, gradient(c, 0, -17, 0, 2, '#fffbde', '#ff9ba8', '#f4557e'), i * 0.78)
-      break
-    case 'Sky':
-      for (let i = -1; i <= 1; i++)
-        oval(
-          c,
-          i * 9,
-          -6 + Math.abs(i) * 3,
-          9,
-          12 - Math.abs(i) * 5,
-          gradient(c, 0, -15, 0, 3, '#ffffff', '#fff6fc', '#bbbbed'),
-        )
-      break
-  }
-  c.restore()
 }

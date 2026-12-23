@@ -4,6 +4,7 @@ Run tools/materials.py once to populate the local CC0 surface cache.
 """
 from raylight import *
 from canopy import Crown
+import craft
 import island as isle
 import biomes as bio
 import argparse,gc
@@ -68,6 +69,12 @@ def pigment(biome):
                 base[where]=base0*v0+c*(1.13-v0)+noise(pos,11)[:,None]*17
             elif tag==7:base[where]=base0*.31+c*.74
             else:base[where]=base0*.57+c*.43
+        if biome=='Volcano':
+            hot=(mat==5)&(p[:,2]>1.2)&(base[:,0]>base[:,1]*1.35)
+            if hot.any():
+                grain=sat(.49+.42*noise(p[hot],28)+.27*noise(p[hot],100))
+                base[hot]*=(.52+.67*grain)[:,None]
+                base[hot,1]*=1.+grain*.49
         water=mat==3
         if water.any():
             rough[water]=.24
@@ -252,6 +259,7 @@ def sky_court(s):
 def layout(biome):
     rng.seed(2409)
     scene=Habitat()
+    scene.lamps=[]
     bio.S=isle.S=scene
     bio.ball=isle.ball=scene.ball
     bio.tube=isle.tube=scene.tube
@@ -266,6 +274,7 @@ def layout(biome):
     def tree(p,h,cols,willow=False):grow(scene,'willow' if willow else 'cloud',p[0],p[1],h,unif(0,6))
     def palm(x,y,h,lean):grow(scene,'palm',x,y,h*1.22,pi if lean<0 else .27)
     bio.fungus=mycelium
+    bio.lighthouse=lambda p,h:craft.watch(scene,p,h)
     bio.bushes=isle.bushes=thicket
     bio.fir=fir
     bio.tree=tree
@@ -291,17 +300,21 @@ def layout(biome):
     if biome=='Snow':
         for x,y,h in [(3.14,.64,2.67),(-3.19,.64,2.09)]:grow(scene,'fir',x,y,h,1.41)
     vegetation(scene,biome)
+    craft.details(scene,biome)
     return scene
 
 def render(biome,width,samples,dest,preview):
     print('Camp',biome,flush=True)
     scene=layout(biome)
     _,_,_,sky,sun=profiles[biome]
-    frame=lighting(scene,width,width*3//4,12,.8,.63,samples,light=(-.85,.29,.94),sky=sky,sun=sun,
+    night=np.empty((width*3//4,width,4),'f')
+    frame=lighting(scene,width,width*3//4,12,.8,.63,samples,light=(-.85,.29,.94),sky=sky,sun=sun,evening=night,
         ao_radius=.92,soft=.192,key=1.76,fill=.93,opacity=.92,ground=pigment(biome))
     out=Path(dest)/(biome.lower()+('.png' if preview else '.webp'))
     save(frame,out,scale=1 if preview else 2304/width,bloom=.096,quality=95)
-    print('Wrote',out,flush=True)
+    dusk=Path(dest)/(biome.lower()+'-night'+('.png' if preview else '.webp'))
+    save(night,dusk,scale=1 if preview else 1728/width,bloom=.395,quality=92)
+    print('Wrote',out,dusk,flush=True)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('names',nargs='*')

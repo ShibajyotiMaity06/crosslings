@@ -6,6 +6,8 @@ import { day, biomes, rules, buildings } from '../shared/config.ts'
 import { makeEggs } from '../shared/genetics.ts'
 import { seedRandom } from '../shared/genes.ts'
 import { mkdir } from 'node:fs/promises'
+const extras = 'test-results/settlements'
+await mkdir(extras, { recursive: true })
 import assert from 'node:assert/strict'
 const dir = 'docs/preview'
 await mkdir(dir, { recursive: true })
@@ -51,6 +53,13 @@ try {
     await p.waitForSelector('#journal', { timeout: 24000 })
     await p.waitForTimeout(950)
     await capture(name.toLowerCase())
+    await p.clock.setFixedTime(new Date('2026-12-22T22:00:00'))
+    await p.reload()
+    await p.waitForSelector('#journal', { timeout: 24000 })
+    await p.waitForSelector('#arrival', { state: 'detached' })
+    await p.waitForTimeout(1540)
+    await p.screenshot({ path: extras + '/' + name + '-night.jpg', type: 'jpeg', quality: 94 })
+    await p.clock.setFixedTime(new Date(t))
   }
   save = testIsland(0, 0, 92)
   save.built = [...buildings]
@@ -66,7 +75,7 @@ try {
   await p.click('#focusView')
   await capture('detail')
   assert.deepEqual(errors, [])
-  console.log('Captured title, eight islands, night and close-up in ' + dir)
+  console.log('Captured title, eight day and night pairs, family and close-up in ' + dir)
 } finally {
   await b.close()
 }
