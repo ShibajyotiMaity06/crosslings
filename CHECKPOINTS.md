@@ -148,3 +148,9 @@ Both desktop Chrome and Playwright WebKit completed two consecutive six-gate run
 The packaged camp passed `npm.cmd run test:mixed`. The test hatched two companions, one per engine, joined a portrait screen to a landscape screen by swiping, and completed 20 alternating trips across two browser contexts. The test disconnected each host in turn and rotated both screens twice. It checked the two saved creature IDs and locations after every trip. One further crossing and a bridge break left a single guest. Rejoining returned the guest and a souvenir. These were local simulations.
 
 Repeat with separate real Android Chrome and iPhone Safari islands on the same HTTPS origin. Scan the QR code, swipe on the touching edges and try the same trips. Try a genuine phone call, rotation, a dropped connection and a lift. Compare server state and one souvenir on rejoining. Try the race twice on each phone. Confirm battery saver, the time display, camera and the relative speed of the replay on both.
+
+## Local visual review
+
+The [gallery instructions](README.md#local-visual-review) cover the comparison slider, eight playable landscape links and the two films. The gallery uses the previous opening screen and day and twilight galleries from the local history. The large videos and gallery captures stay outside the game bundle.
+
+The desktop Chrome and WebKit check in `tests/showcase.mjs` loaded 32 combinations, checked eight start addresses, dragged the divider and moved it with the keyboard at four viewport sizes. Both played and sought through both videos. Delaying the media request until Play and providing an H.264 copy addressed the on-disk WebKit loading and seek failures. The local review page is for this computer. Use the hosted game and its About page for phone testing.

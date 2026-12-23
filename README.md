@@ -165,7 +165,9 @@ To recreate the 96-second tour of all nine environments, leave the development s
 
 ### Local visual review
 
-Open `test-results/Showcase.html` in a browser to watch the tour and compare each of the eight islands by day and by night in both the 3D view and camp. The page reads the captures directly from disk. Keep the folders together. The **Play on this PC** link requires the regular game server on port 5173.
+Open `test-results/Showcase.html` in a browser. Watch the 96-second tour, compare all eight day and night environments and camps, or jump to **Before and after**. Drag the divider or focus it and use the arrow keys. The left side shows the opening and galleries from commit `0f7d468`. The right side shows the new artwork. The two galleries use different camera positions in some scenes. The last section includes the crossing video, travel print and a six-gate run.
+
+The page reads local photos, fonts and films. Keep the folders together. The playable links need the regular game server on port 5173. The gallery's 96-second film is separate from the game download. The MP4 version on this PC works with the Windows WebKit test browser.
 
 The capture files are local and excluded from Git. After recording the tour, regenerate the rest of the review page in a fresh PowerShell session with the development server running. For the night captures, install the matching Playwright WebKit engine with `node_modules\.bin\playwright.cmd install webkit`.
 
@@ -177,8 +179,11 @@ $env:ENGINE='webkit'
 $env:NIGHT='1'
 node --import tsx tests/regions.mjs
 Remove-Item Env:ENGINE, Env:NIGHT
-node --import tsx tools/showcase.mjs
+node --import tsx tools/showcase.mjs --mp4
+node tests/showcase.mjs
 ```
+
+The optional `--mp4` flag converts the tour with a local FFmpeg build supporting libx264. The gallery can use the WebM version without conversion. Generating the comparison requires the earlier Git commit to be available locally.
 
 ## Privacy and local capacity
 
