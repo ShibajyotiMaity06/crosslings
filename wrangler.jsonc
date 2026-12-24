@@ -1,14 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "crosslings",
+  "name": "wildstep",
   "main": "worker/index.ts",
   "compatibility_date": "2026-06-01",
-  "d1_databases": [
-    { "binding": "DB", "database_name": "crosslings", "database_id": "00000000-0000-0000-0000-000000000000" }
-  ],
-  "durable_objects": {
-    "bindings": [{ "name": "BRIDGE", "class_name": "Bridge" }, { "name": "MEET", "class_name": "Gathering" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bridge"] }, { "tag": "v2", "new_sqlite_classes": ["Gathering"] }],
-  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] }
+  "durable_objects": { "bindings": [{ "name": "TRAILS", "class_name": "TrailRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TrailRoom"] }],
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
 }

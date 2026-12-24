@@ -15,7 +15,7 @@ def fetch(item):
     target = cache / (name + '_' + channel + '.jpg')
     if target.exists(): return
     url = f'{base}{name}/{name}_{channel}_1k.jpg'
-    req = Request(url,headers={'User-Agent':'Crosslings local art builder'})
+    req = Request(url,headers={'User-Agent':'Wildstep local art builder'})
     try:
         with urlopen(req,timeout=45) as res:
             data = res.read()

@@ -2,12 +2,12 @@ import * as T from 'three'
 import { regalia, type DrapeMaps } from './regalia'
 import { Surface } from './branch'
 import { earLining, eye, snout } from './face'
-import { type Genes, mascot, seedRandom } from '../../shared/genes'
-import { ground, mix, clamp, surfaceHeight, smooth } from './land'
+import { type Coat, mascot, seedRandom } from '../../shared/coat'
+import { mix, clamp, smooth } from './land'
 
 type Ring = [number, number, number, number] // longitudinal position, height, width, depth
 const coats = [
-  0xc35119, 0x8f8874, 0x695658, 0xdf9153, 0x696761, 0xc59047, 0x323440, 0x76432e, 0xd6cfc3, 0xa63d21,
+  0xc35119, 0x8f8874, 0x695658, 0xdf9153, 0x828796, 0xc59047, 0x323440, 0x76432e, 0xd6cfc3, 0xa63d21,
   0x776348, 0x926c58,
 ]
 const snow = 0xffefd3,
@@ -57,7 +57,15 @@ function toes() {
   }
   return shape.geometry()
 }
-export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = false) {
+export function companion(
+  g: Coat = mascot,
+  maps?: DrapeMaps,
+  silhouette = false,
+  form = 0,
+  ground: (x: number, z: number) => number = () => 0,
+) {
+  const capy = form === 1,
+    panda = form === 2
   const rand = seedRandom(4545 + g.coat)
   const fox = new T.Group(),
     body = new T.Group(),
@@ -153,6 +161,24 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     paint: (p: T.Vector3, k: number, n: T.Vector3) => T.Color,
     shape?: (p: T.Vector3, k: number, a: number) => T.Vector3,
   ) {
+    if (parent === body && form)
+      for (const r of rings) {
+        r[2] *= capy ? 1.54 : 1.27
+        r[3] *= capy ? 1.24 : 1.12
+      }
+    if (parent === head && capy)
+      for (const r of rings) {
+        if (r[0] < -0.27) {
+          r[2] *= 1.75
+          r[3] *= 1.65
+        }
+      }
+    if (parent === tail && panda)
+      for (const r of rings) {
+        r[2] *= 1.25
+        r[3] *= 1.23
+      }
+    if (silhouette) density = 0
     const vertices: number[] = [],
       normals: number[] = [],
       strands: number[] = [],
@@ -189,9 +215,27 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
         .sub(point(u - 0.002, a))
         .normalize()
       const n = new T.Vector3().crossVectors(right, forward).normalize()
-      const c = paint(p, u, n)
-        .clone()
-        .multiplyScalar(0.83 + rand() * 0.28)
+      let pigment = paint(p, u, n)
+      if (capy)
+        pigment = fur.clone().lerp(black, parent === head && p.z < -0.21 ? 0.56 : 0.18 - 0.17 * n.y)
+      if (panda) {
+        if (parent === head) {
+          const x = Math.abs(p.x)
+          if (
+            p.z < -0.24 ||
+            Math.hypot((x - 0.096) / 0.057, (p.y - 0.093) / 0.033, (p.z + 0.15) / 0.092) < 1.15 ||
+            (x > 0.138 && p.y < 0.065 + 0.27 * (p.z + 0.12))
+          )
+            pigment = white
+          else if (p.y < 0.04 && p.z < -0.105 && x > 0.075) pigment = dark
+        } else if (
+          parent === chest ||
+          (parent === body && p.y < 0.67) ||
+          (![body, head, tail].includes(parent) && p.z < 0)
+        )
+          pigment = black
+      }
+      const c = pigment.clone().multiplyScalar(0.83 + rand() * 0.28)
       return { p, right, forward, n, c }
     }
     // A personal-best replay keeps the joint, paw and tail motion while
@@ -238,7 +282,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
         tip.z += 0.41 * len
         tip.x += 0.28 * Math.sign(p.x) * len
       }
-      c.multiplyScalar(0.53 + rand() * 0.8)
+      c.multiplyScalar(0.76 + rand() * 0.42)
       direction.copy(tip).sub(h).normalize()
       const start = add(h.clone().addScaledVector(right, -w), n, c)
       add(h.addScaledVector(right, w), n, c)
@@ -337,7 +381,12 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     },
   )
   head.position.set(0, 1.137, -0.541)
-  head.scale.set(1.076, 1.083, 1.035)
+  head.scale.set(panda ? 1.39 : capy ? 1.16 : 1.1, panda ? 1.29 : 1.095, panda ? 0.75 : 1.035)
+  if (capy) {
+    head.position.y -= 0.097
+    chest.visible = false
+  }
+  if (form) fox.scale.y = capy ? 0.72 : 0.85
   pelt(
     head,
     [
@@ -402,6 +451,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     },
   )
   snout(head)
+  const beforeJaw = head.children.length
   pelt(
     head,
     [
@@ -420,6 +470,21 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
         ? black
         : white.clone().lerp(fur, smooth(0.22, 0.075, Math.abs(p.x)) * 0.055),
   )
+  const jaw = new T.Group()
+  const lower = head.children.slice(beforeJaw)
+  head.add(jaw)
+  jaw.position.set(0, -0.085, -0.161)
+  for (const part of lower) {
+    part.position.sub(jaw.position)
+    jaw.add(part)
+  }
+  const tongue = mesh(
+    jaw,
+    new T.SphereGeometry(1, 14, 8),
+    new T.MeshStandardMaterial({ color: 0xa74a51, roughness: 0.56 }),
+  )
+  tongue.position.set(0, -0.004, -0.14)
+  tongue.scale.set(0.04, 0.015, 0.069)
   const eyes: T.Group[] = []
   const digits = toes()
   const toeMat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.74 })
@@ -451,6 +516,10 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     }
     const ear = new T.Group()
     ear.position.set(side * 0.113, 0.132, -0.037)
+    if (form) {
+      ear.position.x *= 1.14
+      ear.scale.setScalar(capy ? 0.58 : 1.03)
+    }
     head.add(ear)
     ears.push(ear)
     ear.rotation.z = -side * 0.264
@@ -465,7 +534,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
       [
         [0, 0, 0.092, 0.053],
         [h * 0.32, 0.012, 0.078, 0.045],
-        [h * 0.68, 0.008, 0.046, 0.027],
+        [h * 0.68, 0.008, form ? 0.078 : 0.046, 0.027],
         [h * 0.96, 0, 0.018, 0.017],
         [h, 0, 0.003, 0.002],
       ],
@@ -473,6 +542,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
       1660,
       (p, k, n) => {
         const here = p.z / h
+        if (panda && k > 0.66) return white
         if (k > 0.675 || n.y < -0.16) return dark.clone().lerp(black, smooth(0.19, 0.75, k))
         const inner = 1 - smooth(0.01, 0.08, Math.abs(p.x) + here * 0.066)
         return n.y > 0.18
@@ -555,6 +625,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     }
   }
   tail.position.set(0, 0.716, 0.44)
+  tail.visible = !capy
   const brush = [1, 0.57, 1.13, 0.9][g.tail]
   tail.scale.set(1, 1, brush)
   pelt(
@@ -570,9 +641,11 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     ],
     0.124,
     12250,
-    (p, k, n) => {
+    (_p, k, n) => {
+      if (panda) return Math.cos(k * 31) > 0.09 ? new T.Color(0xffc183) : fur.clone().lerp(black, 0.28)
       if (k > 0.674 + rand() * 0.061 + 0.051 * n.y)
         return white.clone().lerp(autumn, 0.13 * smooth(0.85, 0.695, k))
+
       if (g.tail === 3 && Math.cos(25 * k) > 0.31) return black
       if (n.y < -0.44 || k > 0.51)
         return fur.clone().lerp(dark, Math.max(smooth(0.48, 0.67, k), smooth(0.44, 1, -n.y)))
@@ -587,7 +660,15 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
   let phase = 0,
     last = 0,
     motion = 0
-  function animate(clock: number, speed: number, air: number, rest = false, wind = 1, storm = 0) {
+  function animate(
+    clock: number,
+    speed: number,
+    air: number,
+    rest = false,
+    wind = 1,
+    storm = 0,
+    tired = false,
+  ) {
     time.value = clock
     const swim = 1 - smooth(-0.44, -0.12, fox.position.y)
     breeze.value = wind
@@ -608,7 +689,10 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
     const weightShift = Math.cos(phase * Math.PI * 2)
     if (!silhouette) drape.step(clock, f, run, wind, wet.value, weightShift, leap, rest)
     const blink = 1 - 0.96 * Math.max(0, Math.sin(clock * 1.783 - 0.59)) ** 134
-    for (const eye of eyes) eye.scale.y = rest ? 0.04 : blink
+    const yawn = tired && !rest ? Math.max(0, Math.sin(clock * 0.81)) ** 8 : 0
+    jaw.rotation.x = -0.41 * yawn
+    tongue.visible = yawn > 0.18
+    for (const eye of eyes) eye.scale.y = rest ? 0.04 : blink * 1.18 * (1 - 0.89 * yawn)
     body.position.y = rest
       ? -0.362
       : -0.018 +
@@ -662,7 +746,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
       const forward = anchor + u * stride + side * (rear ? 0.076 : 0.052) * (1 - f)
       const lift = Math.sin(Math.PI * sweep) * f * (0.156 + run * 0.091)
       target.set(upper.position.x, 0, forward).applyMatrix4(fox.matrixWorld)
-      target.y = Math.max(-0.51, surfaceHeight(target.x, target.z)) + air + 0.039 + lift + 0.094 * leap
+      target.y = Math.max(-0.51, ground(target.x, target.z)) + air + 0.039 + lift + 0.094 * leap
       if (swim > 0.001) {
         const stroke = 2 * Math.PI * t
         const paddling = -0.47 + 0.083 * Math.sin(stroke - 0.9) * f + (rear ? -0.035 : 0.084)
@@ -702,7 +786,7 @@ export function companion(g: Genes = mascot, maps?: DrapeMaps, silhouette = fals
       dx = Math.sin(face) * 0.48,
       dz = Math.cos(face) * 0.48
     fox.rotation.order = 'YXZ'
-    fox.position.y = Math.max(-0.51, surfaceHeight(x, z)) + air
+    fox.position.y = Math.max(-0.51, ground(x, z)) + air
     const support = (u: number, v: number) => Math.max(-0.51, ground(u, v))
     fox.rotation.x = clamp(
       Math.atan2(support(x - dx, z - dz) - support(x + dx, z + dz), 0.96),

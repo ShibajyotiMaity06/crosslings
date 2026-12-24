@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { seedRandom } from '../../shared/genes'
+import { seedRandom } from '../../shared/coat'
 import type { Palette } from './palette'
 import { mix } from './land'
 

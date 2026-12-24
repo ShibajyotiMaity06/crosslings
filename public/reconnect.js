@@ -1,43 +1,37 @@
-// Offline artwork v2. Only the disconnected view and its local portrait are cached.
-const name = 'crosslings-reconnect-v1'
-const resources = ['/away.html', '/crosslings-192.png']
+// Cache static assets only. Room traffic and player messages never enter Cache Storage.
+const name = 'wildstep-trail-v1'
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(name)
-      .then((cache) => cache.addAll(resources))
+      .then((c) => c.addAll(['/', '/mark.svg', '/wildstep.webmanifest']))
       .then(() => self.skipWaiting()),
   )
 })
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const old = (await caches.keys()).filter(
-        (key) => key.startsWith('crosslings-reconnect-') && key !== name,
-      )
-      await Promise.all(old.map((key) => caches.delete(key)))
-      await self.clients.claim()
-    })(),
-  )
+  event.waitUntil(self.clients.claim())
 })
 self.addEventListener('fetch', (event) => {
-  const req = event.request
-  const url = new URL(req.url)
+  const req = event.request,
+    url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).catch(async () => {
-        // The asset host redirects .html requests to extensionless paths. Navigation
-        // requests use manual redirects, so supply the HTML as a fresh response.
-        const offline = await (await caches.open(name)).match('/away.html')
-        return new Response(offline?.body ?? 'You are offline. Connect and try again.', {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-        })
-      }),
-    )
-  } else if (url.pathname === '/crosslings-192.png') {
-    event.respondWith(
-      caches.open(name).then(async (cache) => (await cache.match('/crosslings-192.png')) || fetch(req)),
-    )
-  }
+  const page = req.mode === 'navigate'
+  if (!page && !/^\/(?:wild|step|assets)\//.test(url.pathname)) return
+  event.respondWith(
+    (async () => {
+      const storage = await caches.open(name)
+      const key = page ? '/' : req
+      try {
+        const response = await fetch(req)
+        if (response.ok && response.status === 200)
+          await storage.put(key, response.clone()).catch(() => {})
+        return response
+      } catch {
+        return (
+          (await storage.match(key)) ??
+          new Response('Reconnect to finish loading the trail.', { status: 503 })
+        )
+      }
+    })(),
+  )
 })

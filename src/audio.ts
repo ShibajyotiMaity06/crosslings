@@ -1,9 +1,8 @@
-import type { Genes } from '../shared/genes'
 let audio: AudioContext | undefined
 let output: GainNode | undefined
 let muted = false
 try {
-  muted = localStorage.getItem('crosslings-muted') === '1'
+  muted = localStorage.getItem('wildstep-muted') === '1'
 } catch {}
 function resumeAudio() {
   if (!audio || muted || document.hidden) return
@@ -23,7 +22,7 @@ export function isMuted() {
 export function mute(value: boolean) {
   muted = value
   try {
-    localStorage.setItem('crosslings-muted', muted ? '1' : '0')
+    localStorage.setItem('wildstep-muted', muted ? '1' : '0')
   } catch {}
   if (output) output.gain.value = muted ? 0 : 0.55
   if (muted) pauseAudio()
@@ -195,16 +194,4 @@ export function note(
   gain.connect(output)
   osc.start(at)
   osc.stop(at + length + 0.02)
-}
-export function chirp(g: Genes) {
-  unlock()
-  const f = 300 + g.voice * 12 + g.body * 29
-  for (let j = 0; j < 2 + (g.personality % 2); j++) {
-    const at = j * (0.09 + 0.01 * g.legs),
-      pitch = f * (1 + 0.26 * j)
-    const end = pitch * (j === 0 ? 1.45 : 0.85 + 0.045 * g.ears)
-    note(pitch, end, at, 0.18, 0.19, 'sine')
-    note(pitch * 2.01, end * 2, at, 0.115, 0.05, g.voice % 2 ? 'triangle' : 'sine')
-    note(pitch * 3, end * 3, at, 0.09, 0.02)
-  }
 }

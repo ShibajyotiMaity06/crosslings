@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { seedRandom } from '../../shared/genes'
+import { seedRandom } from '../../shared/coat'
 import { Surface } from './branch'
 import { clamp, mix, smooth } from './land'
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
@@ -22,11 +22,11 @@ export function eye(head: T.Group, side: number, pigment: number) {
   head.add(socket)
   socket.position.set(0.1102 * side, 0.0375, -0.2081)
   socket.rotation.order = 'YXZ'
-  socket.rotation.y = -side * 0.894
-  socket.rotation.x = 0.402
+  socket.rotation.y = -side * 0.697
+  socket.rotation.x = 0.284
   socket.rotation.z = 0.091 * side
-  socket.scale.set(1.09, 1, 1.09)
-  const iris = new T.Color([0xe2973b, 0x94b383, 0x86b7cc, 0xe7b251, 0xb49cca][pigment])
+  socket.scale.set(1.23, 1, 1.09)
+  const iris = new T.Color([0xe2973b, 0x94b383, 0x7296a4, 0xe7b251, 0xb49cca][pigment])
   const b = new Surface(),
     lid = new Surface()
   const darkRim = new T.Color(0x26170f)
@@ -40,7 +40,7 @@ export function eye(head: T.Group, side: number, pigment: number) {
       const u = x + 0.036 * side,
         v = h - 0.041
       const k = Math.hypot(u * 1.22, v * 0.83)
-      const pupil = Math.hypot(u * 1.91, v * 1.18)
+      const pupil = Math.hypot(u * 1.57, v * 1.13)
       const phase = Math.atan2(v, u)
       const glow = 0.592 - 0.49 * y + 0.13 * Math.sin(phase * 36) + 0.14 * Math.cos(phase * 23 + k)
       const tint = iris.clone().multiplyScalar(glow)

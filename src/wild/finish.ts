@@ -1,9 +1,7 @@
 import * as T from 'three'
-import { range as R } from '../../shared/config'
 import type { Daylight } from './air'
 import type { Surfaces } from './terrain'
 import { spill } from './beacons'
-import { places } from './land'
 
 // Reconstruct the viewing ray once per pixel. The same path length governs
 // haze and inscattering on terrain, foliage, fur and reflecting water.
@@ -61,13 +59,13 @@ void main(){
 // integrate its own path. There is no silhouette to blur during upsampling.
 const volumes = `
 uniform mat4 inverseProjection,world;
-uniform sampler2D weatherMap,relief;
+uniform sampler2D weatherMap;
 uniform vec2 mistvale;
 uniform vec3 solar;
-uniform float seconds,extent;
+uniform float seconds;
 varying vec2 vUv;
 float sampleFog(vec3 pos){
- vec3 land=texture2D(relief,vec2(.5+pos.x/extent,.5-pos.z/extent)).rgb;
+ vec3 land=vec3(0.,0.,.032);
  float floorY=max(0.,land.b*512.-16.);
  float height=max(0.,pos.y-.45*floorY);
  vec2 coord=vec2(pos.x+.76*pos.y,pos.z-.63*pos.y);
@@ -221,14 +219,13 @@ export function composer(
     radiance: { value: rays.texture },
     columns: { value: columns.texture },
     sunScreen,
-    mistvale: { value: new T.Vector2(places[6].x, places[6].z) },
+    mistvale: { value: new T.Vector2(1e6, 1e6) },
     radius,
     pixel,
     image: { value: image.texture },
     depth: { value: depthTexture },
     glow: { value: halo.texture },
-    relief: { value: t.relief },
-    extent: { value: R.edge * 2 },
+
     haze: { value: t.palette.haze },
     humidity: { value: t.palette.fog },
     world: { value: camera.matrixWorld },

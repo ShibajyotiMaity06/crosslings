@@ -2,7 +2,7 @@
 // canopy wind, water ripples and sunlit mist. No image input.
 import sharp from 'sharp'
 import { noise, clamp } from '../src/wild/land.ts'
-import { seedRandom } from '../shared/genes.ts'
+import { seedRandom } from '../shared/coat.ts'
 const size = 1024
 const result = Buffer.alloc(size * size * 3)
 function periodic(x, z, frequency) {

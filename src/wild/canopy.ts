@@ -142,6 +142,7 @@ function canopyCards(scene: T.Scene, t: Surfaces, trees: Tree[], atlas: T.Textur
     let count = 0
     for (let i = 0; i < trees.length; i++) {
       const tree = trees[i]
+      if (!tree.h) continue
       ball.center.set(tree.x, tree.y + 0.57 * tree.h, tree.z)
       const d = last.distanceTo(ball.center)
       const radius = Math.hypot(1.96 * tree.w, 0.71 * tree.h)
@@ -305,7 +306,7 @@ function displayStand(scene: T.Scene, source: T.InstancedMesh) {
 }
 
 export function canopy(scene: T.Scene, t: Surfaces, trees: Tree[], skyline: Tree[] = []) {
-  const far = canopyCards(scene, t, [...trees, ...skyline], t.treeAtlas)
+  const far = canopyCards(scene, t, skyline.length ? [...trees, ...skyline] : trees, t.treeAtlas)
   const twig = frond(t.palette.species)
   const leafMat = new T.MeshLambertMaterial({
     map: twig,

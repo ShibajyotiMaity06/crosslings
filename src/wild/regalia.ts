@@ -158,7 +158,7 @@ export function regalia(body: T.Group, maps?: DrapeMaps) {
   silk.side = T.DoubleSide
   if (maps) {
     const apply = silk.onBeforeCompile.bind(silk)
-    silk.customProgramCacheKey = () => 'crosslings-silk'
+    silk.customProgramCacheKey = () => 'wildstep-silk'
     silk.onBeforeCompile = (s, r) => {
       apply(s, r)
       s.uniforms.packedSurface = relief
